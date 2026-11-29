@@ -35,6 +35,10 @@ struct MenuBarContent: View {
         Button("Open the Study Room") {
             MainWindowController.shared.show()
         }
+        Button("Welcome Tour") {
+            AppNavigation.shared.replayWelcome()
+            MainWindowController.shared.show()
+        }
         Button("Settings…") {
             NSApp.activate(ignoringOtherApps: true)
             NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)

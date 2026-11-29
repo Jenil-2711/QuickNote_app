@@ -51,6 +51,14 @@ struct SettingsView: View {
                     Stepper("Note text size: \(Int(noteFontSize))", value: $noteFontSize, in: 12...22)
                 }
 
+                section("Help") {
+                    Button("Show the welcome tour") {
+                        AppNavigation.shared.replayWelcome()
+                        MainWindowController.shared.show()
+                    }
+                    .buttonStyle(CozyButtonStyle(kind: .plain))
+                }
+
                 Spacer(minLength: 0)
             }
             .font(Theme.serif(14, weight: .regular))
@@ -59,7 +67,7 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(PaperSurface())
         }
-        .frame(width: 500, height: 560)
+        .frame(width: 500, height: 620)
     }
 
     private func shortcutRow(_ settings: ShortcutSettings) -> some View {

@@ -14,6 +14,17 @@ final class AppNavigation: ObservableObject {
 
     @Published var tab: RoomTab = .board
     @Published var highlightedNoteID: UUID?
+    /// The welcome tour shows the first time the room opens, and again on request.
+    @Published var showWelcome = !Onboarding.isDone()
+
+    func finishWelcome() {
+        Onboarding.markDone()
+        showWelcome = false
+    }
+
+    func replayWelcome() {
+        showWelcome = true
+    }
 
     /// Jumps to a note: board notes get a glowing outline for a few seconds, archived notes open the Archive.
     func reveal(_ note: Note) {

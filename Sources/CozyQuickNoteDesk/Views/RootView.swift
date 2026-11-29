@@ -16,6 +16,12 @@ struct RootView: View {
         }
         .frame(minWidth: 900, minHeight: 620)
         .background(Theme.walnut)
+        .overlay {
+            if navigation.showWelcome {
+                OnboardingView { navigation.finishWelcome() }
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: navigation.showWelcome)
         .ignoresSafeArea(.container, edges: .top)     // the walnut bar sits under the transparent title bar
     }
 }

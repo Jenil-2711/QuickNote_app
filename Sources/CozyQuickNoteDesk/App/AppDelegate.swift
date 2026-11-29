@@ -46,7 +46,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Started by you: show the room. Started by macOS at login: stay silent in the menu bar.
         if !Self.wasLaunchedAtLogin() {
             MainWindowController.shared.show()
-            offerOpenAtLogin()
         }
     }
 
@@ -85,27 +84,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return event.eventID == AEEventID(kAEOpenApplication)
             && event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue
                 == OSType(keyAELaunchedAsLogInItem)
-    }
-
-    /// One friendly question the first time the installed app runs.
-    private func offerOpenAtLogin() {
-        let key = "openAtLoginOffered"
-        guard LoginItem.isAvailable, !LoginItem.isEnabled,
-              !UserDefaults.standard.bool(forKey: key) else { return }
-        UserDefaults.standard.set(true, forKey: key)
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            let alert = NSAlert()
-            alert.messageText = "Open Cozy Quick-Note Desk when you log in?"
-            alert.informativeText = "The shortcut (\(ShortcutSettings.shared.display)) only works while the app is running. "
-                + "Opening it at login keeps it quietly in the menu bar, with no window and no Dock icon, "
-                + "so the leaf is always one key press away. You can change this any time in Settings."
-            alert.addButton(withTitle: "Open at Login")
-            alert.addButton(withTitle: "Not Now")
-            if alert.runModal() == .alertFirstButtonReturn {
-                try? LoginItem.setEnabled(true)
-            }
-        }
     }
 
     // MARK: - Keys

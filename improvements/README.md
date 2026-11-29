@@ -31,3 +31,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 15 | [Search notes](15-search-notes.md) | Feature |
 | 16 | [Notes that grow with their text](16-notes-grow-with-text.md) | Feature |
 | 17 | [Tests, automatic checks and a release routine](17-tests-ci-and-release-routine.md) | Engineering quality |
+| 18 | [A welcome tour for first-time users](18-onboarding.md) | Polish |

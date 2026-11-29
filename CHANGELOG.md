@@ -7,8 +7,11 @@ All notable changes are listed here. The longer story of each change, including 
 ### Added
 - **Search notes**: a second global shortcut (default ⌃⌥F, changeable in Settings) opens a search window. Type to filter your notes, use the arrow keys, press Return to jump to the note.
 
+- **Welcome tour** for first-time users (replay it from the menu bar or Settings).
+
 ### Changed
 - Settings now shows both shortcuts in one place.
+- The first-run "Open at login?" dialog moved into the welcome tour.
 - Notes now grow with their text (up to about twice their size), so long thoughts stay readable instead of scrolling inside a small note.
 
 ## [1.0.0] - 2026-11-24
