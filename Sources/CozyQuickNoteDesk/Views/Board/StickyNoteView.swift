@@ -85,6 +85,18 @@ struct StickyNoteView: View {
                     .transition(.opacity)
             }
 
+            if note.isImportant {
+                Image(systemName: "star.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(.white)
+                    .padding(6)
+                    .background(Circle().fill(Color(red: 0.90, green: 0.62, blue: 0.10)))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.5))
+                    .shadow(color: .black.opacity(0.3), radius: 2, x: 0, y: 1)
+                    .position(x: side * 0.88, y: side * 0.12)
+                    .allowsHitTesting(false)
+            }
+
             if let pinY = note.design.pinY {
                 PushPin(color: pinColor)
                     .position(x: side / 2, y: CGFloat(pinY) * side)
@@ -118,7 +130,7 @@ struct StickyNoteView: View {
     // MARK: - Controls
 
     private var controls: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Button(action: complete) {
                 ZStack {
                     Circle().strokeBorder(Theme.ink.opacity(0.7), lineWidth: 1.5)
@@ -151,6 +163,15 @@ struct StickyNoteView: View {
             .fixedSize()
             .help("Change colour")
 
+            Button { manager.toggleImportant(id: note.id) } label: {
+                Image(systemName: note.isImportant ? "star.fill" : "star")
+                    .foregroundColor(note.isImportant ? Color(red: 0.88, green: 0.62, blue: 0.08) : Theme.ink)
+                    .frame(width: 26, height: 26)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(note.isImportant ? "Important: stays in front. Click to clear" : "Mark as important (stays in front)")
+
             Button { manager.delete(id: note.id) } label: {
                 Image(systemName: "trash")
                     .frame(width: 28, height: 26)
@@ -161,7 +182,7 @@ struct StickyNoteView: View {
         }
         .foregroundColor(Theme.ink)
         .padding(.horizontal, 6)
-        .frame(width: side * 0.78, height: controlsHeight - 2)
+        .frame(width: max(side * 0.86, 140), height: controlsHeight - 2)
         .background(Capsule().fill(Theme.cream.opacity(0.92)))
         .overlay(Capsule().strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 2)

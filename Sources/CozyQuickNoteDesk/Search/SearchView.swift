@@ -72,6 +72,11 @@ struct SearchView: View {
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
+            if note.isImportant {
+                Image(systemName: "star.fill")
+                    .foregroundColor(Color(red: 0.88, green: 0.62, blue: 0.08))
+            }
+
             if note.isCompleted {
                 Text("Archive")
                     .font(Theme.serif(11))

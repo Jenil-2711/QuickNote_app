@@ -21,7 +21,7 @@ struct BoardView: View {
                 ZStack(alignment: .topLeading) {
                     ForEach(manager.activeNotes) { note in
                         StickyNoteView(note: note, board: room.boardRect)
-                            .zIndex(Double(note.displayOrder))
+                            .zIndex(Double(note.displayOrder) + (note.isImportant ? 1_000_000 : 0))   // important notes stay in front
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)

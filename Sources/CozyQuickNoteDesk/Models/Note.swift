@@ -15,6 +15,8 @@ struct Note: Identifiable, Codable, Equatable {
     var positionY: Double
     var tiltDegrees: Double
     var displayOrder: Int
+    /// Important notes stay in front of the others and carry a star. Older files have no such flag.
+    var isImportant: Bool = false
 
     /// Tilt is kept restrained so text stays readable.
     static let maxTilt = 4.0
@@ -25,7 +27,28 @@ struct Note: Identifiable, Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, text, color, isCompleted, createdAt, updatedAt, completedAt
-        case positionX, positionY, tiltDegrees, displayOrder
+        case positionX, positionY, tiltDegrees, displayOrder, isImportant
         case design = "shape"       // key name kept so notes saved by older versions still load
+    }
+}
+
+extension Note {
+    /// Reads a note. Fields added in later versions are optional, so files written by older
+    /// versions of the app still load.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        text = try values.decode(String.self, forKey: .text)
+        color = try values.decode(NoteColor.self, forKey: .color)
+        design = try values.decode(NoteDesign.self, forKey: .design)
+        isCompleted = try values.decode(Bool.self, forKey: .isCompleted)
+        createdAt = try values.decode(Date.self, forKey: .createdAt)
+        updatedAt = try values.decode(Date.self, forKey: .updatedAt)
+        completedAt = try values.decodeIfPresent(Date.self, forKey: .completedAt)
+        positionX = try values.decode(Double.self, forKey: .positionX)
+        positionY = try values.decode(Double.self, forKey: .positionY)
+        tiltDegrees = try values.decode(Double.self, forKey: .tiltDegrees)
+        displayOrder = try values.decode(Int.self, forKey: .displayOrder)
+        isImportant = try values.decodeIfPresent(Bool.self, forKey: .isImportant) ?? false
     }
 }

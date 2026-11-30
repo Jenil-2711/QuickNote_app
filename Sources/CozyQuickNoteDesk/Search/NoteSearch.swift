@@ -2,7 +2,7 @@ import Foundation
 
 /// Finds notes by what they say. Case, accents and extra spaces do not matter, and every word
 /// you type must appear somewhere in the note. Notes on the board come before archived ones,
-/// and newer edits come first.
+/// important notes come first, then newer edits.
 enum NoteSearch {
     static func results(for query: String, in notes: [Note], limit: Int = 8) -> [Note] {
         let words = normalize(query).split(separator: " ").map(String.init)
@@ -11,6 +11,7 @@ enum NoteSearch {
             .filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             .sorted { a, b in
                 if a.isCompleted != b.isCompleted { return !a.isCompleted }
+                if a.isImportant != b.isImportant { return a.isImportant }
                 return a.updatedAt > b.updatedAt
             }
 

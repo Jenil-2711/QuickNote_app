@@ -12,10 +12,10 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] Search notes
 - [x] Notes that grow with their text
 - [x] Welcome tour for first-time users
+- [x] Important notes (a star that keeps a note in front)
 - [x] More automated tests (data safety), GitHub Actions build and test, release routine
 
 ## Next
-- [ ] Pinning and priority for notes
 - [ ] Accessibility and keyboard navigation
 - [ ] Build script tidy-ups: `diskutil` instead of `hdiutil`, remove the leftover app copy after installing
 - [ ] Optional reminders and notifications

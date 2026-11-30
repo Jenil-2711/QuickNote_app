@@ -27,7 +27,9 @@ final class NoteManager: ObservableObject {
     // MARK: - Reading
 
     var activeNotes: [Note] {
-        notes.filter { !$0.isCompleted }.sorted { $0.displayOrder < $1.displayOrder }
+        notes.filter { !$0.isCompleted }.sorted {
+            ($0.isImportant ? 1 : 0, $0.displayOrder) < ($1.isImportant ? 1 : 0, $1.displayOrder)
+        }
     }
 
     var archivedNotes: [Note] {
@@ -82,6 +84,15 @@ final class NoteManager: ObservableObject {
         guard let i = index(of: id), notes[i].displayOrder != maxDisplayOrder() else { return }
         notes[i].displayOrder = nextDisplayOrder()
         scheduleSave()
+    }
+
+    /// Marks a note as important (a star, and it stays in front of the others) or clears the mark.
+    func toggleImportant(id: UUID) {
+        guard let i = index(of: id) else { return }
+        notes[i].isImportant.toggle()
+        notes[i].updatedAt = Date()
+        if notes[i].isImportant { notes[i].displayOrder = nextDisplayOrder() }
+        saveNow()
     }
 
     /// Completing never deletes: the note moves into the archive with its original data.
