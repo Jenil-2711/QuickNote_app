@@ -63,15 +63,18 @@ struct RoomBackground: View {
             .clipped()
         }
         .allowsHitTesting(false)
+        .accessibilityHidden(true)        // a picture of a room: nothing to read out
     }
 }
 
 /// A soft glow over each real bulb in the picture, each twinkling at its own pace.
 struct TwinklingLights: View {
     let room: RoomGeometry
+    /// With "Reduce Motion" switched on in System Settings, the lights stay still.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion)) { timeline in
             Canvas { context, size in
                 let t = timeline.date.timeIntervalSinceReferenceDate
                 let warm = Color(red: 1.0, green: 0.86, blue: 0.58)

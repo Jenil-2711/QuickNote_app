@@ -45,6 +45,7 @@ struct LeafCaptureView: View {
                             .allowsHitTesting(false)
                     }
                     TextEditor(text: textBinding)
+                        .accessibilityLabel("Your thought")
                         .font(Theme.hand(18))
                         .foregroundColor(ink)
                         .scrollContentBackground(.hidden)
@@ -83,6 +84,13 @@ struct LeafCaptureView: View {
                         LeafDraft.color = option
                     }
                     .help(option.label)
+                    .accessibilityElement()
+                    .accessibilityLabel("\(option.label) colour")
+                    .accessibilityAddTraits(color == option ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAction {
+                        color = option
+                        LeafDraft.color = option
+                    }
             }
             Spacer(minLength: 12)
             Button("Close") { onClose() }                              // Esc is handled in AppDelegate

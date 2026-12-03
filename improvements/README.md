@@ -33,3 +33,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 17 | [Tests, automatic checks and a release routine](17-tests-ci-and-release-routine.md) | Engineering quality |
 | 18 | [A welcome tour for first-time users](18-onboarding.md) | Polish |
 | 19 | [Important notes](19-important-notes.md) | Feature |
+| 20 | [Accessibility and keyboard navigation](20-accessibility-and-keyboard.md) | Polish |

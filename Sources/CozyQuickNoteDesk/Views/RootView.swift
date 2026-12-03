@@ -35,6 +35,7 @@ struct TopBar: View {
         HStack(spacing: 14) {
             Spacer().frame(width: 72)           // room for the window's traffic-light buttons
             Image(systemName: "leaf.fill").foregroundColor(Theme.sage.opacity(0.95))
+                .accessibilityHidden(true)
             Text(AppConstants.appName)
                 .font(Theme.serif(15))
                 .foregroundColor(Theme.cream)
@@ -53,6 +54,7 @@ struct TopBar: View {
             }
             .buttonStyle(CozyButtonStyle(kind: .plain))
             .help("Pin a blank sticky note")
+            .accessibilityLabel("New note")
         }
         .padding(.horizontal, 16)
         .frame(height: 52)
@@ -76,5 +78,7 @@ struct TopBar: View {
                 .overlay(Capsule().strokeBorder(Theme.cream.opacity(selected ? 0 : 0.25), lineWidth: 1))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(item.rawValue) tab")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

@@ -42,6 +42,8 @@ struct StickyNoteView: View {
             controls
         }
         .frame(width: side, height: side + controlsHeight)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(note.accessibilitySummary)
         .onHover { isHovering = $0 }
         .rotationEffect(.degrees(note.tiltDegrees))
         .opacity(isFading ? 0 : 1)
@@ -73,6 +75,7 @@ struct StickyNoteView: View {
             .font(Theme.hand(CGFloat(fontSize)))
             .foregroundColor(Theme.ink)
             .scrollContentBackground(.hidden)
+            .accessibilityLabel("Note text")
             .frame(width: tr.width * side, height: tr.height * side)
             .position(x: tr.midX * side, y: tr.midY * side)
 
@@ -95,10 +98,12 @@ struct StickyNoteView: View {
                     .shadow(color: .black.opacity(0.3), radius: 2, x: 0, y: 1)
                     .position(x: side * 0.88, y: side * 0.12)
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
 
             if let pinY = note.design.pinY {
                 PushPin(color: pinColor)
+                    .accessibilityHidden(true)
                     .position(x: side / 2, y: CGFloat(pinY) * side)
                     .allowsHitTesting(false)
             }
@@ -147,6 +152,7 @@ struct StickyNoteView: View {
             }
             .buttonStyle(.plain)
             .help("Mark as done")
+            .accessibilityLabel("Mark as done")
 
             Spacer(minLength: 0)
 
@@ -162,6 +168,7 @@ struct StickyNoteView: View {
             .menuStyle(.borderlessButton)
             .fixedSize()
             .help("Change colour")
+            .accessibilityLabel("Change colour")
 
             Button { manager.toggleImportant(id: note.id) } label: {
                 Image(systemName: note.isImportant ? "star.fill" : "star")
@@ -171,6 +178,7 @@ struct StickyNoteView: View {
             }
             .buttonStyle(.plain)
             .help(note.isImportant ? "Important: stays in front. Click to clear" : "Mark as important (stays in front)")
+            .accessibilityLabel(note.isImportant ? "Clear important mark" : "Mark as important")
 
             Button { manager.delete(id: note.id) } label: {
                 Image(systemName: "trash")
@@ -179,6 +187,7 @@ struct StickyNoteView: View {
             }
             .buttonStyle(.plain)
             .help("Delete")
+            .accessibilityLabel("Delete note")
         }
         .foregroundColor(Theme.ink)
         .padding(.horizontal, 6)

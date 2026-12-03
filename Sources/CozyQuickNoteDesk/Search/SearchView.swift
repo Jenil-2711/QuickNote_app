@@ -15,6 +15,7 @@ struct SearchView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(Theme.walnut.opacity(0.7))
                 TextField("Search your notes…", text: $model.query)
+                    .accessibilityLabel("Search your notes")
                     .textFieldStyle(.plain)
                     .font(Theme.hand(20))
                     .foregroundColor(Theme.ink)
@@ -39,6 +40,11 @@ struct SearchView: View {
                     ForEach(Array(results.enumerated()), id: \.element.id) { index, note in
                         row(note, selected: index == model.selection)
                             .onTapGesture { onOpen(note) }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(note.accessibilitySummary)
+                            .accessibilityHint("Opens the note")
+                            .accessibilityAddTraits(index == model.selection ? [.isButton, .isSelected] : .isButton)
+                            .accessibilityAction { onOpen(note) }
                     }
                 }
                 .padding(10)

@@ -106,6 +106,7 @@ struct ArchiveView: View {
             }
             .buttonStyle(CozyButtonStyle(kind: .danger))
             .help("Permanently delete every finished note")
+            .accessibilityLabel("Empty the archive, deleting every finished note")
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
@@ -132,8 +133,10 @@ struct ArchiveView: View {
             VStack(spacing: 8) {
                 Button("Restore") { manager.restore(id: note.id) }
                     .buttonStyle(CozyButtonStyle(kind: .primary))
+                    .accessibilityLabel("Restore note: \(note.accessibilitySummary)")
                 Button("Delete") { pending = .note(note) }
                     .buttonStyle(CozyButtonStyle(kind: .danger))
+                    .accessibilityLabel("Delete note: \(note.accessibilitySummary)")
             }
         }
         .padding(14)

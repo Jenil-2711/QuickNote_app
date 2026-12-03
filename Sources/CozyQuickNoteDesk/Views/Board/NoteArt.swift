@@ -23,5 +23,6 @@ struct NoteArt: View {
             }
         }
         .allowsHitTesting(false)
+        .accessibilityHidden(true)       // decoration only; the note itself is described by its text
     }
 }

@@ -18,6 +18,9 @@ struct CozyQuickNoteDeskApp: App {
         Settings {
             SettingsView()
         }
+        .commands {
+            NotesCommands()
+        }
     }
 }
 
