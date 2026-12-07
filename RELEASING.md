@@ -8,19 +8,24 @@ How a new version is made, so every release follows the same checked steps.
 3. In `CHANGELOG.md`, rename the `[Unreleased]` section to the new version with today's date, and add a fresh empty `[Unreleased]` section above it.
 4. Add an entry to `improvements/` if the release brings a notable change, and tick the roadmap.
 
-## 2. Check
+## 2. Build and check
 ```bash
 swift test
-./scripts/build_app.sh
+./scripts/build_app.sh --install
 ```
-Then check the files that will be published:
+The script builds the app, the `.dmg` and the `.zip`, **checks them for you** and installs the app. Look for these lines:
+```
+✓ disk image checksum valid
+✓ zip is intact
+✓ built for: x86_64 arm64
+✓ signature valid
+```
+If any line shows ✗ the script stops: do not publish. Then try the installed app: the shortcuts, the board, the Archive, search, Open at login.
+
+Optional extra check of the installed app:
 ```bash
-hdiutil verify dist/CozyQuickNoteDesk-<version>.dmg | tail -n 2
-unzip -t dist/CozyQuickNoteDesk-<version>.zip | tail -n 1
-lipo -archs "dist/Cozy Quick-Note Desk.app/Contents/MacOS/CozyQuickNoteDesk"
-codesign --verify --strict --verbose=2 "dist/Cozy Quick-Note Desk.app"
+codesign --verify --strict --verbose=2 "/Applications/Cozy Quick-Note Desk.app"
 ```
-Install the app (`./scripts/build_app.sh --install`) and try it: the shortcuts, the board, the Archive, search, Open at login.
 
 ## 3. Publish
 1. Commit and push: `git add -A`, `git commit -m "Release <version>"`, `git push`.

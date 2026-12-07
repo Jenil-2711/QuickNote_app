@@ -14,9 +14,10 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] Welcome tour for first-time users
 - [x] Important notes (a star that keeps a note in front)
 - [x] Accessibility and keyboard navigation (first pass)
+- [x] Build script tidy-ups: it checks its own output, no leftover app copy, optional Apple-Silicon-only build
 - [x] More automated tests (data safety), GitHub Actions build and test, release routine
 
 ## Next
-- [ ] Build script tidy-ups: `diskutil` instead of `hdiutil`, remove the leftover app copy after installing
+- [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped
 - [ ] Optional reminders and notifications
 - [ ] Apple Developer ID signing and notarization, to remove the first-launch warning

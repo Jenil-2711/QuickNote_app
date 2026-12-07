@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Builds Cozy Quick-Note Desk as a real macOS app, plus a .dmg and a .zip you can share.
+# Builds Cozy Quick-Note Desk as a real macOS app, plus a .dmg and a .zip you can share,
+# and checks the files it made.
 #
-#   ./scripts/build_app.sh            builds dist/Cozy Quick-Note Desk.app, .dmg and .zip
-#   ./scripts/build_app.sh --install  ...and also copies the app into /Applications and opens it
+#   ./scripts/build_app.sh                 builds dist/ (.app, .dmg and .zip)
+#   ./scripts/build_app.sh --install       ...and installs the app into /Applications and opens it
+#   ./scripts/build_app.sh --arm64-only    Apple Silicon only (for when Intel support is dropped)
 #
-# The app is a universal binary (Apple Silicon and Intel) for macOS 13 or later.
+# By default the app is a universal binary (Apple Silicon and Intel) for macOS 13 or later.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,12 +16,21 @@ VERSION="$(tr -d '[:space:]' < VERSION)"
 APP="dist/$NAME.app"
 DMG="dist/CozyQuickNoteDesk-$VERSION.dmg"
 ZIP="dist/CozyQuickNoteDesk-$VERSION.zip"
-INSTALL=false
-[[ "${1:-}" == "--install" ]] && INSTALL=true
 
-echo "▸ Building $NAME $VERSION (Apple Silicon + Intel)…"
-swift build -c release --arch arm64 --arch x86_64
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
+INSTALL=false
+ARCH_FLAGS=(--arch arm64 --arch x86_64)
+ARCH_LABEL="Apple Silicon + Intel"
+for argument in "$@"; do
+  case "$argument" in
+    --install)    INSTALL=true ;;
+    --arm64-only) ARCH_FLAGS=(--arch arm64); ARCH_LABEL="Apple Silicon only" ;;
+    *) echo "Unknown option: $argument"; echo "Options: --install, --arm64-only"; exit 1 ;;
+  esac
+done
+
+echo "▸ Building $NAME $VERSION ($ARCH_LABEL)…"
+swift build -c release "${ARCH_FLAGS[@]}"
+BIN="$(swift build -c release "${ARCH_FLAGS[@]}" --show-bin-path)"
 
 echo "▸ Assembling the app…"
 rm -rf "dist"
@@ -72,17 +83,35 @@ cat > "$APP/Contents/Info.plist" << PLIST
 </plist>
 PLIST
 
-echo "▸ Signing (ad-hoc, so it runs on Apple Silicon)…"
-codesign --force --sign - "$BUNDLE" 2>&1 || echo "  (note: could not sign the resource bundle)"
-codesign --force --sign - "$APP" 2>&1 || echo "  (note: could not sign the app)"
-if codesign --verify --strict "$APP" 2>/dev/null; then echo "  ✓ signature valid"; else echo "  ⚠ signature check failed (the app may still run on your own Mac)"; fi
+# One signature over the whole app (the resource bundle is sealed inside it), ad hoc so it runs on Apple Silicon.
+echo "▸ Signing…"
+codesign --force --sign - "$APP" 2>&1 | grep -v "replacing existing signature" || true
 
 echo "▸ Packing the disk image and zip…"
 STAGE="$(mktemp -d)"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "$NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG" > /dev/null
+# hdiutil's UDZO format opens on every supported macOS. It prints a deprecation notice that is hidden here.
+hdiutil create -volname "$NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG" 2>&1 >/dev/null | grep -v "deprecated" || true
 ditto -c -k --keepParent "$APP" "$ZIP"
+
+echo "▸ Checking the files…"
+if [[ -f "$DMG" ]] && hdiutil verify "$DMG" > /dev/null 2>&1; then
+  echo "  ✓ disk image checksum valid"
+else
+  echo "  ✗ the disk image is missing or damaged"; exit 1
+fi
+if unzip -tq "$ZIP" > /dev/null 2>&1; then
+  echo "  ✓ zip is intact"
+else
+  echo "  ✗ the zip is damaged"; exit 1
+fi
+echo "  ✓ built for: $(lipo -archs "$APP/Contents/MacOS/$EXEC")"
+if codesign --verify --strict "$APP" 2>/dev/null; then
+  echo "  ✓ signature valid"
+else
+  echo "  ✗ signature check failed"; exit 1
+fi
 
 if $INSTALL; then
   echo "▸ Installing into /Applications…"
@@ -94,12 +123,18 @@ if $INSTALL; then
   rm -rf "/Applications/$NAME.app"
   cp -R "$APP" "/Applications/"
   xattr -dr com.apple.quarantine "/Applications/$NAME.app" 2>/dev/null || true
+  # The disk image and zip already hold the app, so drop the extra copy (it would show up twice in Spotlight).
+  rm -rf "$APP"
   open "/Applications/$NAME.app"
 fi
 
 echo ""
 echo "Done:"
-echo "  $APP"
-echo "  $DMG"
-echo "  $ZIP"
-$INSTALL && echo "  Installed in /Applications. Find it in Launchpad or Spotlight." || echo "  Run './scripts/build_app.sh --install' to put it in /Applications."
+echo "  $DMG ($(du -h "$DMG" | cut -f1))"
+echo "  $ZIP ($(du -h "$ZIP" | cut -f1))"
+if $INSTALL; then
+  echo "  Installed in /Applications. Find it in Launchpad or Spotlight."
+else
+  echo "  App: $APP"
+  echo "  Run './scripts/build_app.sh --install' to put it in /Applications."
+fi
