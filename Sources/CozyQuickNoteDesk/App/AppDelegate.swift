@@ -1,5 +1,6 @@
 import AppKit
 import CoreServices
+import UserNotifications
 
 /// Decides whether "quit" really quits. Normally it only closes the room window, so the
 /// shortcut keeps working; the menu bar's "Quit Completely" and a shutdown or logout are real quits.
@@ -42,6 +43,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         ShortcutSettings.capture.applyAtLaunch()
         ShortcutSettings.search.applyAtLaunch()
+
+        // Reminders: a click on a notification opens its note, and the schedule is refreshed.
+        if SystemReminders.isAvailable {
+            UNUserNotificationCenter.current().delegate = SystemReminders.delegate
+        }
+        NoteManager.shared.syncReminders()
 
         // Started by you: show the room. Started by macOS at login: stay silent in the menu bar.
         if !Self.wasLaunchedAtLogin() {

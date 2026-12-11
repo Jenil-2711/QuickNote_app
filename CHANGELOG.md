@@ -10,6 +10,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Welcome tour** for first-time users (replay it from the menu bar or Settings).
 - **Important notes**: a star on each note keeps it in front of the others and first in search.
 - **Accessibility**: VoiceOver labels on every control, notes read out sensibly, a Notes menu with keyboard shortcuts (⌘N, ⌘1, ⌘2, ⌘F, ⇧⌘N), and the fairy lights respect Reduce Motion.
+- **Reminders**: a bell on each note opens a picker; at the chosen time macOS shows a notification, and clicking it opens the note.
 
 ### Changed
 - Settings now shows both shortcuts in one place.

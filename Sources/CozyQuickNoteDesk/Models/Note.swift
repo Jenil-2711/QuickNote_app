@@ -17,6 +17,8 @@ struct Note: Identifiable, Codable, Equatable {
     var displayOrder: Int
     /// Important notes stay in front of the others and carry a star. Older files have no such flag.
     var isImportant: Bool = false
+    /// When to be reminded about this note. Older files have no such field.
+    var reminderDate: Date? = nil
 
     /// Tilt is kept restrained so text stays readable.
     static let maxTilt = 4.0
@@ -27,7 +29,7 @@ struct Note: Identifiable, Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, text, color, isCompleted, createdAt, updatedAt, completedAt
-        case positionX, positionY, tiltDegrees, displayOrder, isImportant
+        case positionX, positionY, tiltDegrees, displayOrder, isImportant, reminderDate
         case design = "shape"       // key name kept so notes saved by older versions still load
     }
 }
@@ -50,5 +52,6 @@ extension Note {
         tiltDegrees = try values.decode(Double.self, forKey: .tiltDegrees)
         displayOrder = try values.decode(Int.self, forKey: .displayOrder)
         isImportant = try values.decodeIfPresent(Bool.self, forKey: .isImportant) ?? false
+        reminderDate = try values.decodeIfPresent(Date.self, forKey: .reminderDate)
     }
 }

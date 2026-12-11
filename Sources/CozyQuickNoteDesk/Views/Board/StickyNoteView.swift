@@ -14,6 +14,7 @@ struct StickyNoteView: View {
     @State private var isHovering = false
     @State private var isTicked = false
     @State private var isFading = false
+    @State private var showReminder = false
 
     private let controlsHeight: CGFloat = 30
 
@@ -147,7 +148,7 @@ struct StickyNoteView: View {
                     }
                 }
                 .frame(width: 20, height: 20)
-                .frame(width: 30, height: 26)
+                .frame(width: 28, height: 26)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -162,7 +163,7 @@ struct StickyNoteView: View {
                 }
             } label: {
                 Image(systemName: "paintpalette")
-                    .frame(width: 26, height: 26)
+                    .frame(width: 24, height: 26)
                     .contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton)
@@ -173,16 +174,39 @@ struct StickyNoteView: View {
             Button { manager.toggleImportant(id: note.id) } label: {
                 Image(systemName: note.isImportant ? "star.fill" : "star")
                     .foregroundColor(note.isImportant ? Color(red: 0.88, green: 0.62, blue: 0.08) : Theme.ink)
-                    .frame(width: 26, height: 26)
+                    .frame(width: 24, height: 26)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help(note.isImportant ? "Important: stays in front. Click to clear" : "Mark as important (stays in front)")
             .accessibilityLabel(note.isImportant ? "Clear important mark" : "Mark as important")
 
+            Button { showReminder = true } label: {
+                Image(systemName: note.reminderDate == nil ? "bell" : "bell.fill")
+                    .foregroundColor(note.reminderDate == nil ? Theme.ink : Color(red: 0.78, green: 0.36, blue: 0.20))
+                    .frame(width: 24, height: 26)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(note.reminderDate.map { "Reminder: \($0.formatted(date: .abbreviated, time: .shortened))" } ?? "Remind me about this note")
+            .accessibilityLabel(note.reminderDate == nil ? "Set a reminder" : "Change or remove the reminder")
+            .popover(isPresented: $showReminder, arrowEdge: .bottom) {
+                ReminderPicker(
+                    existing: note.reminderDate,
+                    onSet: { date in
+                        manager.setReminder(id: note.id, at: date)
+                        showReminder = false
+                    },
+                    onClear: {
+                        manager.clearReminder(id: note.id)
+                        showReminder = false
+                    }
+                )
+            }
+
             Button { manager.delete(id: note.id) } label: {
                 Image(systemName: "trash")
-                    .frame(width: 28, height: 26)
+                    .frame(width: 26, height: 26)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -191,7 +215,7 @@ struct StickyNoteView: View {
         }
         .foregroundColor(Theme.ink)
         .padding(.horizontal, 6)
-        .frame(width: max(side * 0.86, 140), height: controlsHeight - 2)
+        .frame(width: max(side * 0.9, 168), height: controlsHeight - 2)
         .background(Capsule().fill(Theme.cream.opacity(0.92)))
         .overlay(Capsule().strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 2)
