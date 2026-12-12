@@ -13,6 +13,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Reminders**: a bell on each note opens a picker; at the chosen time macOS shows a notification, and clicking it opens the note.
 
 ### Changed
+- Reminders are set like an alarm: a countdown in any hours, minutes and seconds (with +1 min, +5 min, +10 min, +30 min and +1 hr buttons), or an exact date and time. The four fixed choices are gone.
 - Settings now shows both shortcuts in one place.
 - The first-run "Open at login?" dialog moved into the welcome tour.
 - Notes now grow with their text (up to about twice their size), so long thoughts stay readable instead of scrolling inside a small note.

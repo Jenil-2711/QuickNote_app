@@ -110,35 +110,4 @@ final class ReminderTests: XCTestCase {
         XCTAssertNil(try decoder.decode(Note.self, from: json("")).reminderDate)
         XCTAssertNotNil(try decoder.decode(Note.self, from: json(",\"reminderDate\":\"2026-12-24T09:00:00Z\"")).reminderDate)
     }
-
-    // MARK: - The one-click choices
-
-    private var utc: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar
-    }
-
-    private func date(_ day: Int, _ hour: Int, in calendar: Calendar) -> Date {
-        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: 0))!
-    }
-
-    func testPresetsOnAWednesdayMorning() {
-        let calendar = utc
-        let now = date(2, 10, in: calendar)                          // Wednesday 2 Dec 2026, 10:00
-        let options = ReminderPresets.options(from: now, calendar: calendar)
-        XCTAssertEqual(options.map(\.title), ["In 1 hour", "This evening, 6 pm", "Tomorrow, 9 am", "Next Monday, 9 am"])
-        XCTAssertEqual(options[0].date, date(2, 11, in: calendar))
-        XCTAssertEqual(options[1].date, date(2, 18, in: calendar))
-        XCTAssertEqual(options[2].date, date(3, 9, in: calendar))
-        XCTAssertEqual(options[3].date, date(7, 9, in: calendar))
-    }
-
-    func testThereIsNoEveningChoiceLateInTheDay() {
-        let calendar = utc
-        let now = date(2, 20, in: calendar)
-        let titles = ReminderPresets.options(from: now, calendar: calendar).map(\.title)
-        XCTAssertFalse(titles.contains("This evening, 6 pm"))
-        XCTAssertTrue(titles.contains("Tomorrow, 9 am"))
-    }
 }

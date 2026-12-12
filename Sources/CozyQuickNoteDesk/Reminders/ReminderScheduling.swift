@@ -34,8 +34,16 @@ final class SystemReminders: ReminderScheduling, @unchecked Sendable {
             content.sound = .default
             content.userInfo = ["noteID": noteID.uuidString]
 
-            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+            // Work out the wait now: the permission question may have taken a while to answer.
+            let remaining = date.timeIntervalSinceNow
+            guard remaining > 1 else { return }
+            let trigger: UNNotificationTrigger
+            if remaining <= 3600 {
+                trigger = UNTimeIntervalNotificationTrigger(timeInterval: remaining, repeats: false)   // exact to the second
+            } else {
+                let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+                trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+            }
             // The note's id is the request's id, so scheduling again simply replaces the old one.
             let request = UNNotificationRequest(identifier: noteID.uuidString, content: content, trigger: trigger)
             self.center.add(request)
@@ -59,6 +67,12 @@ final class SystemReminders: ReminderScheduling, @unchecked Sendable {
         for note in due {
             if let date = note.reminderDate { schedule(noteID: note.id, text: note.text, at: date) }
         }
+    }
+
+    /// Asks for permission if it has not been asked yet. True when notifications can be shown.
+    func prepare() async -> Bool {
+        guard Self.isAvailable else { return true }
+        return (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
     /// False only when the user has switched notifications off for the app in System Settings.

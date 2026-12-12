@@ -36,3 +36,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 20 | [Accessibility and keyboard navigation](20-accessibility-and-keyboard.md) | Polish |
 | 21 | [Build script tidy-ups](21-build-script-tidy-ups.md) | Packaging |
 | 22 | [Reminders](22-reminders.md) | Feature |
+| 23 | [Reminders set like an alarm](23-alarm-style-reminders.md) | Feature |
