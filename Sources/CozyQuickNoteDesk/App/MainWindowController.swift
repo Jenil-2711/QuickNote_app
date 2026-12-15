@@ -10,10 +10,18 @@ final class MainWindowController: NSObject, NSWindowDelegate {
 
     private var window: NSWindow?
 
+    /// The room belongs to ONE desktop (Space), like any ordinary app window: it stays where it is
+    /// while you swipe between desktops, and you can drag it to another desktop yourself.
+    /// `.moveToActiveSpace` is deliberately NOT used: it pulls the window to whatever desktop is
+    /// active each time the app is activated, which made it follow you around.
+    /// Opening it from another desktop takes you to the desktop it lives on, as normal apps do.
+    private static let desktopBehavior: NSWindow.CollectionBehavior = [.managed]
+
     /// Opens the room (or brings it to the front) and gives the app its Dock icon while it is open.
     func show() {
         NSApp.setActivationPolicy(.regular)
         if window == nil { window = makeWindow() }
+        window?.collectionBehavior = Self.desktopBehavior      // asserted again each time, in case the app's mode changed
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -49,6 +57,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window.setContentSize(NSSize(width: 1200, height: 780))
         window.center()
         window.setFrameAutosaveName("StudyRoomWindow")     // remembers where you left it
+        window.collectionBehavior = Self.desktopBehavior
         window.delegate = self
         return window
     }

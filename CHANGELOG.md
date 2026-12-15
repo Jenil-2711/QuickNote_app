@@ -18,6 +18,9 @@ All notable changes are listed here. The longer story of each change, including 
 - The first-run "Open at login?" dialog moved into the welcome tour.
 - Notes now grow with their text (up to about twice their size), so long thoughts stay readable instead of scrolling inside a small note.
 
+### Fixed
+- The room window, the leaf and the search window no longer follow you across desktops: each stays on the desktop where you opened it, can be dragged to another desktop like any normal window, and other desktops show your wallpaper.
+
 ## [1.0.0] - 2026-11-24
 
 First public release.

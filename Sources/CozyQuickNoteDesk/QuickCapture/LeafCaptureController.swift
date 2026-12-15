@@ -68,7 +68,8 @@ final class LeafCaptureController: NSObject {
         panel.isMovableByWindowBackground = true
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        // Appears on the desktop you are on when summoned, then stays on that desktop.
+        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         return panel
     }
 
