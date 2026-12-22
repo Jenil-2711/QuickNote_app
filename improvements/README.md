@@ -38,4 +38,8 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 22 | [Reminders](22-reminders.md) | Feature |
 | 23 | [Reminders set like an alarm](23-alarm-style-reminders.md) | Feature |
 | 24 | [The room window follows you across desktops](24-room-stays-on-its-desktop.md) | Bug fix |
-| 25 | [A review of the whole app](25-whole-app-review.md) | Bug fix |
+| 25 | [Protecting the notes that are already there](25-protect-existing-notes.md) | Bug fix |
+| 26 | [Things that quietly did not work](26-things-that-quietly-failed.md) | Bug fix |
+| 27 | [Clearer search, stronger contrast, less motion](27-clearer-search-and-contrast.md) | Polish |
+| 28 | [Automatic tests that run again, and smaller screenshots](28-ci-runs-again-and-smaller-screenshots.md) | Engineering quality |
+| 29 | [Moving notes with the keyboard](29-move-notes-with-the-keyboard.md) | Feature |
