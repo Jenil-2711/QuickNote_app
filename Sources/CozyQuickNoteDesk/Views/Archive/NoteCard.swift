@@ -25,7 +25,7 @@ struct NoteCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(details)
                     .font(Theme.serif(11, weight: .regular))
-                    .foregroundColor(Theme.ink.opacity(0.75))
+                    .foregroundColor(Theme.ink.opacity(0.9))
             }
 
             VStack(spacing: 8) {

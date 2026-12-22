@@ -79,6 +79,7 @@ struct BoardView: View {
 /// A little kraft-paper label shown on an empty board.
 struct EmptyBoardTag: View {
     @ObservedObject private var shortcuts = ShortcutSettings.shared
+    @Environment(\.roomTone) private var tone
 
     var body: some View {
         VStack(spacing: 6) {
@@ -90,7 +91,7 @@ struct EmptyBoardTag: View {
                 .foregroundColor(Theme.ink)
             Text("Press \(shortcuts.display) from anywhere to pin a thought.")
                 .font(Theme.hand(15))
-                .foregroundColor(Theme.ink.opacity(0.8))
+                .foregroundColor(Theme.ink.opacity(0.9))
         }
         .padding(.horizontal, 26)
         .padding(.vertical, 20)
@@ -98,6 +99,7 @@ struct EmptyBoardTag: View {
         .overlay(alignment: .top) {
             PushPin(color: Color(red: 0.78, green: 0.22, blue: 0.20)).offset(y: -6)
         }
+        .colorMultiply(tone.color)
         .rotationEffect(.degrees(-1.5))
         .shadow(color: .black.opacity(0.35), radius: 5, x: 2, y: 4)
         .allowsHitTesting(false)

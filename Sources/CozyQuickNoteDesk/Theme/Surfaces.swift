@@ -41,6 +41,16 @@ struct CozyButtonStyle: ButtonStyle {
     var kind: Kind = .plain
 
     func makeBody(configuration: Configuration) -> some View {
+        CozyButtonBody(kind: kind, configuration: configuration)
+    }
+}
+
+private struct CozyButtonBody: View {
+    let kind: CozyButtonStyle.Kind
+    let configuration: ButtonStyle.Configuration
+    @Environment(\.roomTone) private var tone
+
+    var body: some View {
         configuration.label
             .font(Theme.serif(13))
             .foregroundColor(kind == .plain ? Theme.ink : Theme.cream)
@@ -55,8 +65,8 @@ struct CozyButtonStyle: ButtonStyle {
     private var fill: Color {
         switch kind {
         case .plain:   return Theme.cream
-        case .primary: return Theme.sage
-        case .danger:  return Theme.terracotta
+        case .primary: return LightColor.sage.lit(by: tone).color       // darker at night, so the words stay clear
+        case .danger:  return LightColor.terracotta.lit(by: tone).color
         }
     }
 }

@@ -13,7 +13,8 @@ struct LeafCaptureView: View {
 
     // The writing area, as fractions of the leaf image (the pale patch in leaf.png).
     private let writing = LeafLayout.writingArea
-    private let ink = Color(red: 0.10, green: 0.20, blue: 0.09)
+    @Environment(\.roomTone) private var tone
+    private var ink: Color { LightColor(red: 0.10, green: 0.20, blue: 0.09).lit(by: tone).lit(by: tone).color }
 
     var body: some View {
         VStack(spacing: 14) {
@@ -42,6 +43,7 @@ struct LeafCaptureView: View {
         Group {
             if let image = AppResources.image("leaf") {
                 Image(nsImage: image).resizable().scaledToFit()
+                    .colorMultiply(tone.color)
             } else {
                 Image(systemName: "leaf.fill").resizable().scaledToFit().foregroundColor(.orange)
             }
@@ -53,7 +55,7 @@ struct LeafCaptureView: View {
                     if text.isEmpty {
                         Text("A thought, an idea…")
                             .font(Theme.hand(18))
-                            .foregroundColor(ink.opacity(0.75))
+                            .foregroundColor(ink.opacity(0.85))
                             .padding(.horizontal, 5)
                             .padding(.top, 8)
                             .allowsHitTesting(false)
@@ -117,6 +119,7 @@ struct LeafCaptureView: View {
         .padding(.vertical, 10)
         .background(PaperSurface().clipShape(Capsule()))
         .overlay(Capsule().strokeBorder(Theme.walnut.opacity(0.55), lineWidth: 1.5))
+        .modifier(DimmedPanel(cornerRadius: 24))
         .shadow(color: .black.opacity(0.3), radius: 6, x: 0, y: 4)
         .frame(width: 460)
     }

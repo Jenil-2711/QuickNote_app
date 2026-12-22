@@ -45,3 +45,5 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 29 | [Moving notes with the keyboard](29-move-notes-with-the-keyboard.md) | Feature |
 | 30 | [Trash, undo and daily backups](30-trash-undo-and-backups.md) | Feature |
 | 31 | [A room with working lights](31-living-room-lights.md) | Feature |
+| 32 | [Lights that save energy](32-lights-that-save-energy.md) | Performance fix |
+| 33 | [Notes darken with the room](33-notes-darken-with-the-room.md) | Polish |

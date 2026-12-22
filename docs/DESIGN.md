@@ -2,6 +2,10 @@
 
 **Philosophy:** capture instantly, save automatically, organize naturally, complete peacefully.
 
+**Quiet by default:** the app must never disturb. Every feature is measured against this: no sound or
+movement that was not asked for, nothing that pulls the eye while you work in another app, nothing that
+glows in a dark room, and next to no energy used when you are not looking at it.
+
 **Visual identity:** a warm, cream-and-beige study room with natural wood, living plants, books and
 fairy lights. Every component (top bar, board, archive, settings, leaf popup, confirmation card)
 uses the same wood and paper materials from `Theme/`, so nothing looks like a stock Mac window
@@ -16,7 +20,7 @@ dropped in front of a picture.
 | Artwork | Rendered by Python scripts, committed as JPG and PNG (the app icon is the exception, see the README) | No licensing issues, reproducible, tweakable |
 | Note placement | Random spot on the cork board, far from other notes; stored as fractions of the board | Looks naturally filled and survives window resizing |
 | Notes | Eight stationery designs (paper layer tinted by the note colour + untinted tape, bow and sticker layer), tilted -4°…+4° | Cozy, varied look; the colour picker still works on every design |
-| Light | Evenly lit room × light maps coloured by the app | One picture serves day, night and every colour |
+| Light | Evenly lit room × light maps, painted into one picture only when the light changes; Core Animation moves the bulbs | One set of artwork serves day, night and every colour, and moving lights cost little |
 | Deleting | To the Trash for 30 days, with Undo | Mistakes are easy to take back |
 | Completion | Tick, fade, move to Archive | Completing never deletes |
 | Privacy | No accounts, no cloud, no network | Everything stays on the Mac |

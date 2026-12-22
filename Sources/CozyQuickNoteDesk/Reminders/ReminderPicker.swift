@@ -51,7 +51,7 @@ struct ReminderPicker: View {
             if let existing {
                 Text(ReminderTiming.clockText(for: existing, now: Date(), withSeconds: false))
                     .font(Theme.hand(15))
-                    .foregroundColor(Theme.ink.opacity(0.75))
+                    .foregroundColor(Theme.ink.opacity(0.9))
             }
 
             Picker("", selection: $mode) {
@@ -79,12 +79,13 @@ struct ReminderPicker: View {
             } else if !SystemReminders.isAvailable {
                 Text("Reminders work in the installed app (not with swift run).")
                     .font(Theme.hand(13))
-                    .foregroundColor(Theme.ink.opacity(0.75))
+                    .foregroundColor(Theme.ink.opacity(0.9))
             }
         }
         .padding(16)
         .frame(width: 300)
         .background(PaperSurface())
+        .modifier(DimmedPanel(cornerRadius: 0))
         .task { await permission.request() }
     }
 
@@ -122,7 +123,7 @@ struct ReminderPicker: View {
             }
             Text(title)
                 .font(Theme.serif(11, weight: .regular))
-                .foregroundColor(Theme.ink.opacity(0.75))
+                .foregroundColor(Theme.ink.opacity(0.9))
         }
     }
 
@@ -168,7 +169,7 @@ struct ReminderPicker: View {
                 }
             }
             .font(Theme.hand(14))
-            .foregroundColor(date == nil ? Theme.terracotta : Theme.ink.opacity(0.8))
+            .foregroundColor(date == nil ? Theme.terracotta : Theme.ink.opacity(0.9))
             .fixedSize(horizontal: false, vertical: true)
 
             HStack {

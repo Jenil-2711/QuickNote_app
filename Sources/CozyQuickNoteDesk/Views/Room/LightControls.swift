@@ -53,6 +53,7 @@ struct RoomControls: View {
 /// A plate on the wall with one switch for the lamp and one for the string of lights.
 struct Switchboard: View {
     @ObservedObject private var lighting = RoomLighting.shared
+    @Environment(\.roomTone) private var tone
 
     var body: some View {
         GeometryReader { geo in
@@ -63,6 +64,7 @@ struct Switchboard: View {
             .frame(width: geo.size.width, height: geo.size.height)
             .background(RoundedRectangle(cornerRadius: 6).fill(Theme.cream))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.walnut.opacity(0.45), lineWidth: 1))
+            .colorMultiply(tone.color)
             .shadow(color: .black.opacity(0.4), radius: 3, x: 1, y: 3)
         }
     }
@@ -126,7 +128,7 @@ struct LightRemote: View {
                 if reduceMotion {
                     Text("The lights stay still because Reduce Motion is on in System Settings.")
                         .font(Theme.hand(13))
-                        .foregroundColor(Theme.ink.opacity(0.75))
+                        .foregroundColor(Theme.ink.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -143,6 +145,7 @@ struct LightRemote: View {
         .padding(18)
         .frame(width: 310)
         .background(PaperSurface())
+        .modifier(DimmedPanel(cornerRadius: 0))
     }
 
     private var line: some View {

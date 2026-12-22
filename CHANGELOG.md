@@ -19,6 +19,7 @@ All notable changes are listed here. The longer story of each change, including 
 
 ### Changed
 - Deleting a note moves it to the Trash, with an Undo button.
+- Notes, switches and panels darken with the room at night, and stay easy to read. The leaf, search and Settings darken when macOS is in Dark Mode.
 - The desk is tidier: nothing stands in front of the board any more.
 - Buttons, small text and icons have more contrast, and windows keep their light paper look in Dark Mode.
 - The fade when ticking a note and the welcome tour respect Reduce Motion.
@@ -31,6 +32,7 @@ All notable changes are listed here. The longer story of each change, including 
 - Notes now grow with their text (up to about twice their size), so long thoughts stay readable instead of scrolling inside a small note.
 
 ### Fixed
+- The moving lights use far less energy, and rest while another app is in front, the window is hidden or Low Power Mode is on.
 - A notes file that cannot be opened is never overwritten; its notes come back when it can be read again.
 - An unknown note colour no longer makes the whole file count as damaged, and a file from a newer version is backed up before it is changed.
 - The leaf keeps your text when it could not be saved.

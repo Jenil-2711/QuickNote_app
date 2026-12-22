@@ -30,6 +30,7 @@ final class LeafCaptureController: NSObject {
             onSave: { [weak self] text, color in self?.save(text: text, color: color) ?? false },
             onClose: { [weak self] in self?.hide() }
         )
+        .modifier(InSystemLight())
         let host = NSHostingView(rootView: view)
         host.frame = NSRect(origin: .zero, size: panelSize)
         panel.contentView = host
