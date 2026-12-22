@@ -24,6 +24,7 @@ struct RootView: View {
                 OnboardingView { navigation.finishWelcome() }
             }
         }
+        .modifier(InRoomLight())
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: navigation.showWelcome)
         .ignoresSafeArea(.container, edges: .top)     // the walnut bar sits under the transparent title bar
     }
@@ -33,6 +34,7 @@ struct RootView: View {
 struct TopBar: View {
     @Binding var tab: RoomTab
     @EnvironmentObject private var manager: NoteManager
+    @Environment(\.roomTone) private var tone
 
     var body: some View {
         HStack(spacing: 14) {
@@ -62,6 +64,7 @@ struct TopBar: View {
         .padding(.horizontal, 16)
         .frame(height: 52)
         .background(WoodSurface())
+        .colorMultiply(tone.color)
         .overlay(alignment: .bottom) {
             Rectangle().fill(Color.black.opacity(0.45)).frame(height: 1)
         }

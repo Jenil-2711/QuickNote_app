@@ -18,6 +18,17 @@ enum AppResources {
         cache.removeAllObjects()
     }
 
+    /// Decodes a picture without keeping it, for painting the room off the main thread.
+    static func cgImage(_ name: String) -> CGImage? {
+        for ext in ["png", "jpg"] {
+            if let url = bundle.url(forResource: name, withExtension: ext),
+               let source = CGImageSourceCreateWithURL(url as CFURL, nil) {
+                return CGImageSourceCreateImageAtIndex(source, 0, nil)
+            }
+        }
+        return nil
+    }
+
     /// Loads `name.png` or `name.jpg` from the Resources folder (cached), or nil if neither exists.
     static func image(_ name: String) -> NSImage? {
         if let cached = cache.object(forKey: name as NSString) { return cached }

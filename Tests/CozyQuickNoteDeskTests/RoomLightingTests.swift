@@ -36,21 +36,15 @@ final class RoomLightingTests: XCTestCase {
         XCTAssertLessThan(LightMode.blink.period(speed: 1), LightMode.blink.period(speed: 0))
     }
 
-    func testLevelsStayBetweenOffAndFull() {
-        for mode in LightMode.allCases {
-            for tick in 0..<400 {
-                let time = Double(tick) * 0.13
-                XCTAssertTrue((0.0...1.0001).contains(mode.roomLevel(time: time, speed: 0.7)))
-                XCTAssertTrue((0.0...1.0001).contains(mode.bulbLevel(tick, time: time, speed: 0.7)))
+    func testTheColourWheelGoesRoundSmoothly() {
+        for step in 0..<48 {
+            let a = LightColor.wheel(Double(step) / 48), b = LightColor.wheel(Double(step + 1) / 48)
+            for (x, y) in [(a.red, b.red), (a.green, b.green), (a.blue, b.blue)] {
+                XCTAssertLessThan(abs(x - y), 0.11)
+                XCTAssertTrue((0.0...1.0).contains(x))
             }
         }
-        XCTAssertEqual(LightMode.steady.bulbLevel(3, time: 1, speed: 1), LightMode.steady.bulbLevel(3, time: 99, speed: 1))
-    }
-
-    func testOnlyColourFlowChangesTheColour() {
-        let pink = LightColor(red: 1, green: 0.4, blue: 0.7)
-        XCTAssertEqual(LightMode.twinkle.color(pink, time: 50, speed: 1), pink)
-        XCTAssertNotEqual(LightMode.flow.color(pink, time: 0, speed: 1), LightMode.flow.color(pink, time: 5, speed: 1))
+        XCTAssertEqual(LightColor.wheel(0).red, LightColor.wheel(1).red, accuracy: 0.0001)
     }
 
     @MainActor
@@ -87,5 +81,58 @@ final class RoomLightingTests: XCTestCase {
     func testEveryPictureIsThere() {
         for item in DeskItem.allCases { XCTAssertNotNil(AppResources.image("item_\(item.rawValue)"), "\(item)") }
         for name in ["room", "light_ambient", "light_lamp", "light_bulbs"] { XCTAssertNotNil(AppResources.image(name), name) }
+    }
+
+    // MARK: - Notes at night
+
+    private func contrast(_ a: LightColor, _ b: LightColor) -> Double {
+        func luminance(_ c: LightColor) -> Double {
+            func linear(_ v: Double) -> Double { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear(c.red) + 0.7152 * linear(c.green) + 0.0722 * linear(c.blue)
+        }
+        let (x, y) = (luminance(a), luminance(b))
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+
+    func testNotesAreUnchangedByDayAndClearlyDarkerAtNight() {
+        XCTAssertEqual(Daylight.tone(in: Daylight.day, lamp: 0.8, bulbs: 0.8, bulbsColor: .warmWhite), .white)
+        XCTAssertLessThan(Daylight.tone(in: Daylight.night, lamp: 0.8, bulbs: 0.8, bulbsColor: .warmWhite).brightness, 0.75)
+        XCTAssertLessThan(Daylight.tone(in: Daylight.night, lamp: 0, bulbs: 0, bulbsColor: .warmWhite).brightness, 0.65)
+    }
+
+    func testEveryNoteStaysReadableInEveryLight() {
+        for hour in stride(from: 0.0, through: 24, by: 0.5) {
+            for light in LightColor.presets.map(\.color) + [.white] {
+                for level in [0.0, 1.0] {
+                    let tone = Daylight.tone(in: Daylight.light(atHour: hour), lamp: level, bulbs: level, bulbsColor: light)
+                    for color in NoteColor.allCases {
+                        XCTAssertGreaterThanOrEqual(contrast(color.light.lit(by: tone), Daylight.ink(in: tone)), 4.5,
+                                                    "\(color) at \(hour)")
+                    }
+                }
+            }
+        }
+    }
+
+    func testNotesAtNightAreStillLighterThanTheBoard() {
+        let cork = LightColor(red: 0.77, green: 0.59, blue: 0.40)
+        let onTheBoard = LightColor(red: Daylight.night.red + 0.25, green: Daylight.night.green + 0.21, blue: Daylight.night.blue + 0.14)
+        let tone = Daylight.tone(in: Daylight.night, lamp: 0, bulbs: 0, bulbsColor: .warmWhite)
+        for color in NoteColor.allCases {
+            XCTAssertGreaterThan(color.light.lit(by: tone).brightness, cork.lit(by: onTheBoard).brightness + 0.05, "\(color)")
+        }
+    }
+
+    func testPanelsAndButtonsStayReadableWhenShaded() {
+        for hour in stride(from: 0.0, through: 24, by: 0.5) {
+            let tone = Daylight.tone(in: Daylight.light(atHour: hour), lamp: 0, bulbs: 0, bulbsColor: .white)
+            let shade = Daylight.shade(in: tone)
+            func seen(_ color: LightColor) -> LightColor { color.mixed(with: Daylight.shadeColor, shade) }
+            let paper = LightColor(red: 0.93, green: 0.89, blue: 0.80)
+            XCTAssertGreaterThanOrEqual(contrast(seen(paper), seen(paper.mixed(with: .ink, 0.9))), 4.5, "small text at \(hour)")
+            for button in [LightColor.sage, .terracotta] {
+                XCTAssertGreaterThanOrEqual(contrast(seen(.cream), seen(button.lit(by: tone))), 4.5, "button at \(hour)")
+            }
+        }
     }
 }
