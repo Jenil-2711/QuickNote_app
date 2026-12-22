@@ -4,6 +4,13 @@ import SwiftUI
 enum NoteColor: String, Codable, CaseIterable, Identifiable {
     case yellow, sage, peach, lavender, pink, cream
 
+    /// A colour this version does not know (written by a newer version) becomes yellow, so one
+    /// unfamiliar colour never makes the whole notes file count as damaged.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = NoteColor(rawValue: raw) ?? .yellow
+    }
+
     var id: String { rawValue }
 
     var label: String { rawValue.capitalized }

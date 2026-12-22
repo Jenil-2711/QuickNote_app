@@ -3,6 +3,7 @@ import SwiftUI
 /// The study-room window: a walnut top bar over either the cork board or the archive.
 struct RootView: View {
     @ObservedObject private var navigation = AppNavigation.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,7 +22,7 @@ struct RootView: View {
                 OnboardingView { navigation.finishWelcome() }
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: navigation.showWelcome)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: navigation.showWelcome)
         .ignoresSafeArea(.container, edges: .top)     // the walnut bar sits under the transparent title bar
     }
 }
@@ -34,7 +35,7 @@ struct TopBar: View {
     var body: some View {
         HStack(spacing: 14) {
             Spacer().frame(width: 72)           // room for the window's traffic-light buttons
-            Image(systemName: "leaf.fill").foregroundColor(Theme.sage.opacity(0.95))
+            Image(systemName: "leaf.fill").foregroundColor(NoteColor.sage.color)
                 .accessibilityHidden(true)
             Text(AppConstants.appName)
                 .font(Theme.serif(15))

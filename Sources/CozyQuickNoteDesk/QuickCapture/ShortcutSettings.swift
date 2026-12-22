@@ -52,6 +52,9 @@ final class ShortcutSettings: ObservableObject {
     @Published private(set) var shortcut: Shortcut
     /// A short explanation shown in Settings when a shortcut could not be used.
     @Published var message: String?
+    /// Set while the shortcut does not work because something else owned it when the app started.
+    /// Shown in the menu bar and on the board, not only in Settings.
+    @Published private(set) var launchProblem: String?
 
     private init(action: ShortcutAction) {
         self.action = action
@@ -64,6 +67,7 @@ final class ShortcutSettings: ObservableObject {
     func applyAtLaunch() {
         if !HotKeyManager.shared.register(shortcut, id: action.hotKeyID) {
             message = "\(shortcut.display) is already in use. Choose a different shortcut."
+            launchProblem = "\(action.title): \(shortcut.display) is used by another app. Choose another in Settings."
         }
     }
 
@@ -80,6 +84,7 @@ final class ShortcutSettings: ObservableObject {
             shortcut = new
             new.save(key: action.storageKey)
             message = nil
+            launchProblem = nil
         } else {
             message = "\(new.display) is already used by another app or by your other shortcut. Try a different one."
             HotKeyManager.shared.register(previous, id: action.hotKeyID)
@@ -92,7 +97,9 @@ final class ShortcutSettings: ObservableObject {
 
     /// Turns this shortcut back on (used after a cancelled recording).
     func resumeHotKey() {
-        HotKeyManager.shared.register(shortcut, id: action.hotKeyID)
+        if HotKeyManager.shared.register(shortcut, id: action.hotKeyID), launchProblem != nil {
+            launchProblem = nil          // the other app has let go of it
+        }
     }
 
     // MARK: - Both shortcuts at once

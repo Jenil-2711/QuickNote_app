@@ -11,8 +11,10 @@ struct CozyQuickNoteDeskApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra(AppConstants.appName, systemImage: "leaf.fill") {
+        MenuBarExtra {
             MenuBarContent()
+        } label: {
+            MenuBarIcon()
         }
 
         Settings {
@@ -24,11 +26,39 @@ struct CozyQuickNoteDeskApp: App {
     }
 }
 
+/// A leaf, or a warning sign while something needs your attention: the menu bar is the only part
+/// of the app that is always visible.
+struct MenuBarIcon: View {
+    @ObservedObject private var manager = NoteManager.shared
+    @ObservedObject private var captureShortcut = ShortcutSettings.capture
+    @ObservedObject private var searchShortcut = ShortcutSettings.search
+
+    private var needsAttention: Bool {
+        manager.warning != nil || manager.loadNotice != nil
+            || captureShortcut.launchProblem != nil || searchShortcut.launchProblem != nil
+    }
+
+    var body: some View {
+        Image(systemName: needsAttention ? "exclamationmark.triangle.fill" : "leaf.fill")
+            .accessibilityLabel(needsAttention ? "\(AppConstants.appName), needs attention" : AppConstants.appName)
+    }
+}
+
 struct MenuBarContent: View {
+    @ObservedObject private var manager = NoteManager.shared
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
 
     var body: some View {
+        if manager.warning != nil || manager.loadNotice != nil {
+            Button("⚠︎ There is a problem with your notes file…") {
+                AppNavigation.shared.tab = .board
+                MainWindowController.shared.show()
+            }
+        }
+        ForEach([captureShortcut, searchShortcut].compactMap(\.launchProblem), id: \.self) { problem in
+            Button("⚠︎ \(problem)") { SettingsWindowController.shared.show() }
+        }
         Button("Drop a Leaf of Thought  (\(captureShortcut.display))") {
             LeafCaptureController.shared.show()
         }
@@ -43,8 +73,7 @@ struct MenuBarContent: View {
             MainWindowController.shared.show()
         }
         Button("Settings…") {
-            NSApp.activate(ignoringOtherApps: true)
-            NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+            SettingsWindowController.shared.show()
         }
         Divider()
         Button("Quit Completely (turns the shortcut off)") {

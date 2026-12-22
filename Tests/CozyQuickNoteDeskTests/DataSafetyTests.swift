@@ -40,7 +40,7 @@ final class DataSafetyTests: XCTestCase {
 
         let manager = NoteManager(store: JSONNoteStore(directory: directory), saveDelay: 60)
         XCTAssertTrue(manager.notes.isEmpty)
-        XCTAssertNotNil(manager.warning)
+        XCTAssertNotNil(manager.loadNotice)
 
         let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
         XCTAssertTrue(names.contains { $0.hasPrefix("notes.damaged-") })   // kept, never deleted
@@ -48,6 +48,7 @@ final class DataSafetyTests: XCTestCase {
 
         manager.addNote(text: "a fresh start", color: .peach)
         XCTAssertNil(manager.warning)
+        XCTAssertNotNil(manager.loadNotice)                    // still shown: a later save must not hide it
         XCTAssertEqual(try JSONNoteStore(directory: directory).load().count, 1)
     }
 

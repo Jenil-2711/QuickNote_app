@@ -39,4 +39,10 @@ final class NoteSearchTests: XCTestCase {
     func testNoMatchReturnsNothing() {
         XCTAssertTrue(NoteSearch.results(for: "zebra", in: [note("apple")]).isEmpty)
     }
+
+    func testAllMatchesAreCountedEvenWhenTheListIsShorter() {
+        let notes = (0..<20).map { note("idea \($0)", minutesAgo: Double($0)) }
+        XCTAssertEqual(NoteSearch.matches(for: "idea", in: notes).count, 20)
+        XCTAssertEqual(NoteSearch.results(for: "idea", in: notes).count, 8)
+    }
 }

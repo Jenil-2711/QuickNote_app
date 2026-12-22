@@ -37,6 +37,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window?.delegate = nil
         window?.contentViewController = nil      // frees the whole SwiftUI view tree
         window = nil
+        AppNavigation.shared.focusedNoteID = nil
         AppResources.clearCache()                // frees the decoded room picture and textures
         NSApp.setActivationPolicy(.accessory)    // Dock icon disappears, shortcut keeps working
     }
@@ -49,6 +50,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
 
         let window = NSWindow(contentViewController: controller)
         window.title = AppConstants.appName
+        window.appearance = NSAppearance(named: .aqua)      // paper is always light, also in Dark Mode
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden

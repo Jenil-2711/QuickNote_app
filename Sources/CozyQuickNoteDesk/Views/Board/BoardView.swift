@@ -3,6 +3,8 @@ import SwiftUI
 /// The main screen: the study room, with sticky notes pinned to the cork board.
 struct BoardView: View {
     @EnvironmentObject private var manager: NoteManager
+    @ObservedObject private var captureShortcut = ShortcutSettings.capture
+    @ObservedObject private var searchShortcut = ShortcutSettings.search
     @AppStorage("showDecorations") private var showLights = true
 
     var body: some View {
@@ -33,27 +35,40 @@ struct BoardView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
-            .overlay(alignment: .top) { warningTag }
+            .overlay(alignment: .top) { warningTags }
         }
     }
 
-    @ViewBuilder
-    private var warningTag: some View {
-        if let message = manager.warning {
-            HStack(spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                Text(message).font(Theme.serif(12, weight: .regular))
-                Spacer(minLength: 8)
-                Button("Dismiss") { manager.warning = nil }
-                    .buttonStyle(CozyButtonStyle(kind: .plain))
+    private var warningTags: some View {
+        VStack(spacing: 8) {
+            if let message = manager.loadNotice {
+                warningTag(message, button: "Dismiss") { manager.loadNotice = nil }
             }
-            .foregroundColor(Theme.cream)
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.terracotta))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.walnut.opacity(0.5), lineWidth: 1))
-            .shadow(color: .black.opacity(0.35), radius: 6, x: 0, y: 4)
-            .padding(14)
+            if let message = manager.warning {
+                warningTag(message, button: "Dismiss") { manager.warning = nil }
+            }
+            ForEach([captureShortcut, searchShortcut].compactMap(\.launchProblem), id: \.self) { problem in
+                warningTag(problem, button: "Settings…") { SettingsWindowController.shared.show() }
+            }
         }
+        .padding(14)
+    }
+
+    private func warningTag(_ message: String, button: String, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+            Text(message)
+                .font(Theme.serif(12, weight: .regular))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button(button, action: action)
+                .buttonStyle(CozyButtonStyle(kind: .plain))
+        }
+        .foregroundColor(Theme.cream)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.terracotta))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.walnut.opacity(0.5), lineWidth: 1))
+        .shadow(color: .black.opacity(0.35), radius: 6, x: 0, y: 4)
     }
 }
 

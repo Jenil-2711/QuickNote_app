@@ -9,6 +9,7 @@ struct SearchView: View {
 
     var body: some View {
         let results = model.results
+        let total = model.matchCount
 
         VStack(spacing: 0) {
             HStack(spacing: 10) {
@@ -32,28 +33,32 @@ struct SearchView: View {
             if results.isEmpty {
                 Text(model.query.isEmpty ? "No notes yet." : "No notes match.")
                     .font(Theme.hand(16))
-                    .foregroundColor(Theme.ink.opacity(0.6))
+                    .foregroundColor(Theme.ink.opacity(0.75))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 26)
             } else {
-                VStack(spacing: 4) {
-                    ForEach(Array(results.enumerated()), id: \.element.id) { index, note in
-                        row(note, selected: index == model.selection)
-                            .onTapGesture { onOpen(note) }
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(note.accessibilitySummary)
-                            .accessibilityHint("Opens the note")
-                            .accessibilityAddTraits(index == model.selection ? [.isButton, .isSelected] : .isButton)
-                            .accessibilityAction { onOpen(note) }
+                // Scrolls only when long notes make the list taller than the window.
+                ViewThatFits(in: .vertical) {
+                    list(results)
+                    ScrollViewReader { proxy in
+                        ScrollView { list(results) }
+                            .onChange(of: model.selection) { index in
+                                if results.indices.contains(index) { proxy.scrollTo(results[index].id) }
+                            }
                     }
                 }
-                .padding(10)
+                if total > results.count {
+                    Text("Showing \(results.count) of \(total). Type more to narrow it down.")
+                        .font(Theme.hand(14))
+                        .foregroundColor(Theme.ink.opacity(0.75))
+                        .padding(.bottom, 8)
+                }
             }
 
             Rectangle().fill(Theme.walnut.opacity(0.25)).frame(height: 1)
             Text("↑ ↓ choose  ·  ↩ open  ·  esc close")
                 .font(Theme.serif(11, weight: .regular))
-                .foregroundColor(Theme.ink.opacity(0.55))
+                .foregroundColor(Theme.ink.opacity(0.75))
                 .padding(.vertical, 8)
         }
         .frame(width: 560)
@@ -63,6 +68,21 @@ struct SearchView: View {
         .shadow(color: .black.opacity(0.45), radius: 16, x: 0, y: 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { DispatchQueue.main.async { focused = true } }
+    }
+
+    private func list(_ results: [Note]) -> some View {
+        VStack(spacing: 4) {
+            ForEach(Array(results.enumerated()), id: \.element.id) { index, note in
+                row(note, selected: index == model.selection)
+                    .onTapGesture { onOpen(note) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(note.accessibilitySummary)
+                    .accessibilityHint("Opens the note")
+                    .accessibilityAddTraits(index == model.selection ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAction { onOpen(note) }
+            }
+        }
+        .padding(10)
     }
 
     private func row(_ note: Note, selected: Bool) -> some View {
@@ -80,7 +100,7 @@ struct SearchView: View {
 
             if note.isImportant {
                 Image(systemName: "star.fill")
-                    .foregroundColor(Color(red: 0.88, green: 0.62, blue: 0.08))
+                    .foregroundColor(Theme.gold)
             }
 
             if note.isCompleted {
@@ -89,7 +109,7 @@ struct SearchView: View {
                     .foregroundColor(Theme.cream)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Capsule().fill(Theme.walnut.opacity(0.7)))
+                    .background(Capsule().fill(Theme.walnut.opacity(0.8)))
             }
         }
         .padding(.horizontal, 10)
