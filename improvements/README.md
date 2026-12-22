@@ -38,3 +38,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 22 | [Reminders](22-reminders.md) | Feature |
 | 23 | [Reminders set like an alarm](23-alarm-style-reminders.md) | Feature |
 | 24 | [The room window follows you across desktops](24-room-stays-on-its-desktop.md) | Bug fix |
+| 25 | [A review of the whole app](25-whole-app-review.md) | Bug fix |

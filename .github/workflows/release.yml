@@ -1,11 +1,9 @@
 # Builds the app on GitHub's Mac servers and attaches the .dmg and .zip to a release.
 #
-# Use it by pushing a version tag:
-#     git tag v1.0.0 && git push origin v1.0.0
-# or run it by hand from the repository's Actions tab ("Run workflow").
+# It runs only by hand, from the repository's Actions tab ("Run workflow"). Choose a version tag
+# there to attach the files to its release; any other choice keeps them with the run.
 name: Release
-# The tag trigger is off on purpose: v1.0.0 was built and tested locally.
-# Run this by hand from the Actions tab until its build has been verified.
+# Pushing a tag does not start it, on purpose: releases are built and tested on a real Mac (see RELEASING.md).
 
 on:
   workflow_dispatch:
