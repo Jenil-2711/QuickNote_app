@@ -11,6 +11,7 @@ struct StickyNoteView: View {
     @ObservedObject private var navigation = AppNavigation.shared
     @ObservedObject private var permission = ReminderPermission.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.roomTone) private var tone
     @FocusState private var isWriting: Bool
 
     @State private var dragOffset: CGSize = .zero
@@ -70,6 +71,7 @@ struct StickyNoteView: View {
         let tr = note.design.textRect
         return ZStack {
             NoteArt(design: note.design, tint: note.color.color)
+                .colorMultiply(tone.color)          // the paper darkens with the room
                 .frame(width: side, height: side)
                 .shadow(color: .black.opacity(0.38), radius: 4, x: 2, y: 4)
 
@@ -81,7 +83,7 @@ struct StickyNoteView: View {
                 }
             ))
             .font(Theme.hand(CGFloat(fontSize)))
-            .foregroundColor(Theme.ink)
+            .foregroundColor(Daylight.ink(in: tone).color)
             .scrollContentBackground(.hidden)
             .focused($isWriting)
             .onAppear(perform: takeFocusIfAsked)
@@ -115,6 +117,7 @@ struct StickyNoteView: View {
                     .background(Circle().fill(Theme.gold))
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.5))
                     .shadow(color: .black.opacity(0.3), radius: 2, x: 0, y: 1)
+                    .colorMultiply(tone.color)
                     .position(x: side * 0.88, y: side * 0.12)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -122,6 +125,7 @@ struct StickyNoteView: View {
 
             if let pinY = note.design.pinY {
                 PushPin(color: pinColor)
+                    .colorMultiply(tone.color)
                     .accessibilityHidden(true)
                     .position(x: side / 2, y: CGFloat(pinY) * side)
                     .allowsHitTesting(false)
@@ -234,7 +238,7 @@ struct StickyNoteView: View {
         .foregroundColor(Theme.ink)
         .padding(.horizontal, 6)
         .frame(width: max(side * 0.9, 168), height: controlsHeight - 2)
-        .background(Capsule().fill(Theme.cream.opacity(0.92)))
+        .background(Capsule().fill(LightColor.cream.lit(by: tone).color.opacity(0.92)))
         .overlay(Capsule().strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 2)
         .opacity(isHovering || isTicked ? 1 : 0.85)

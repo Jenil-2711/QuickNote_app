@@ -33,7 +33,7 @@ struct SearchView: View {
             if results.isEmpty {
                 Text(model.query.isEmpty ? "No notes yet." : "No notes match.")
                     .font(Theme.hand(16))
-                    .foregroundColor(Theme.ink.opacity(0.75))
+                    .foregroundColor(Theme.ink.opacity(0.9))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 26)
             } else {
@@ -50,7 +50,7 @@ struct SearchView: View {
                 if total > results.count {
                     Text("Showing \(results.count) of \(total). Type more to narrow it down.")
                         .font(Theme.hand(14))
-                        .foregroundColor(Theme.ink.opacity(0.75))
+                        .foregroundColor(Theme.ink.opacity(0.9))
                         .padding(.bottom, 8)
                 }
             }
@@ -58,13 +58,15 @@ struct SearchView: View {
             Rectangle().fill(Theme.walnut.opacity(0.25)).frame(height: 1)
             Text("↑ ↓ choose  ·  ↩ open  ·  esc close")
                 .font(Theme.serif(11, weight: .regular))
-                .foregroundColor(Theme.ink.opacity(0.75))
+                .foregroundColor(Theme.ink.opacity(0.9))
                 .padding(.vertical, 8)
         }
         .frame(width: 560)
         .background(PaperSurface().clipShape(RoundedRectangle(cornerRadius: 8)))
         .padding(8)
         .background(WoodSurface().clipShape(RoundedRectangle(cornerRadius: 14)))
+        .modifier(DimmedPanel(cornerRadius: 14))
+        .modifier(InSystemLight())
         .shadow(color: .black.opacity(0.45), radius: 16, x: 0, y: 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { DispatchQueue.main.async { focused = true } }

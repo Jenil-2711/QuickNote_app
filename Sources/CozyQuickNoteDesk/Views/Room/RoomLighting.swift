@@ -7,6 +7,7 @@ struct LightColor: Codable, Equatable {
     var blue: Double
 
     var color: Color { Color(red: red, green: green, blue: blue) }
+    var cgColor: CGColor { CGColor(srgbRed: red, green: green, blue: blue, alpha: 1) }
 
     /// Brightness as the eye sees it, 0 to 1.
     var brightness: Double { 0.21 * red + 0.72 * green + 0.07 * blue }
@@ -26,6 +27,16 @@ struct LightColor: Codable, Equatable {
         return LightColor(red: channel(0), green: channel(2.0 / 3), blue: channel(1.0 / 3))
     }
 
+    /// This colour seen in the given light.
+    func lit(by light: LightColor) -> LightColor {
+        LightColor(red: red * light.red, green: green * light.green, blue: blue * light.blue)
+    }
+
+    static let sage = LightColor(red: 0.31, green: 0.42, blue: 0.27)
+    static let terracotta = LightColor(red: 0.62, green: 0.29, blue: 0.19)
+    static let cream = LightColor(red: 0.96, green: 0.92, blue: 0.84)
+    static let ink = LightColor(red: 0.23, green: 0.15, blue: 0.09)
+    static let white = LightColor(red: 1, green: 1, blue: 1)
     static let warmWhite = LightColor(red: 1.00, green: 0.86, blue: 0.58)
     static let lampGlow = LightColor(red: 1.00, green: 0.80, blue: 0.52)
 
@@ -72,6 +83,28 @@ enum Daylight {
         return light(atHour: Double(parts.hour ?? 12) + Double(parts.minute ?? 0) / 60)
     }
 
+    /// The light on the notes. They darken with the room but always stay lighter than the board
+    /// around them; the lamp and the string of lights add a little of their own colour.
+    static func tone(in light: LightColor, lamp: Double, bulbs: Double, bulbsColor: LightColor) -> LightColor {
+        func channel(_ part: KeyPath<LightColor, Double>) -> Double {
+            let share = min(light[keyPath: part] / day[keyPath: part], 1)
+            let added = 0.05 * lamp * LightColor.lampGlow[keyPath: part] + 0.08 * bulbs * bulbsColor[keyPath: part]
+            return min(1 - 0.6 * (1 - share) + added, 1)
+        }
+        return LightColor(red: channel(\.red), green: channel(\.green), blue: channel(\.blue))
+    }
+
+    /// The ink on the notes in that light: it darkens faster than the paper, so words stay clear.
+    static func ink(in tone: LightColor) -> LightColor {
+        LightColor.ink.lit(by: tone).lit(by: tone).lit(by: tone)
+    }
+
+    /// How much a panel or window is shaded, 0 to 0.3. More would make small text faint.
+    static func shade(in tone: LightColor) -> Double {
+        min(max(0, 1 - tone.brightness), 0.3)
+    }
+    static let shadeColor = LightColor(red: 0.05, green: 0.06, blue: 0.14)
+
     /// Lamps look weaker in daylight: 1 in the dark, about half at noon.
     static func lampStrength(in light: LightColor) -> Double {
         1 - 0.55 * light.brightness
@@ -117,8 +150,6 @@ enum LightMode: String, CaseIterable, Identifiable {
     }
 
     var usesSpeed: Bool { self != .steady }
-    /// True when the light in the whole room changes, not only the bulbs.
-    var changesRoom: Bool { self == .blink || self == .flow }
 
     /// Seconds for one round, from slow (speed 0) to quick (speed 1). A blink never takes less than
     /// 2.5 seconds: slow enough to be restful, and far from anything that flashes.
@@ -130,24 +161,6 @@ enum LightMode: String, CaseIterable, Identifiable {
         case .blink:   return 9 - 6.5 * s
         case .flow:    return 90 - 75 * s
         }
-    }
-
-    /// Brightness of the light in the room, 0 to 1.
-    func roomLevel(time: Double, speed: Double) -> Double {
-        guard self == .blink else { return 1 }
-        return 0.58 + 0.42 * sin(time / period(speed: speed) * 2 * .pi)
-    }
-
-    /// Brightness of one bulb, 0 to 1. Twinkling bulbs each keep their own pace.
-    func bulbLevel(_ index: Int, time: Double, speed: Double) -> Double {
-        guard self == .twinkle else { return roomLevel(time: time, speed: speed) }
-        let pace = 1 + Double(index % 5) * 0.2
-        return 0.6 + 0.4 * sin(time / period(speed: speed) * 2 * .pi * pace + Double(index) * 1.7)
-    }
-
-    /// The colour now. `offset` (0 to 1) lets neighbouring bulbs run a little ahead.
-    func color(_ chosen: LightColor, time: Double, speed: Double, offset: Double = 0) -> LightColor {
-        self == .flow ? .wheel(time / period(speed: speed) + offset) : chosen
     }
 }
 

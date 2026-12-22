@@ -9,7 +9,7 @@ struct WoodenPanel<Content: View, Footer: View>: View {
 
     var body: some View {
         ZStack {
-            RoomBackground(dim: 0.30, blur: 8)
+            RoomBackground(dim: 0.30, isBlurred: true)
 
             VStack(spacing: 0) {
                 VStack(spacing: 2) {
@@ -18,7 +18,7 @@ struct WoodenPanel<Content: View, Footer: View>: View {
                         .foregroundColor(Theme.ink)
                     Text(subtitle)
                         .font(Theme.hand(14))
-                        .foregroundColor(Theme.ink.opacity(0.75))
+                        .foregroundColor(Theme.ink.opacity(0.9))
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 20)
@@ -32,6 +32,7 @@ struct WoodenPanel<Content: View, Footer: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .padding(10)
             .background(WoodSurface().clipShape(RoundedRectangle(cornerRadius: 14)))
+            .modifier(DimmedPanel(cornerRadius: 14))
             .shadow(color: .black.opacity(0.5), radius: 18, x: 0, y: 10)
             .frame(maxWidth: 800, maxHeight: .infinity)
             .padding(.horizontal, 32)
@@ -53,7 +54,7 @@ struct PanelFooter: View {
             HStack(spacing: 12) {
                 Text(text)
                     .font(Theme.hand(15))
-                    .foregroundColor(Theme.ink.opacity(0.75))
+                    .foregroundColor(Theme.ink.opacity(0.9))
                 Spacer(minLength: 12)
                 Button(button, action: action)
                     .buttonStyle(CozyButtonStyle(kind: .danger))
@@ -75,7 +76,7 @@ struct EmptyPanelMessage: View {
         VStack(spacing: 8) {
             Image(systemName: "leaf.fill").font(.system(size: 30)).foregroundColor(Theme.sage)
             Text(title).font(Theme.serif(18)).foregroundColor(Theme.ink)
-            Text(text).font(Theme.hand(15)).foregroundColor(Theme.ink.opacity(0.75))
+            Text(text).font(Theme.hand(15)).foregroundColor(Theme.ink.opacity(0.9))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

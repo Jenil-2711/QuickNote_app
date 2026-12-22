@@ -11,7 +11,7 @@ struct BackupSettings: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Once a day, before your first change, your notes are copied on this Mac. The last \(BackupStore.keptDaily) copies are kept.")
                 .font(Theme.hand(13))
-                .foregroundColor(Theme.ink.opacity(0.75))
+                .foregroundColor(Theme.ink.opacity(0.9))
                 .fixedSize(horizontal: false, vertical: true)
 
             if let problem = manager.backupProblem {
@@ -38,7 +38,7 @@ struct BackupSettings: View {
             if let message {
                 Text(message)
                     .font(Theme.hand(13))
-                    .foregroundColor(Theme.ink.opacity(0.75))
+                    .foregroundColor(Theme.ink.opacity(0.9))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

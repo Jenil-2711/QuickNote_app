@@ -70,6 +70,7 @@ struct OnboardingView: View {
             .background(PaperSurface().clipShape(RoundedRectangle(cornerRadius: 10)))
             .padding(10)
             .background(WoodSurface().clipShape(RoundedRectangle(cornerRadius: 16)))
+            .modifier(DimmedPanel(cornerRadius: 16))
             .shadow(color: .black.opacity(0.5), radius: 18, x: 0, y: 10)
         }
         .transition(.opacity)
@@ -116,7 +117,7 @@ struct OnboardingView: View {
                     Text(loginMessage).font(Theme.hand(13)).foregroundColor(Theme.terracotta)
                 } else if !LoginItem.isAvailable {
                     Text("Available once the app is installed in Applications.")
-                        .font(Theme.hand(13)).foregroundColor(Theme.ink.opacity(0.75))
+                        .font(Theme.hand(13)).foregroundColor(Theme.ink.opacity(0.9))
                 }
                 body("You can change the shortcuts any time in Settings (⌘,).")
             }
@@ -133,7 +134,7 @@ struct OnboardingView: View {
     private func body(_ text: String) -> some View {
         Text(text)
             .font(Theme.hand(17))
-            .foregroundColor(Theme.ink.opacity(0.85))
+            .foregroundColor(Theme.ink.opacity(0.9))
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
     }

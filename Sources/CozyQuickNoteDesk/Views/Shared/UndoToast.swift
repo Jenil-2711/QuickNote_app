@@ -21,6 +21,7 @@ struct UndoToast: View {
                 .padding(.vertical, 8)
                 .background(PaperSurface().clipShape(Capsule()))
                 .overlay(Capsule().strokeBorder(Theme.walnut.opacity(0.55), lineWidth: 1.5))
+                .modifier(DimmedPanel(cornerRadius: 24))
                 .shadow(color: .black.opacity(0.35), radius: 6, x: 0, y: 4)
                 .padding(.bottom, 22)
             }
