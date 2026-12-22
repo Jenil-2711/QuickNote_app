@@ -18,6 +18,7 @@ struct SettingsView: View {
                 .frame(height: 48)
                 .background(WoodSurface())
 
+            ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 section("Shortcuts") {
                     shortcutRow(captureShortcut)
@@ -51,6 +52,8 @@ struct SettingsView: View {
                     Stepper("Note text size: \(Int(noteFontSize))", value: $noteFontSize, in: 12...22)
                 }
 
+                section("Backups") { BackupSettings() }
+
                 section("Help") {
                     Button("Show the welcome tour") {
                         AppNavigation.shared.replayWelcome()
@@ -58,16 +61,15 @@ struct SettingsView: View {
                     }
                     .buttonStyle(CozyButtonStyle(kind: .plain))
                 }
-
-                Spacer(minLength: 0)
             }
             .font(Theme.serif(14, weight: .regular))
             .foregroundColor(Theme.ink)
             .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
             .background(PaperSurface())
         }
-        .frame(width: 500, height: 620)
+        .frame(width: 500, height: 680)
     }
 
     private func shortcutRow(_ settings: ShortcutSettings) -> some View {

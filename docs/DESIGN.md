@@ -16,11 +16,13 @@ dropped in front of a picture.
 | Artwork | Rendered by Python scripts, committed as JPG and PNG (the app icon is the exception, see the README) | No licensing issues, reproducible, tweakable |
 | Note placement | Random spot on the cork board, far from other notes; stored as fractions of the board | Looks naturally filled and survives window resizing |
 | Notes | Eight stationery designs (paper layer tinted by the note colour + untinted tape, bow and sticker layer), tilted -4°…+4° | Cozy, varied look; the colour picker still works on every design |
+| Deleting | To the Trash for 30 days, with Undo | Mistakes are easy to take back |
 | Completion | Tick, fade, move to Archive | Completing never deletes |
 | Privacy | No accounts, no cloud, no network | Everything stays on the Mac |
 
 ## Data safety
 - Add / delete / complete / restore: saved immediately. Edits and moves: saved ~0.5 s after you stop. Saved again on quit.
+- The first change each day copies the file into `Backups/` first; the newest 14 copies are kept.
 - Writes are atomic (temp file, then swap).
 - A damaged file is renamed `notes.damaged-<timestamp>.json`, never deleted, and a warning tag is shown.
 - A file that cannot be opened is never replaced: it is tried again before each save, and moved aside as `notes.unreadable-<timestamp>.json` only when there are new notes to write.

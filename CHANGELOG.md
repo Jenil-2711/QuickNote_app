@@ -12,9 +12,11 @@ All notable changes are listed here. The longer story of each change, including 
 - **Accessibility**: VoiceOver labels on every control, notes read out sensibly, a Notes menu with keyboard shortcuts (⌘N, ⌘1, ⌘2, ⌘F, ⇧⌘N), and the fairy lights respect Reduce Motion.
 - **Reminders**: a bell on each note opens a picker; at the chosen time macOS shows a notification, and clicking it opens the note.
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
+- **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
+- **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
 
 ### Changed
-- The trash button on a note asks before deleting.
+- Deleting a note moves it to the Trash, with an Undo button.
 - Buttons, small text and icons have more contrast, and windows keep their light paper look in Dark Mode.
 - The fade when ticking a note and the welcome tour respect Reduce Motion.
 - The screenshots in the repository are much smaller.

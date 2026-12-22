@@ -51,6 +51,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NoteManager.shared.syncReminders()
         Task { await ReminderPermission.shared.refresh() }
 
+        // The app can run for weeks: let go of old trash each day, not only at start-up.
+        NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
+            Task { @MainActor in NoteManager.shared.removeExpiredTrash() }
+        }
+
         // Started by you: show the room. Started by macOS at login: stay silent in the menu bar.
         if !Self.wasLaunchedAtLogin() {
             MainWindowController.shared.show()

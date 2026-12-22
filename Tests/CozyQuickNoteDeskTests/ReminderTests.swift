@@ -65,7 +65,7 @@ final class ReminderTests: XCTestCase {
         let (manager, fake, _) = makeManager()
         let note = manager.addNote(text: "x", color: .peach)
         manager.setReminder(id: note.id, at: Date().addingTimeInterval(600))
-        manager.delete(id: note.id)
+        manager.moveToTrash(id: note.id)
         XCTAssertTrue(fake.cancelled.contains(note.id))
     }
 

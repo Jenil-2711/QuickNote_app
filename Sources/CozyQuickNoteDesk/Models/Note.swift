@@ -19,6 +19,23 @@ struct Note: Identifiable, Codable, Equatable {
     var isImportant: Bool = false
     /// When to be reminded about this note. Older files have no such field.
     var reminderDate: Date? = nil
+    /// When the note was moved to the Trash, or nil when it is not there. Older files have no such field.
+    var deletedAt: Date? = nil
+
+    /// How long a note stays in the Trash.
+    static let trashDays = 30
+
+    /// Whole days until the note leaves the Trash, never less than 1 while it is still there.
+    func trashDaysLeft(now: Date) -> Int {
+        guard let deletedAt else { return Self.trashDays }
+        let left = Double(Self.trashDays) - now.timeIntervalSince(deletedAt) / 86_400
+        return min(max(Int(left.rounded(.up)), 1), Self.trashDays)
+    }
+
+    func isTrashOver(now: Date) -> Bool {
+        guard let deletedAt else { return false }
+        return now.timeIntervalSince(deletedAt) >= Double(Self.trashDays) * 86_400
+    }
 
     /// Tilt is kept restrained so text stays readable.
     static let maxTilt = 4.0
@@ -29,7 +46,7 @@ struct Note: Identifiable, Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, text, color, isCompleted, createdAt, updatedAt, completedAt
-        case positionX, positionY, tiltDegrees, displayOrder, isImportant, reminderDate
+        case positionX, positionY, tiltDegrees, displayOrder, isImportant, reminderDate, deletedAt
         case design = "shape"       // key name kept so notes saved by older versions still load
     }
 }
@@ -53,5 +70,6 @@ extension Note {
         displayOrder = try values.decode(Int.self, forKey: .displayOrder)
         isImportant = try values.decodeIfPresent(Bool.self, forKey: .isImportant) ?? false
         reminderDate = try values.decodeIfPresent(Date.self, forKey: .reminderDate)
+        deletedAt = try values.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 }

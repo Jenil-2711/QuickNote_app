@@ -58,7 +58,8 @@ Prefer to build it yourself? Clone the repo and run `./scripts/build_app.sh --in
 - 📌 **Cork board of sticky notes** in eight cozy stationery designs (spiral notebook, taped page, ring binder, perforated checklist with a chocolate bow, torn paper and more), decorated with little bear, gingerbread, cookie and cupcake stickers. Each new note gets one at random, in your choice of pastel colour, placed naturally on the board, tilted ±4° and draggable. Positions and tilt are remembered.
 - 🌿 **One cohesive room**: the board, the Archive (index cards in a wooden frame), Settings and the leaf popup all share the same wood, paper and warm-light look.
 - ✨ **Fairy lights** gently twinkle over the real bulbs in the room.
-- ✅ **Peaceful completion**: circular checkbox, green tick, gentle fade, then into the Archive. Restore or delete permanently from there.
+- ✅ **Peaceful completion**: circular checkbox, green tick, gentle fade, then into the Archive. Restore it from there at any time.
+- 🗑️ **Trash, undo and backups**: deleted notes can be brought back for 30 days, the last step can be undone, and the last 14 daily copies of your notes are kept on your Mac.
 - 💾 **Safe storage**: one JSON file, atomic writes, damaged files set aside (never deleted). A file that cannot be opened is never overwritten, and a file from a newer version is backed up before it is changed.
 - 🔒 **Private**: no accounts, no cloud, no network.
 - 🧭 Menu bar icon keeps the shortcut alive after you close the main window.

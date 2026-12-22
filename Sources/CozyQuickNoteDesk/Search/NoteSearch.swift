@@ -13,7 +13,7 @@ enum NoteSearch {
         let words = normalize(query).split(separator: " ").map(String.init)
 
         let candidates = notes
-            .filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .filter { $0.deletedAt == nil && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             .sorted { a, b in
                 if a.isCompleted != b.isCompleted { return !a.isCompleted }
                 if a.isImportant != b.isImportant { return a.isImportant }

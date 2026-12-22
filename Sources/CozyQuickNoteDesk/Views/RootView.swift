@@ -12,9 +12,11 @@ struct RootView: View {
                 switch navigation.tab {
                 case .board:   BoardView()
                 case .archive: ArchiveView()
+                case .trash:   TrashView()
                 }
             }
         }
+        .overlay(alignment: .bottom) { UndoToast() }
         .frame(minWidth: 900, minHeight: 620)
         .background(Theme.walnut)
         .overlay {

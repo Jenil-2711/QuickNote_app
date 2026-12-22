@@ -3,9 +3,9 @@ import SwiftUI
 /// The main screen: the study room, with sticky notes pinned to the cork board.
 struct BoardView: View {
     @EnvironmentObject private var manager: NoteManager
+    @AppStorage("showDecorations") private var showLights = true
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
-    @AppStorage("showDecorations") private var showLights = true
 
     var body: some View {
         GeometryReader { geo in
@@ -46,6 +46,9 @@ struct BoardView: View {
             }
             if let message = manager.warning {
                 warningTag(message, button: "Dismiss") { manager.warning = nil }
+            }
+            if let problem = manager.backupProblem {
+                warningTag(problem, button: "Settings…") { SettingsWindowController.shared.show() }
             }
             ForEach([captureShortcut, searchShortcut].compactMap(\.launchProblem), id: \.self) { problem in
                 warningTag(problem, button: "Settings…") { SettingsWindowController.shared.show() }

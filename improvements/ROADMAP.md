@@ -17,6 +17,7 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] Reminders and notifications
 - [x] Build script tidy-ups: it checks its own output, no leftover app copy, optional Apple-Silicon-only build
 - [x] More automated tests (data safety), GitHub Actions build and test, release routine
+- [x] Trash, undo and daily backups
 
 ## Next
 - [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped

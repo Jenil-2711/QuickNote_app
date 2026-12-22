@@ -58,7 +58,7 @@ final class SystemReminders: ReminderScheduling, @unchecked Sendable {
 
     func syncAll(_ notes: [Note]) {
         guard Self.isAvailable else { return }
-        let due = notes.filter { !$0.isCompleted && ($0.reminderDate ?? .distantPast) > Date() }
+        let due = notes.filter { !$0.isCompleted && $0.deletedAt == nil && ($0.reminderDate ?? .distantPast) > Date() }
         let valid = Set(due.map { $0.id.uuidString })
         center.getPendingNotificationRequests { pending in
             let stale = pending.map(\.identifier).filter { !valid.contains($0) }

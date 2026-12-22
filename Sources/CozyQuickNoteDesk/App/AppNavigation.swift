@@ -3,6 +3,7 @@ import SwiftUI
 enum RoomTab: String, CaseIterable, Identifiable {
     case board = "Board"
     case archive = "Archive"
+    case trash = "Trash"
     var id: String { rawValue }
 }
 
