@@ -65,6 +65,7 @@ struct LeafCaptureView: View {
                         .font(Theme.hand(18))
                         .foregroundColor(ink)
                         .scrollContentBackground(.hidden)
+                        .scrollIndicators(.never)
                         .focused($focused)
                 }
                 .frame(width: geo.size.width * writing.width,

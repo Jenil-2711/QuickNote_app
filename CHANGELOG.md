@@ -32,6 +32,7 @@ All notable changes are listed here. The longer story of each change, including 
 - Notes now grow with their text (up to about twice their size), so long thoughts stay readable instead of scrolling inside a small note.
 
 ### Fixed
+- No white strip beside the text of a note or on the leaf when the Mac always shows scroll bars.
 - The moving lights use far less energy, and rest while another app is in front, the window is hidden or Low Power Mode is on.
 - A notes file that cannot be opened is never overwritten; its notes come back when it can be read again.
 - An unknown note colour no longer makes the whole file count as damaged, and a file from a newer version is backed up before it is changed.

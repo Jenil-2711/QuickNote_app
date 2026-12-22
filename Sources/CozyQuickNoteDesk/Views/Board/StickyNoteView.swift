@@ -85,6 +85,7 @@ struct StickyNoteView: View {
             .font(Theme.hand(CGFloat(fontSize)))
             .foregroundColor(Daylight.ink(in: tone).color)
             .scrollContentBackground(.hidden)
+            .scrollIndicators(.never)          // even on a Mac that always shows scroll bars: no white strip on the paper
             .focused($isWriting)
             .onAppear(perform: takeFocusIfAsked)
             .onDisappear { if navigation.focusedNoteID == note.id { navigation.focusedNoteID = nil } }
