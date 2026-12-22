@@ -27,7 +27,7 @@ final class LeafCaptureController: NSObject {
 
         // Fresh view every time so the text box gets focus and the saved draft is reloaded.
         let view = LeafCaptureView(
-            onSave: { [weak self] text, color in self?.save(text: text, color: color) },
+            onSave: { [weak self] text, color in self?.save(text: text, color: color) ?? false },
             onClose: { [weak self] in self?.hide() }
         )
         let host = NSHostingView(rootView: view)
@@ -45,13 +45,16 @@ final class LeafCaptureController: NSObject {
 
     // MARK: - Private
 
-    private func save(text: String, color: NoteColor) {
+    /// Returns false when the note could not be written to disk: the leaf then stays open and the
+    /// draft is kept, so the text is never only in memory.
+    private func save(text: String, color: NoteColor) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
-            NoteManager.shared.addNote(text: trimmed, color: color)
+            guard NoteManager.shared.addNoteIfSaved(text: trimmed, color: color) else { return false }
             LeafDraft.clearText()
         }
         hide()
+        return true
     }
 
     private func makePanel() -> LeafPanel {
@@ -61,6 +64,7 @@ final class LeafCaptureController: NSObject {
             backing: .buffered,
             defer: false
         )
+        panel.appearance = NSAppearance(named: .aqua)      // paper is always light, also in Dark Mode
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false

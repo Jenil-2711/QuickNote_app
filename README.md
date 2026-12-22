@@ -15,27 +15,27 @@ A native macOS app that turns your thoughts into sticky notes pinned on a cork b
 
 The cozy workspace, featuring a cork board, customizable sticky notes, and appearance settings.
 
-![Main cork board](screenshots/boardmain-v2.png)
+![Main cork board](screenshots/boardmain-v2.jpg)
 
-![Sticky notes and stationery designs](screenshots/board2.png)
+![Sticky notes and stationery designs](screenshots/board2.jpg)
 
-![Empty board](screenshots/board1.png)
+![Empty board](screenshots/board1.jpg)
 
-![Settings window](screenshots/board.png)
+![Settings window](screenshots/board.jpg)
 
 ### Quick Capture
 
 Capture thoughts instantly using the floating translucent leaf interface.
 
-![Leaf quick capture](screenshots/leaf-v2.png)
+![Leaf quick capture](screenshots/leaf-v2.jpg)
 
 ### Archive
 
 Completed notes are stored in the archive, where they can be restored or permanently deleted.
 
-![Archive overview](screenshots/archive.png)
+![Archive overview](screenshots/archive.jpg)
 
-![Archive detail](screenshots/archive1.png)
+![Archive detail](screenshots/archive1.jpg)
 
 
 ## Download (no Terminal needed)
@@ -89,6 +89,9 @@ Sources/CozyQuickNoteDesk/
   Models/         Note, NoteColor, NoteDesign (the 8 designs), NotePlacement
   Storage/        JSONNoteStore (atomic, damage-safe)
   Managers/       NoteManager (the app's "brain")
+  Search/         note search and its window
+  Reminders/      reminder picker, timing, macOS notifications
+  Onboarding/     welcome tour
   QuickCapture/   global hotkey, transparent leaf panel and view, draft autosave
   Theme/          palette, fonts, wood and paper surfaces, push-pin, buttons
   Views/
@@ -125,7 +128,10 @@ Want a different mood? Edit the colours and object positions in `scripts/generat
 - [x] Quick capture (leaf), menu bar, shortcut
 - [x] Virtual study room, cork board, shaped notes, dragging
 - [x] Completion, archive, restore
-- [ ] Final polish, app icon, release build
+- [x] App icon, `.dmg` and release build
+- [x] Search, reminders, important notes, welcome tour, accessibility
+
+What comes next is in [`improvements/ROADMAP.md`](improvements/ROADMAP.md).
 
 ## Project history
 

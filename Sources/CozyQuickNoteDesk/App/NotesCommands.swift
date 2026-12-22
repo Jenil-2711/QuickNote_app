@@ -2,7 +2,13 @@ import SwiftUI
 
 /// Menu items with keyboard shortcuts, so everything in the room can be reached without a mouse.
 struct NotesCommands: Commands {
+    private static let step = 0.03
+
     var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…") { SettingsWindowController.shared.show() }
+                .keyboardShortcut(",", modifiers: .command)
+        }
         CommandMenu("Notes") {
             Button("New Note") {
                 NoteManager.shared.addNote(text: "", color: NoteColor.allCases.randomElement() ?? .yellow)
@@ -22,6 +28,22 @@ struct NotesCommands: Commands {
                 MainWindowController.shared.show()
             }
             .keyboardShortcut("2", modifiers: .command)
+
+            Divider()
+
+            // These work on the note the cursor is in.
+            Button("Next Note") { AppNavigation.shared.focusNote(step: 1) }
+                .keyboardShortcut("]", modifiers: .command)
+            Button("Previous Note") { AppNavigation.shared.focusNote(step: -1) }
+                .keyboardShortcut("[", modifiers: .command)
+            Button("Move Note Left") { AppNavigation.shared.nudgeFocusedNote(dx: -Self.step, dy: 0) }
+                .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+            Button("Move Note Right") { AppNavigation.shared.nudgeFocusedNote(dx: Self.step, dy: 0) }
+                .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+            Button("Move Note Up") { AppNavigation.shared.nudgeFocusedNote(dx: 0, dy: -Self.step) }
+                .keyboardShortcut(.upArrow, modifiers: [.command, .option])
+            Button("Move Note Down") { AppNavigation.shared.nudgeFocusedNote(dx: 0, dy: Self.step) }
+                .keyboardShortcut(.downArrow, modifiers: [.command, .option])
 
             Divider()
 

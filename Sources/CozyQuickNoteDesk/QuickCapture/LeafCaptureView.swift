@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// The popup: a transparent maple leaf you write your thought on.
+/// The popup: a translucent leaf you write your thought on.
 struct LeafCaptureView: View {
-    let onSave: (String, NoteColor) -> Void
+    /// Returns false when the note could not be saved.
+    let onSave: (String, NoteColor) -> Bool
     let onClose: () -> Void
 
     @State private var text: String = LeafDraft.text
     @State private var color: NoteColor = LeafDraft.color
+    @State private var saveFailed = false
     @FocusState private var focused: Bool
 
     // The writing area, as fractions of the leaf image (the pale patch in leaf.png).
@@ -16,10 +18,22 @@ struct LeafCaptureView: View {
     var body: some View {
         VStack(spacing: 14) {
             leaf
+                .overlay(alignment: .bottom) { if saveFailed { failureTag } }
             controls
         }
         .padding(30)
         .onAppear { DispatchQueue.main.async { focused = true } }
+    }
+
+    private var failureTag: some View {
+        Text("This couldn't be saved to disk. Your text is kept here: try Pin it again.")
+            .font(Theme.serif(12, weight: .regular))
+            .foregroundColor(Theme.cream)
+            .multilineTextAlignment(.center)
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.terracotta))
+            .frame(width: 320)
+            .padding(.bottom, 90)
     }
 
     // MARK: - Leaf
@@ -39,7 +53,7 @@ struct LeafCaptureView: View {
                     if text.isEmpty {
                         Text("A thought, an idea…")
                             .font(Theme.hand(18))
-                            .foregroundColor(ink.opacity(0.50))
+                            .foregroundColor(ink.opacity(0.75))
                             .padding(.horizontal, 5)
                             .padding(.top, 8)
                             .allowsHitTesting(false)
@@ -95,7 +109,7 @@ struct LeafCaptureView: View {
             Spacer(minLength: 12)
             Button("Close") { onClose() }                              // Esc is handled in AppDelegate
                 .buttonStyle(CozyButtonStyle(kind: .plain))
-            Button("Pin it") { onSave(text, color) }
+            Button("Pin it") { saveFailed = !onSave(text, color) }
                 .keyboardShortcut(.return, modifiers: .command)        // ⌘↩
                 .buttonStyle(CozyButtonStyle(kind: .primary))
         }

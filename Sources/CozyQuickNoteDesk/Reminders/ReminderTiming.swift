@@ -18,6 +18,13 @@ enum ReminderTiming {
         interval >= minimumSeconds && interval <= maximumSeconds
     }
 
+    /// Why an exact time cannot be used, or nil when it can.
+    static func problem(with interval: TimeInterval) -> String? {
+        if interval > maximumSeconds { return "That is more than 30 days away. Pick an earlier time." }
+        if interval < minimumSeconds { return "Pick a time in the future." }
+        return nil
+    }
+
     /// "10 sec", "2 hr", "1 hr 5 min", "1 day 1 hr 1 min 1 sec".
     static func describe(_ interval: TimeInterval) -> String {
         var total = Int(interval.rounded())

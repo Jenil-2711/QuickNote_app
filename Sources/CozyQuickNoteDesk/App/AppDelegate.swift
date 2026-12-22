@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             UNUserNotificationCenter.current().delegate = SystemReminders.delegate
         }
         NoteManager.shared.syncReminders()
+        Task { await ReminderPermission.shared.refresh() }
 
         // Started by you: show the room. Started by macOS at login: stay silent in the menu bar.
         if !Self.wasLaunchedAtLogin() {
@@ -72,7 +73,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Everything is saved again whenever the app really quits.
     func applicationWillTerminate(_ notification: Notification) {
-        NoteManager.shared.saveNow()
+        NoteManager.shared.prepareToQuit()
+    }
+
+    /// You may be coming back from System Settings, where notifications can be switched on or off.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Task { await ReminderPermission.shared.refresh() }
     }
 
     /// Clicking the app's icon again (Launchpad, Finder) brings the room back.

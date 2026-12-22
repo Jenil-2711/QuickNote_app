@@ -13,6 +13,8 @@ final class SearchModel: ObservableObject {
     @Published var selection = 0
 
     var results: [Note] { NoteSearch.results(for: query, in: NoteManager.shared.notes) }
+    /// How many notes match altogether; the list shows only the best few.
+    var matchCount: Int { NoteSearch.matches(for: query, in: NoteManager.shared.notes).count }
 
     var selectedNote: Note? {
         let found = results
@@ -81,6 +83,7 @@ final class SearchController {
             backing: .buffered,
             defer: false
         )
+        panel.appearance = NSAppearance(named: .aqua)      // paper is always light, also in Dark Mode
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false

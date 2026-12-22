@@ -7,12 +7,22 @@ protocol NoteStoring {
 
 enum NoteStoreError: LocalizedError {
     case corrupted(movedTo: URL?)
+    /// The file is there but could not be opened (for example, its permissions changed).
+    case unreadable(reason: String)
+    /// The existing file could not be copied or moved to safety, so it was left alone and nothing was saved.
+    case cannotProtectExistingFile(reason: String)
 
     var errorDescription: String? {
         switch self {
         case .corrupted(let url):
-            let place = url?.lastPathComponent ?? "a backup file"
-            return "The notes file was damaged. It was set aside as \(place) and was not deleted."
+            guard let url else {
+                return "The notes file is damaged and could not be set aside. It has not been changed."
+            }
+            return "The notes file was damaged. It was set aside as \(url.lastPathComponent) and was not deleted."
+        case .unreadable(let reason):
+            return "Your notes file could not be opened (\(reason)). It has not been changed. If you write new notes before it can be opened again, the old file is kept beside them as notes.unreadable-<date>.json."
+        case .cannotProtectExistingFile(let reason):
+            return "your earlier notes file could not be moved to safety, so it was left untouched: \(reason)"
         }
     }
 }
@@ -25,7 +35,18 @@ final class JSONNoteStore: NoteStoring {
         var notes: [Note]
     }
 
+    /// The newest file format this version understands completely.
+    private static let currentVersion = 1
+
     let fileURL: URL
+
+    /// What must happen to the file on disk before it may be replaced.
+    private enum Protection {
+        case none
+        case moveAside         // its notes were never loaded: replacing it would lose them
+        case copyFirst(Int)    // written by a newer version: saving would drop fields we do not know
+    }
+    private var protection = Protection.none
 
     static var defaultDirectory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -37,12 +58,23 @@ final class JSONNoteStore: NoteStoring {
     }
 
     func load() throws -> [Note] {
+        protection = .none
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
-        let data = try Data(contentsOf: fileURL)
+        let data: Data
         do {
-            return try makeDecoder().decode(FileFormat.self, from: data).notes
+            data = try Data(contentsOf: fileURL)
         } catch {
-            throw NoteStoreError.corrupted(movedTo: setAsideDamagedFile())
+            protection = .moveAside
+            throw NoteStoreError.unreadable(reason: error.localizedDescription)
+        }
+        do {
+            let file = try makeDecoder().decode(FileFormat.self, from: data)
+            if file.version > Self.currentVersion { protection = .copyFirst(file.version) }
+            return file.notes
+        } catch {
+            let moved = try? setAside(as: "damaged")
+            if moved == nil { protection = .moveAside }
+            throw NoteStoreError.corrupted(movedTo: moved)
         }
     }
 
@@ -51,21 +83,49 @@ final class JSONNoteStore: NoteStoring {
             at: fileURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        let data = try makeEncoder().encode(FileFormat(version: 1, notes: notes))
+        let data = try makeEncoder().encode(FileFormat(version: Self.currentVersion, notes: notes))
+        try protectExistingFile()
         try data.write(to: fileURL, options: .atomic)
     }
 
     // MARK: - Helpers
 
-    private func setAsideDamagedFile() -> URL? {
-        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
-        let target = fileURL.deletingLastPathComponent().appendingPathComponent("notes.damaged-\(stamp).json")
+    /// Throws, leaving the file as it is, when it cannot be kept safe.
+    private func protectExistingFile() throws {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { protection = .none; return }
         do {
-            try FileManager.default.moveItem(at: fileURL, to: target)
-            return target
+            switch protection {
+            case .none:
+                return
+            case .moveAside:
+                try setAside(as: "unreadable")
+            case .copyFirst(let version):
+                try FileManager.default.copyItem(at: fileURL, to: siblingURL("version\(version)-backup"))
+            }
         } catch {
-            return nil
+            throw NoteStoreError.cannotProtectExistingFile(reason: error.localizedDescription)
         }
+        protection = .none
+    }
+
+    @discardableResult
+    private func setAside(as kind: String) throws -> URL {
+        let target = siblingURL(kind)
+        try FileManager.default.moveItem(at: fileURL, to: target)
+        return target
+    }
+
+    /// "notes.<kind>-<time>.json" beside the notes file; numbered if that name is already taken.
+    private func siblingURL(_ kind: String) -> URL {
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let folder = fileURL.deletingLastPathComponent()
+        var target = folder.appendingPathComponent("notes.\(kind)-\(stamp).json")
+        var number = 2
+        while FileManager.default.fileExists(atPath: target.path) {
+            target = folder.appendingPathComponent("notes.\(kind)-\(stamp)-\(number).json")
+            number += 1
+        }
+        return target
     }
 
     private func makeEncoder() -> JSONEncoder {

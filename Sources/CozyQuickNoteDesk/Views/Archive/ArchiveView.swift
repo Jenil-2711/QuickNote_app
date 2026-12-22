@@ -10,6 +10,7 @@ struct ArchiveView: View {
     }
 
     @EnvironmentObject private var manager: NoteManager
+    @ObservedObject private var navigation = AppNavigation.shared
     @State private var pending: PendingDelete?
 
     var body: some View {
@@ -57,13 +58,17 @@ struct ArchiveView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 12) {
-                        ForEach(manager.archivedNotes) { note in
-                            card(for: note)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 12) {
+                            ForEach(manager.archivedNotes) { note in
+                                card(for: note)
+                            }
                         }
+                        .padding(20)
                     }
-                    .padding(20)
+                    .onAppear { showHighlighted(with: proxy) }
+                    .onChange(of: navigation.highlightedNoteID) { _ in showHighlighted(with: proxy) }
                 }
             }
 
@@ -86,7 +91,7 @@ struct ArchiveView: View {
                 .foregroundColor(Theme.ink)
             Text("Finished notes rest here. Restore them or let them go.")
                 .font(Theme.hand(14))
-                .foregroundColor(Theme.ink.opacity(0.7))
+                .foregroundColor(Theme.ink.opacity(0.75))
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 20)
@@ -112,6 +117,12 @@ struct ArchiveView: View {
         .padding(.vertical, 12)
     }
 
+    /// Scrolls to the note opened from search.
+    private func showHighlighted(with proxy: ScrollViewProxy) {
+        guard let id = navigation.highlightedNoteID else { return }
+        DispatchQueue.main.async { proxy.scrollTo(id, anchor: .center) }
+    }
+
     private func card(for note: Note) -> some View {
         HStack(alignment: .top, spacing: 14) {
             RoundedRectangle(cornerRadius: 4)
@@ -127,7 +138,7 @@ struct ArchiveView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(dates(for: note))
                     .font(Theme.serif(11, weight: .regular))
-                    .foregroundColor(Theme.ink.opacity(0.6))
+                    .foregroundColor(Theme.ink.opacity(0.75))
             }
 
             VStack(spacing: 8) {
@@ -142,6 +153,13 @@ struct ArchiveView: View {
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 8).fill(note.color.color.opacity(0.35)))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.walnut.opacity(0.3), lineWidth: 1))
+        .overlay {
+            if navigation.highlightedNoteID == note.id {
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(Color(red: 1.0, green: 0.84, blue: 0.35), lineWidth: 5)
+                    .shadow(color: Color(red: 1.0, green: 0.78, blue: 0.2), radius: 8)
+            }
+        }
         .shadow(color: .black.opacity(0.18), radius: 3, x: 0, y: 2)
     }
 

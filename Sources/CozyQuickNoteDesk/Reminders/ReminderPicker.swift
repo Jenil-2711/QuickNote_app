@@ -32,7 +32,7 @@ struct ReminderPicker: View {
     @State private var minutes = 10
     @State private var seconds = 0
     @State private var atDate: Date
-    @State private var allowed = true
+    @ObservedObject private var permission = ReminderPermission.shared
 
     init(existing: Date?, onSet: @escaping (Date) -> Void, onClear: @escaping () -> Void) {
         self.existing = existing
@@ -71,21 +71,21 @@ struct ReminderPicker: View {
                 footer(now: context.date)
             }
 
-            if !allowed {
-                Text("Notifications are switched off for this app. Turn them on in System Settings → Notifications.")
+            if !permission.allowed {
+                Text("Notifications are switched off for this app. The reminder is saved but will not ring until you turn them on in System Settings → Notifications.")
                     .font(Theme.hand(13))
                     .foregroundColor(Theme.terracotta)
                     .fixedSize(horizontal: false, vertical: true)
             } else if !SystemReminders.isAvailable {
                 Text("Reminders work in the installed app (not with swift run).")
                     .font(Theme.hand(13))
-                    .foregroundColor(Theme.ink.opacity(0.6))
+                    .foregroundColor(Theme.ink.opacity(0.75))
             }
         }
         .padding(16)
         .frame(width: 300)
         .background(PaperSurface())
-        .task { allowed = await SystemReminders.shared.prepare() }
+        .task { await permission.request() }
     }
 
     // MARK: - "In": a countdown
@@ -122,7 +122,7 @@ struct ReminderPicker: View {
             }
             Text(title)
                 .font(Theme.serif(11, weight: .regular))
-                .foregroundColor(Theme.ink.opacity(0.6))
+                .foregroundColor(Theme.ink.opacity(0.75))
         }
     }
 
@@ -163,7 +163,8 @@ struct ReminderPicker: View {
                 if let date {
                     Text("Rings \(ReminderTiming.clockText(for: date, now: now, withSeconds: mode == .after && seconds != 0)) · in \(ReminderTiming.describe(date.timeIntervalSince(now)))")
                 } else {
-                    Text(mode == .after ? "Set at least a few seconds." : "Pick a time in the future.")
+                    Text(mode == .after ? "Set at least a few seconds."
+                         : ReminderTiming.problem(with: atDate.timeIntervalSince(now)) ?? "Pick a time in the future.")
                 }
             }
             .font(Theme.hand(14))

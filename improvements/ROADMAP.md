@@ -13,7 +13,7 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] Notes that grow with their text
 - [x] Welcome tour for first-time users
 - [x] Important notes (a star that keeps a note in front)
-- [x] Accessibility and keyboard navigation (first pass)
+- [x] Accessibility and keyboard navigation (first pass, then moving notes by keyboard and a contrast check)
 - [x] Reminders and notifications
 - [x] Build script tidy-ups: it checks its own output, no leftover app copy, optional Apple-Silicon-only build
 - [x] More automated tests (data safety), GitHub Actions build and test, release routine

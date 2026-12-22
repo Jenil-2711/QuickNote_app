@@ -24,7 +24,7 @@ struct SettingsView: View {
                     shortcutRow(searchShortcut)
                     Text("Click a shortcut, then press the keys you want. Esc cancels, Delete resets it.")
                         .font(Theme.hand(13))
-                        .foregroundColor(Theme.ink.opacity(0.7))
+                        .foregroundColor(Theme.ink.opacity(0.75))
                 }
 
                 section("Startup") {
@@ -41,7 +41,7 @@ struct SettingsView: View {
                          ? "Keeps the app quietly in the menu bar after you log in, so the shortcut always works."
                          : "Available once the app is installed in your Applications folder.")
                         .font(Theme.hand(13))
-                        .foregroundColor(Theme.ink.opacity(0.7))
+                        .foregroundColor(Theme.ink.opacity(0.75))
                 }
 
                 section("Appearance") {

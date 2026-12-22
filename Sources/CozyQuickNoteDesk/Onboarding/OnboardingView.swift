@@ -22,6 +22,7 @@ struct OnboardingView: View {
 
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page = 0
     @State private var openAtLogin = LoginItem.isEnabled
     @State private var loginMessage: String?
@@ -54,11 +55,11 @@ struct OnboardingView: View {
                         .disabled(page == lastPage)
                     Spacer()
                     if page > 0 {
-                        Button("Back") { withAnimation { page -= 1 } }
+                        Button("Back") { withAnimation(reduceMotion ? nil : .default) { page -= 1 } }
                             .buttonStyle(CozyButtonStyle(kind: .plain))
                     }
                     Button(page == lastPage ? "Start" : "Next") {
-                        if page == lastPage { onFinish() } else { withAnimation { page += 1 } }
+                        if page == lastPage { onFinish() } else { withAnimation(reduceMotion ? nil : .default) { page += 1 } }
                     }
                     .buttonStyle(CozyButtonStyle(kind: .primary))
                     .keyboardShortcut(.defaultAction)
@@ -115,7 +116,7 @@ struct OnboardingView: View {
                     Text(loginMessage).font(Theme.hand(13)).foregroundColor(Theme.terracotta)
                 } else if !LoginItem.isAvailable {
                     Text("Available once the app is installed in Applications.")
-                        .font(Theme.hand(13)).foregroundColor(Theme.ink.opacity(0.6))
+                        .font(Theme.hand(13)).foregroundColor(Theme.ink.opacity(0.75))
                 }
                 body("You can change the shortcuts any time in Settings (⌘,).")
             }

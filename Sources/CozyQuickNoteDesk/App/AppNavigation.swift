@@ -14,6 +14,10 @@ final class AppNavigation: ObservableObject {
 
     @Published var tab: RoomTab = .board
     @Published var highlightedNoteID: UUID?
+    /// The board note being written in: the one the keyboard moves.
+    @Published var focusedNoteID: UUID?
+    /// Asks a board note to take the cursor.
+    @Published var focusRequest: UUID?
     /// The welcome tour shows the first time the room opens, and again on request.
     @Published var showWelcome = !Onboarding.isDone()
 
@@ -26,16 +30,27 @@ final class AppNavigation: ObservableObject {
         showWelcome = true
     }
 
-    /// Jumps to a note: board notes get a glowing outline for a few seconds, archived notes open the Archive.
-    func reveal(_ note: Note) {
-        if note.isCompleted {
-            tab = .archive
-            highlightedNoteID = nil
-            return
-        }
+    /// Puts the cursor in the next (or previous) board note, in the order they were made.
+    func focusNote(step: Int) {
+        let notes = NoteManager.shared.activeNotes.sorted { $0.createdAt < $1.createdAt }
+        guard !notes.isEmpty else { return }
         tab = .board
+        let current = notes.firstIndex { $0.id == focusedNoteID }
+        let next = current.map { ($0 + step + notes.count) % notes.count } ?? (step > 0 ? 0 : notes.count - 1)
+        NoteManager.shared.bringToFront(id: notes[next].id)
+        focusRequest = notes[next].id
+    }
+
+    func nudgeFocusedNote(dx: Double, dy: Double) {
+        guard tab == .board, let id = focusedNoteID else { return }
+        NoteManager.shared.nudge(id: id, dx: dx, dy: dy)
+    }
+
+    /// Jumps to a note, on the board or in the Archive, and gives it a glowing outline for a few seconds.
+    func reveal(_ note: Note) {
+        tab = note.isCompleted ? .archive : .board
         highlightedNoteID = note.id
-        NoteManager.shared.bringToFront(id: note.id)
+        if !note.isCompleted { NoteManager.shared.bringToFront(id: note.id) }
 
         let id = note.id
         Task { @MainActor in

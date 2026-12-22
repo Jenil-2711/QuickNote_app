@@ -7,8 +7,11 @@ final class NoteManager: ObservableObject {
     static let shared = NoteManager()
 
     @Published private(set) var notes: [Note] = []
-    /// Shown as a warning tag on the board when loading or saving fails.
+    /// Shown on the board while saving fails; cleared by the next successful save.
     @Published var warning: String?
+    /// A problem found while opening the notes file. It stays until you dismiss it, even when
+    /// later saves succeed, so you cannot miss that earlier notes were set aside.
+    @Published var loadNotice: String?
 
     private let store: NoteStoring
     private let saveDelay: TimeInterval
@@ -16,6 +19,10 @@ final class NoteManager: ObservableObject {
     private var pendingSave: Task<Void, Never>?
     private var reminderSweep: Task<Void, Never>?
     private var remindersNeedRefresh = false
+    /// True while the notes file exists but could not be read; it is tried again before each save.
+    private var earlierNotesMissing = false
+    /// Notes that were just ticked and are still fading on the board.
+    private var completing: Set<UUID> = []
 
     init(store: NoteStoring = JSONNoteStore(), saveDelay: TimeInterval = 0.5,
          reminders: ReminderScheduling = SystemReminders.shared) {
@@ -25,7 +32,8 @@ final class NoteManager: ObservableObject {
         do {
             notes = try store.load()
         } catch {
-            warning = error.localizedDescription
+            loadNotice = error.localizedDescription
+            if case NoteStoreError.unreadable = error { earlierNotesMissing = true }
         }
     }
 
@@ -63,6 +71,15 @@ final class NoteManager: ObservableObject {
         return note
     }
 
+    /// Adds a note only if it really reaches the disk. When it does not, the note is taken off the
+    /// board again and false is returned, so the caller can keep the text where it was written.
+    func addNoteIfSaved(text: String, color: NoteColor) -> Bool {
+        let note = addNote(text: text, color: color)
+        if warning == nil { return true }
+        notes.removeAll { $0.id == note.id }
+        return false
+    }
+
     func updateText(id: UUID, text: String) {
         guard let i = index(of: id), notes[i].text != text else { return }
         notes[i].text = text
@@ -80,10 +97,16 @@ final class NoteManager: ObservableObject {
 
     func move(id: UUID, toX x: Double, y: Double) {
         guard let i = index(of: id) else { return }
-        notes[i].positionX = x
-        notes[i].positionY = y
+        notes[i].positionX = min(max(x, 0.05), 0.95)      // always reachable on the cork
+        notes[i].positionY = min(max(y, 0.08), 0.84)
         notes[i].updatedAt = Date()
         scheduleSave()
+    }
+
+    /// Moves a note a small step (keyboard and VoiceOver), as fractions of the board.
+    func nudge(id: UUID, dx: Double, dy: Double) {
+        guard let i = index(of: id) else { return }
+        move(id: id, toX: notes[i].positionX + dx, y: notes[i].positionY + dy)
     }
 
     func bringToFront(id: UUID) {
@@ -101,8 +124,25 @@ final class NoteManager: ObservableObject {
         saveNow()
     }
 
+    /// Completes a note once its fade on the board is over. Quitting in between still completes it.
+    func complete(id: UUID, afterFade seconds: TimeInterval) {
+        completing.insert(id)
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard let self, self.completing.contains(id) else { return }
+            self.complete(id: id)
+        }
+    }
+
+    /// The last thing the app does: finish fading notes and save.
+    func prepareToQuit() {
+        for id in completing { complete(id: id) }
+        saveNow()
+    }
+
     /// Completing never deletes: the note moves into the archive with its original data.
     func complete(id: UUID) {
+        completing.remove(id)
         guard let i = index(of: id) else { return }
         notes[i].isCompleted = true
         notes[i].completedAt = Date()
@@ -160,6 +200,11 @@ final class NoteManager: ObservableObject {
     func saveNow() {
         pendingSave?.cancel()
         pendingSave = nil
+        if earlierNotesMissing {
+            recoverEarlierNotes()
+            // Nothing new to keep: leave the unreadable file exactly where it is.
+            if earlierNotesMissing && notes.isEmpty { return }
+        }
         if remindersNeedRefresh {
             remindersNeedRefresh = false
             for note in notes {
@@ -168,9 +213,29 @@ final class NoteManager: ObservableObject {
         }
         do {
             try store.save(notes)
-            warning = nil
+            earlierNotesMissing = false
+            if warning != nil { warning = nil }
         } catch {
             warning = "Couldn't save your notes (\(error.localizedDescription)). Your text is still here and will be saved again on your next change."
+        }
+    }
+
+    /// The notes file could not be opened earlier. If it can be now, its notes come back
+    /// alongside anything written in the meantime.
+    private func recoverEarlierNotes() {
+        do {
+            let earlier = try store.load()
+            let known = Set(earlier.map(\.id))
+            notes = earlier + notes.filter { !known.contains($0.id) }
+            earlierNotesMissing = false
+            loadNotice = nil
+            reminders.syncAll(notes)
+            planReminderSweep()
+        } catch NoteStoreError.unreadable {
+            // Still closed; the store moves it aside before anything replaces it.
+        } catch {
+            earlierNotesMissing = false
+            loadNotice = error.localizedDescription
         }
     }
 
@@ -197,6 +262,8 @@ final class NoteManager: ObservableObject {
     /// Called at start-up: forgets reminders whose time has passed and makes the notification
     /// system match the notes that are left.
     func syncReminders() {
+        // Without the notes, every scheduled notification would look stale and be removed.
+        guard !earlierNotesMissing else { return }
         sweepExpiredReminders()
         reminders.syncAll(notes)
         planReminderSweep()

@@ -9,12 +9,16 @@ struct StickyNoteView: View {
     @EnvironmentObject private var manager: NoteManager
     @AppStorage("noteFontSize") private var fontSize = 15.0
     @ObservedObject private var navigation = AppNavigation.shared
+    @ObservedObject private var permission = ReminderPermission.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var isWriting: Bool
 
     @State private var dragOffset: CGSize = .zero
     @State private var isHovering = false
     @State private var isTicked = false
     @State private var isFading = false
     @State private var showReminder = false
+    @State private var confirmDelete = false
 
     private let controlsHeight: CGFloat = 30
 
@@ -45,10 +49,20 @@ struct StickyNoteView: View {
         .frame(width: side, height: side + controlsHeight)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(note.accessibilitySummary)
+        .accessibilityAction(named: "Move left") { manager.nudge(id: note.id, dx: -0.03, dy: 0) }
+        .accessibilityAction(named: "Move right") { manager.nudge(id: note.id, dx: 0.03, dy: 0) }
+        .accessibilityAction(named: "Move up") { manager.nudge(id: note.id, dx: 0, dy: -0.03) }
+        .accessibilityAction(named: "Move down") { manager.nudge(id: note.id, dx: 0, dy: 0.03) }
+        .alert("Delete permanently?", isPresented: $confirmDelete) {
+            Button("Keep it", role: .cancel) {}
+            Button("Delete", role: .destructive) { manager.delete(id: note.id) }
+        } message: {
+            Text("This note will be gone for good. To keep it out of sight instead, tick it and it moves to the Archive.")
+        }
         .onHover { isHovering = $0 }
         .rotationEffect(.degrees(note.tiltDegrees))
         .opacity(isFading ? 0 : 1)
-        .scaleEffect(isFading ? 0.92 : 1)
+        .scaleEffect(isFading && !reduceMotion ? 0.92 : 1)
         // Placed with .offset from the board's top-left corner instead of .position.
         // .position made every note's frame as big as the whole room, so the newest note
         // swallowed clicks meant for the notes underneath it (they could only be ticked
@@ -76,6 +90,17 @@ struct StickyNoteView: View {
             .font(Theme.hand(CGFloat(fontSize)))
             .foregroundColor(Theme.ink)
             .scrollContentBackground(.hidden)
+            .focused($isWriting)
+            .onAppear(perform: takeFocusIfAsked)
+            .onDisappear { if navigation.focusedNoteID == note.id { navigation.focusedNoteID = nil } }
+            .onChange(of: navigation.focusRequest) { _ in takeFocusIfAsked() }
+            .onChange(of: isWriting) { writing in
+                if writing {
+                    navigation.focusedNoteID = note.id
+                } else if navigation.focusedNoteID == note.id {
+                    navigation.focusedNoteID = nil
+                }
+            }
             .accessibilityLabel("Note text")
             .frame(width: tr.width * side, height: tr.height * side)
             .position(x: tr.midX * side, y: tr.midY * side)
@@ -94,7 +119,7 @@ struct StickyNoteView: View {
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(.white)
                     .padding(6)
-                    .background(Circle().fill(Color(red: 0.90, green: 0.62, blue: 0.10)))
+                    .background(Circle().fill(Theme.gold))
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.5))
                     .shadow(color: .black.opacity(0.3), radius: 2, x: 0, y: 1)
                     .position(x: side * 0.88, y: side * 0.12)
@@ -126,9 +151,7 @@ struct StickyNoteView: View {
             .onEnded { value in
                 let x = (CGFloat(note.positionX) * board.width + value.translation.width) / board.width
                 let y = (CGFloat(note.positionY) * board.height + value.translation.height) / board.height
-                manager.move(id: note.id,
-                             toX: min(max(Double(x), 0.05), 0.95),
-                             y: min(max(Double(y), 0.08), 0.84))
+                manager.move(id: note.id, toX: Double(x), y: Double(y))
                 dragOffset = .zero
             }
     }
@@ -173,7 +196,7 @@ struct StickyNoteView: View {
 
             Button { manager.toggleImportant(id: note.id) } label: {
                 Image(systemName: note.isImportant ? "star.fill" : "star")
-                    .foregroundColor(note.isImportant ? Color(red: 0.88, green: 0.62, blue: 0.08) : Theme.ink)
+                    .foregroundColor(note.isImportant ? Theme.gold : Theme.ink)
                     .frame(width: 24, height: 26)
                     .contentShape(Rectangle())
             }
@@ -182,14 +205,16 @@ struct StickyNoteView: View {
             .accessibilityLabel(note.isImportant ? "Clear important mark" : "Mark as important")
 
             Button { showReminder = true } label: {
-                Image(systemName: note.reminderDate == nil ? "bell" : "bell.fill")
-                    .foregroundColor(note.reminderDate == nil ? Theme.ink : Color(red: 0.78, green: 0.36, blue: 0.20))
+                Image(systemName: bellIcon)
+                    .foregroundColor(note.reminderDate == nil ? Theme.ink : Theme.terracotta)
                     .frame(width: 24, height: 26)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(note.reminderDate.map { "Reminder: \($0.formatted(date: .abbreviated, time: .shortened))" } ?? "Remind me about this note")
-            .accessibilityLabel(note.reminderDate == nil ? "Set a reminder" : "Change or remove the reminder")
+            .help(bellHelp)
+            .accessibilityLabel(note.reminderDate == nil ? "Set a reminder"
+                                : permission.allowed ? "Change or remove the reminder"
+                                : "Change or remove the reminder. It will not ring: notifications are switched off")
             .popover(isPresented: $showReminder, arrowEdge: .bottom) {
                 ReminderPicker(
                     existing: note.reminderDate,
@@ -204,7 +229,7 @@ struct StickyNoteView: View {
                 )
             }
 
-            Button { manager.delete(id: note.id) } label: {
+            Button { confirmDelete = true } label: {
                 Image(systemName: "trash")
                     .frame(width: 26, height: 26)
                     .contentShape(Rectangle())
@@ -219,18 +244,41 @@ struct StickyNoteView: View {
         .background(Capsule().fill(Theme.cream.opacity(0.92)))
         .overlay(Capsule().strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 2)
-        .opacity(isHovering || isTicked ? 1 : 0.65)
+        .opacity(isHovering || isTicked ? 1 : 0.85)
+    }
+
+    private var bellIcon: String {
+        if note.reminderDate == nil { return "bell" }
+        return permission.allowed ? "bell.fill" : "bell.slash.fill"
+    }
+
+    private var bellHelp: String {
+        guard let date = note.reminderDate else { return "Remind me about this note" }
+        let when = "Reminder: \(date.formatted(date: .abbreviated, time: .shortened))"
+        return permission.allowed ? when : when + ". It will not ring: notifications are switched off for this app"
+    }
+
+    private func takeFocusIfAsked() {
+        guard navigation.focusRequest == note.id else { return }
+        DispatchQueue.main.async {
+            isWriting = true
+            navigation.focusRequest = nil
+        }
     }
 
     /// Green tick, a gentle fade, then the note moves into the Archive (never deleted).
+    /// The manager owns the wait, so quitting during the fade still files the note.
     private func complete() {
         guard !isTicked else { return }
+        if reduceMotion {
+            isTicked = true
+            manager.complete(id: note.id, afterFade: 0.4)      // just long enough to see the tick
+            return
+        }
+        manager.complete(id: note.id, afterFade: 1.15)
         withAnimation(.easeIn(duration: 0.2)) { isTicked = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             withAnimation(.easeOut(duration: 0.7)) { isFading = true }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) {
-            manager.complete(id: note.id)
         }
     }
 }

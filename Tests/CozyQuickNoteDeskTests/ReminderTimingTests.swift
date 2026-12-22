@@ -50,4 +50,10 @@ final class ReminderTimingTests: XCTestCase {
         XCTAssertEqual(sum.minutes, 5)
         XCTAssertEqual(sum.seconds, 0)
     }
+
+    func testTheReasonATimeCannotBeUsedIsTheRealOne() {
+        XCTAssertNil(ReminderTiming.problem(with: 600))
+        XCTAssertEqual(ReminderTiming.problem(with: -5), "Pick a time in the future.")
+        XCTAssertTrue(ReminderTiming.problem(with: ReminderTiming.maximumSeconds + 60)?.contains("30 days") == true)
+    }
 }

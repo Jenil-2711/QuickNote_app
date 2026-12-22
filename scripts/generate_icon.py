@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the app icon: the maple leaf on warm cork, in the macOS rounded-square shape.
+"""Draws the app icon: the leaf on warm cork, in the macOS rounded-square shape.
 
 Usage:  python3 scripts/generate_icon.py
 Needs:  pip install pillow numpy

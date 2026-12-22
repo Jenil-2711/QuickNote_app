@@ -5,6 +5,11 @@ import Foundation
 /// important notes come first, then newer edits.
 enum NoteSearch {
     static func results(for query: String, in notes: [Note], limit: Int = 8) -> [Note] {
+        Array(matches(for: query, in: notes).prefix(limit))
+    }
+
+    /// Every match, best first.
+    static func matches(for query: String, in notes: [Note]) -> [Note] {
         let words = normalize(query).split(separator: " ").map(String.init)
 
         let candidates = notes
@@ -15,13 +20,12 @@ enum NoteSearch {
                 return a.updatedAt > b.updatedAt
             }
 
-        let matches = words.isEmpty
+        return words.isEmpty
             ? candidates
             : candidates.filter { note in
                 let text = normalize(note.text)
                 return words.allSatisfy { text.contains($0) }
             }
-        return Array(matches.prefix(limit))
     }
 
     static func normalize(_ text: String) -> String {

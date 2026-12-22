@@ -11,14 +11,26 @@ All notable changes are listed here. The longer story of each change, including 
 - **Important notes**: a star on each note keeps it in front of the others and first in search.
 - **Accessibility**: VoiceOver labels on every control, notes read out sensibly, a Notes menu with keyboard shortcuts (⌘N, ⌘1, ⌘2, ⌘F, ⇧⌘N), and the fairy lights respect Reduce Motion.
 - **Reminders**: a bell on each note opens a picker; at the chosen time macOS shows a notification, and clicking it opens the note.
+- **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 
 ### Changed
+- The trash button on a note asks before deleting.
+- Buttons, small text and icons have more contrast, and windows keep their light paper look in Dark Mode.
+- Search says how many notes match when it shows only some of them, and opening an archived note scrolls to it.
 - Reminders are set like an alarm: a countdown in any hours, minutes and seconds (with +1 min, +5 min, +10 min, +30 min and +1 hr buttons), or an exact date and time. The four fixed choices are gone.
 - Settings now shows both shortcuts in one place.
 - The first-run "Open at login?" dialog moved into the welcome tour.
 - Notes now grow with their text (up to about twice their size), so long thoughts stay readable instead of scrolling inside a small note.
 
 ### Fixed
+- A notes file that cannot be opened is never overwritten; its notes come back when it can be read again.
+- An unknown note colour no longer makes the whole file count as damaged, and a file from a newer version is backed up before it is changed.
+- The leaf keeps your text when it could not be saved.
+- The message about a damaged notes file stays until you dismiss it.
+- Settings… in the menu bar opens on macOS 14 and later.
+- A shortcut that another app already uses is reported in the menu bar and on the board.
+- A reminder that cannot ring, because notifications are off, shows a crossed-out bell, and is scheduled once they are back on.
+- Quitting right after ticking a note still files it.
 - The room window, the leaf and the search window no longer follow you across desktops: each stays on the desktop where you opened it, can be dragged to another desktop like any normal window, and other desktops show your wallpaper.
 
 ## [1.0.0] - 2026-11-24
