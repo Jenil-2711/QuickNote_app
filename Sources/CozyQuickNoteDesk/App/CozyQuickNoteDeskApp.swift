@@ -22,6 +22,7 @@ struct CozyQuickNoteDeskApp: App {
         }
         .commands {
             NotesCommands()
+            RoomCommands()
         }
     }
 }
@@ -34,7 +35,7 @@ struct MenuBarIcon: View {
     @ObservedObject private var searchShortcut = ShortcutSettings.search
 
     private var needsAttention: Bool {
-        manager.warning != nil || manager.loadNotice != nil
+        manager.warning != nil || manager.loadNotice != nil || manager.backupProblem != nil
             || captureShortcut.launchProblem != nil || searchShortcut.launchProblem != nil
     }
 
@@ -55,6 +56,9 @@ struct MenuBarContent: View {
                 AppNavigation.shared.tab = .board
                 MainWindowController.shared.show()
             }
+        }
+        if manager.backupProblem != nil {
+            Button("⚠︎ Today's backup could not be made…") { SettingsWindowController.shared.show() }
         }
         ForEach([captureShortcut, searchShortcut].compactMap(\.launchProblem), id: \.self) { problem in
             Button("⚠︎ \(problem)") { SettingsWindowController.shared.show() }

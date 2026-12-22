@@ -29,6 +29,15 @@ struct NotesCommands: Commands {
             }
             .keyboardShortcut("2", modifiers: .command)
 
+            Button("Show Trash") {
+                AppNavigation.shared.tab = .trash
+                MainWindowController.shared.show()
+            }
+            .keyboardShortcut("3", modifiers: .command)
+
+            Button("Undo Tick or Delete") { NoteManager.shared.undoLastStep() }
+                .keyboardShortcut("z", modifiers: [.command, .option])
+
             Divider()
 
             // These work on the note the cursor is in.

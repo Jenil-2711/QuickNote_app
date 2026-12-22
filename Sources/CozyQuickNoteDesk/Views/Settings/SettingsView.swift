@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Only the essentials, dressed like the rest of the room: a walnut header over a paper sheet.
 struct SettingsView: View {
-    @AppStorage("showDecorations") private var showLights = true
+    @ObservedObject private var lighting = RoomLighting.shared
     @AppStorage("noteFontSize") private var noteFontSize = 15.0
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
@@ -18,6 +18,7 @@ struct SettingsView: View {
                 .frame(height: 48)
                 .background(WoodSurface())
 
+            ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 section("Shortcuts") {
                     shortcutRow(captureShortcut)
@@ -45,11 +46,16 @@ struct SettingsView: View {
                 }
 
                 section("Appearance") {
-                    Toggle("Twinkling fairy lights", isOn: $showLights)
+                    Picker("Light in the room", selection: $lighting.time) {
+                        ForEach(RoomTime.allCases) { Text($0.label).tag($0) }
+                    }
+                    Toggle("String of lights", isOn: $lighting.lightsOn)
                         .toggleStyle(.switch)
                         .tint(Theme.sage)
                     Stepper("Note text size: \(Int(noteFontSize))", value: $noteFontSize, in: 12...22)
                 }
+
+                section("Backups") { BackupSettings() }
 
                 section("Help") {
                     Button("Show the welcome tour") {
@@ -58,16 +64,15 @@ struct SettingsView: View {
                     }
                     .buttonStyle(CozyButtonStyle(kind: .plain))
                 }
-
-                Spacer(minLength: 0)
             }
             .font(Theme.serif(14, weight: .regular))
             .foregroundColor(Theme.ink)
             .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
             .background(PaperSurface())
         }
-        .frame(width: 500, height: 620)
+        .frame(width: 500, height: 680)
     }
 
     private func shortcutRow(_ settings: ShortcutSettings) -> some View {

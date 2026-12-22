@@ -71,11 +71,14 @@ final class NoteManagerTests: XCTestCase {
         let store = MemoryStore()
         let manager = NoteManager(store: store, saveDelay: 60)
         let note = manager.addNote(text: "bye", color: .sage)
-        manager.delete(id: note.id)
+        manager.deleteForever(id: note.id)
+        XCTAssertEqual(store.saved.count, 1)               // only notes in the Trash can go for good
+        manager.moveToTrash(id: note.id)
+        manager.deleteForever(id: note.id)
         XCTAssertTrue(store.saved.isEmpty)
     }
 
-    func testEmptyArchiveRemovesOnlyCompletedNotes() {
+    func testEmptyArchiveMovesOnlyCompletedNotesToTheTrash() {
         let store = MemoryStore()
         let manager = NoteManager(store: store, saveDelay: 60)
         let a = manager.addNote(text: "a", color: .sage)
@@ -84,16 +87,17 @@ final class NoteManagerTests: XCTestCase {
         manager.complete(id: a.id)
         manager.complete(id: b.id)
 
-        XCTAssertEqual(manager.deleteAllArchived(), 2)
+        XCTAssertEqual(manager.moveArchiveToTrash(), 2)
         XCTAssertTrue(manager.archivedNotes.isEmpty)
-        XCTAssertEqual(manager.notes.map(\.text), ["c"])       // the active note is untouched
-        XCTAssertEqual(store.saved.map(\.text), ["c"])         // and it was saved right away
+        XCTAssertEqual(manager.activeNotes.map(\.text), ["c"])         // the active note is untouched
+        XCTAssertEqual(manager.trashedNotes.count, 2)
+        XCTAssertEqual(store.saved.filter { $0.deletedAt != nil }.count, 2)   // and it was saved right away
     }
 
     func testEmptyArchiveWithNothingCompletedDoesNothing() {
         let manager = NoteManager(store: MemoryStore(), saveDelay: 60)
         manager.addNote(text: "keep", color: .cream)
-        XCTAssertEqual(manager.deleteAllArchived(), 0)
+        XCTAssertEqual(manager.moveArchiveToTrash(), 0)
         XCTAssertEqual(manager.notes.count, 1)
     }
 }

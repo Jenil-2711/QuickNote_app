@@ -5,18 +5,19 @@ struct BoardView: View {
     @EnvironmentObject private var manager: NoteManager
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
-    @AppStorage("showDecorations") private var showLights = true
 
     var body: some View {
         GeometryReader { geo in
             let room = RoomGeometry(size: geo.size)
             ZStack {
-                RoomBackground(showLights: showLights)
+                RoomBackground()
 
                 // Clicking empty wall or board drops the blinking cursor.
                 Color.clear
                     .contentShape(Rectangle())
                     .onTapGesture { NSApp.keyWindow?.makeFirstResponder(nil) }
+
+                RoomControls(room: room)
 
                 // Notes are laid out from the top-left corner and moved with .offset,
                 // so each note only occupies (and only catches clicks on) its own area.
@@ -46,6 +47,9 @@ struct BoardView: View {
             }
             if let message = manager.warning {
                 warningTag(message, button: "Dismiss") { manager.warning = nil }
+            }
+            if let problem = manager.backupProblem {
+                warningTag(problem, button: "Settings…") { SettingsWindowController.shared.show() }
             }
             ForEach([captureShortcut, searchShortcut].compactMap(\.launchProblem), id: \.self) { problem in
                 warningTag(problem, button: "Settings…") { SettingsWindowController.shared.show() }

@@ -68,7 +68,7 @@ final class JSONNoteStore: NoteStoring {
             throw NoteStoreError.unreadable(reason: error.localizedDescription)
         }
         do {
-            let file = try makeDecoder().decode(FileFormat.self, from: data)
+            let file = try Self.makeDecoder().decode(FileFormat.self, from: data)
             if file.version > Self.currentVersion { protection = .copyFirst(file.version) }
             return file.notes
         } catch {
@@ -76,6 +76,11 @@ final class JSONNoteStore: NoteStoring {
             if moved == nil { protection = .moveAside }
             throw NoteStoreError.corrupted(movedTo: moved)
         }
+    }
+
+    /// The notes in the contents of a notes file or a backup.
+    static func notes(in data: Data) throws -> [Note] {
+        try makeDecoder().decode(FileFormat.self, from: data).notes
     }
 
     func save(_ notes: [Note]) throws {
@@ -135,7 +140,7 @@ final class JSONNoteStore: NoteStoring {
         return encoder
     }
 
-    private func makeDecoder() -> JSONDecoder {
+    private static func makeDecoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return decoder

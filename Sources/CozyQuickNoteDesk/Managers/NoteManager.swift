@@ -1,10 +1,18 @@
 import SwiftUI
 
+/// The last thing that took notes away, and how those notes were before it.
+struct UndoableStep: Identifiable {
+    let id = UUID()
+    let date = Date()
+    let message: String
+    let before: [Note]
+}
+
 /// The app's "brain": holds the notes while the app runs and decides when to save.
 /// The board window and the quick-capture leaf both share this one instance.
 @MainActor
 final class NoteManager: ObservableObject {
-    static let shared = NoteManager()
+    static let shared = NoteManager(backups: BackupStore())
 
     @Published private(set) var notes: [Note] = []
     /// Shown on the board while saving fails; cleared by the next successful save.
@@ -12,10 +20,15 @@ final class NoteManager: ObservableObject {
     /// A problem found while opening the notes file. It stays until you dismiss it, even when
     /// later saves succeed, so you cannot miss that earlier notes were set aside.
     @Published var loadNotice: String?
+    /// Set while today's backup could not be made. Saving goes on regardless.
+    @Published private(set) var backupProblem: String?
+    /// What "Undo" would take back.
+    @Published private(set) var lastStep: UndoableStep?
 
     private let store: NoteStoring
     private let saveDelay: TimeInterval
     private let reminders: ReminderScheduling
+    private let backups: BackupStore?
     private var pendingSave: Task<Void, Never>?
     private var reminderSweep: Task<Void, Never>?
     private var remindersNeedRefresh = false
@@ -25,10 +38,11 @@ final class NoteManager: ObservableObject {
     private var completing: Set<UUID> = []
 
     init(store: NoteStoring = JSONNoteStore(), saveDelay: TimeInterval = 0.5,
-         reminders: ReminderScheduling = SystemReminders.shared) {
+         reminders: ReminderScheduling = SystemReminders.shared, backups: BackupStore? = nil) {
         self.store = store
         self.saveDelay = saveDelay
         self.reminders = reminders
+        self.backups = backups
         do {
             notes = try store.load()
         } catch {
@@ -40,14 +54,21 @@ final class NoteManager: ObservableObject {
     // MARK: - Reading
 
     var activeNotes: [Note] {
-        notes.filter { !$0.isCompleted }.sorted {
+        notes.filter { !$0.isCompleted && $0.deletedAt == nil }.sorted {
             ($0.isImportant ? 1 : 0, $0.displayOrder) < ($1.isImportant ? 1 : 0, $1.displayOrder)
         }
     }
 
     var archivedNotes: [Note] {
-        notes.filter { $0.isCompleted }.sorted {
+        notes.filter { $0.isCompleted && $0.deletedAt == nil }.sorted {
             ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast)
+        }
+    }
+
+    /// Notes in the Trash, last deleted first.
+    var trashedNotes: [Note] {
+        notes.filter { $0.deletedAt != nil }.sorted {
+            ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast)
         }
     }
 
@@ -143,7 +164,8 @@ final class NoteManager: ObservableObject {
     /// Completing never deletes: the note moves into the archive with its original data.
     func complete(id: UUID) {
         completing.remove(id)
-        guard let i = index(of: id) else { return }
+        guard let i = index(of: id), notes[i].deletedAt == nil else { return }
+        lastStep = UndoableStep(message: "Note filed in the Archive.", before: [notes[i]])
         notes[i].isCompleted = true
         notes[i].completedAt = Date()
         if notes[i].reminderDate != nil {          // a finished note needs no reminder
@@ -167,20 +189,143 @@ final class NoteManager: ObservableObject {
         saveNow()
     }
 
-    func delete(id: UUID) {
-        reminders.cancel(noteID: id)
-        notes.removeAll { $0.id == id }
-        saveNow()                      // deleting is saved immediately
+    // MARK: - Trash
+
+    /// Deleting is never final at first: the note rests in the Trash for 30 days.
+    func moveToTrash(id: UUID) {
+        guard let i = index(of: id), notes[i].deletedAt == nil else { return }
+        moveToTrash([notes[i]], message: "Note moved to the Trash.")
     }
 
-    /// Permanently removes every archived (completed) note in one go and returns how many were removed.
+    /// Moves every archived (completed) note to the Trash and returns how many there were.
     @discardableResult
-    func deleteAllArchived() -> Int {
-        let count = notes.filter { $0.isCompleted }.count
-        guard count > 0 else { return 0 }
-        notes.removeAll { $0.isCompleted }
+    func moveArchiveToTrash() -> Int {
+        let archived = archivedNotes
+        guard !archived.isEmpty else { return 0 }
+        moveToTrash(archived, message: archived.count == 1 ? "1 note moved to the Trash."
+                                                           : "\(archived.count) notes moved to the Trash.")
+        return archived.count
+    }
+
+    private func moveToTrash(_ chosen: [Note], message: String) {
+        lastStep = UndoableStep(message: message, before: chosen)
+        let now = Date()
+        for note in chosen {
+            guard let i = index(of: note.id) else { continue }
+            completing.remove(note.id)
+            notes[i].deletedAt = now
+            if notes[i].reminderDate != nil { reminders.cancel(noteID: note.id) }   // the time is kept, for a restore
+        }
         saveNow()
-        return count
+    }
+
+    /// Puts a note back where it was: on the board, or in the Archive if it was finished.
+    func restoreFromTrash(id: UUID) {
+        guard let i = index(of: id), notes[i].deletedAt != nil else { return }
+        notes[i].deletedAt = nil
+        if !notes[i].isCompleted { notes[i].displayOrder = nextDisplayOrder() }
+        resumeReminder(at: i)
+        saveNow()
+        planReminderSweep()
+    }
+
+    func deleteForever(id: UUID) {
+        reminders.cancel(noteID: id)
+        notes.removeAll { $0.id == id && $0.deletedAt != nil }
+        forgetStepIfNotesAreGone()
+        saveNow()
+    }
+
+    func emptyTrash() {
+        notes.removeAll { $0.deletedAt != nil }
+        forgetStepIfNotesAreGone()
+        saveNow()
+    }
+
+    /// Lets go of notes whose 30 days are over.
+    func removeExpiredTrash(now: Date = Date()) {
+        guard notes.contains(where: { $0.isTrashOver(now: now) }) else { return }
+        notes.removeAll { $0.isTrashOver(now: now) }
+        forgetStepIfNotesAreGone()
+        saveNow()
+    }
+
+    // MARK: - Undo
+
+    /// Takes back the last tick or delete. Anything written in those notes since then is kept.
+    func undoLastStep() {
+        guard let step = lastStep else { return }
+        lastStep = nil
+        for old in step.before {
+            guard let i = index(of: old.id) else { continue }
+            notes[i].isCompleted = old.isCompleted
+            notes[i].completedAt = old.completedAt
+            notes[i].deletedAt = old.deletedAt
+            notes[i].reminderDate = old.reminderDate
+            resumeReminder(at: i)
+        }
+        saveNow()
+        planReminderSweep()
+    }
+
+    private func forgetStepIfNotesAreGone() {
+        if let step = lastStep, step.before.contains(where: { index(of: $0.id) == nil }) { lastStep = nil }
+    }
+
+    /// Schedules a returning note's reminder again, or forgets it if its time has passed.
+    private func resumeReminder(at i: Int) {
+        guard let date = notes[i].reminderDate else { return }
+        if date > Date() && !notes[i].isCompleted {
+            reminders.schedule(noteID: notes[i].id, text: notes[i].text, at: date)
+        } else {
+            notes[i].reminderDate = nil
+        }
+    }
+
+    // MARK: - Backups
+
+    func listBackups() -> [BackupStore.Backup] { backups?.list() ?? [] }
+
+    func showBackups() {
+        if let folder = backups?.folder { NSWorkspace.shared.open(folder) }
+    }
+
+    /// Replaces all notes with those in a backup. The notes as they are now are copied first; if that
+    /// copy cannot be made, or the backup cannot be read, nothing changes.
+    func restore(from backup: BackupStore.Backup) throws {
+        guard let backups else { return }
+        let restored = try backups.notes(in: backup)
+        let current = notes
+        saveNow()                                       // so the copy holds the very latest text
+        if let warning { throw RestoreError.notSaved(warning) }
+        try backups.backUpBeforeRestore()
+        completing = []
+        notes = restored
+        saveNow()
+        if let warning {
+            notes = current
+            throw RestoreError.notSaved(warning)
+        }
+        lastStep = nil
+        syncReminders()
+    }
+
+    enum RestoreError: LocalizedError {
+        case notSaved(String)
+        var errorDescription: String? {
+            switch self { case .notSaved(let reason): return reason }
+        }
+    }
+
+    /// Once a day, before the notes file changes for the first time.
+    private func backUpToday() {
+        guard let backups else { return }
+        do {
+            try backups.backUpIfNeeded()
+            if backupProblem != nil { backupProblem = nil }
+        } catch {
+            backupProblem = "Today's backup could not be made (\(error.localizedDescription)). Your notes are still being saved."
+        }
     }
 
     // MARK: - Saving
@@ -205,9 +350,10 @@ final class NoteManager: ObservableObject {
             // Nothing new to keep: leave the unreadable file exactly where it is.
             if earlierNotesMissing && notes.isEmpty { return }
         }
+        if !earlierNotesMissing { backUpToday() }
         if remindersNeedRefresh {
             remindersNeedRefresh = false
-            for note in notes {
+            for note in notes where note.deletedAt == nil {
                 if let date = note.reminderDate { reminders.schedule(noteID: note.id, text: note.text, at: date) }
             }
         }
@@ -243,7 +389,7 @@ final class NoteManager: ObservableObject {
 
     /// Sets (or moves) a reminder. Past times and finished notes are ignored.
     func setReminder(id: UUID, at date: Date) {
-        guard let i = index(of: id), !notes[i].isCompleted, date > Date() else { return }
+        guard let i = index(of: id), !notes[i].isCompleted, notes[i].deletedAt == nil, date > Date() else { return }
         notes[i].reminderDate = date
         notes[i].updatedAt = Date()
         reminders.schedule(noteID: id, text: notes[i].text, at: date)
@@ -264,6 +410,7 @@ final class NoteManager: ObservableObject {
     func syncReminders() {
         // Without the notes, every scheduled notification would look stale and be removed.
         guard !earlierNotesMissing else { return }
+        removeExpiredTrash()
         sweepExpiredReminders()
         reminders.syncAll(notes)
         planReminderSweep()

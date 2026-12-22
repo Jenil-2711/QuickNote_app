@@ -10,4 +10,31 @@ enum RoomLayout {
 
     /// Width divided by height of the cork surface in pixels.
     static let boardAspect: Double = 2.00000
+
+    /// Where each desk item stands at first, as fractions (0...1) of the room image. Farthest back first.
+    static let items: [(item: DeskItem, frame: CGRect)] = [
+        (.lamp, CGRect(x: 0.00313, y: 0.69133, width: 0.15708, height: 0.18733)),
+        (.pencils, CGRect(x: 0.18750, y: 0.74600, width: 0.05833, height: 0.16200)),
+        (.mug, CGRect(x: 0.27125, y: 0.80267, width: 0.07583, height: 0.09200)),
+        (.books, CGRect(x: 0.69958, y: 0.74533, width: 0.10083, height: 0.16000)),
+        (.notebook, CGRect(x: 0.36042, y: 0.80067, width: 0.23750, height: 0.14867)),
+        (.pen, CGRect(x: 0.43021, y: 0.92533, width: 0.09792, height: 0.04000)),
+        (.remote, CGRect(x: 0.60583, y: 0.81200, width: 0.05500, height: 0.08933)),
+        (.plant, CGRect(x: 0.86687, y: 0.56733, width: 0.12125, height: 0.34733))
+    ]
+
+    static func frame(of item: DeskItem) -> CGRect {
+        items.first { $0.item == item }?.frame ?? .zero
+    }
+
+    /// The middle of the lamp's shade, where its light comes from.
+    static let lampShade = CGPoint(x: 0.13417, y: 0.75733)
+
+    /// The free spot on the wall where the app draws the light switches.
+    static let switchboard = CGRect(x: 0.06667, y: 0.58133, width: 0.07917, height: 0.07733)
+}
+
+/// The things on the desk. The picture of each is Resources/item_<name>.png.
+enum DeskItem: String, CaseIterable {
+    case lamp, pencils, mug, books, notebook, pen, remote, plant
 }

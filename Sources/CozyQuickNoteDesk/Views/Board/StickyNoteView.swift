@@ -18,7 +18,6 @@ struct StickyNoteView: View {
     @State private var isTicked = false
     @State private var isFading = false
     @State private var showReminder = false
-    @State private var confirmDelete = false
 
     private let controlsHeight: CGFloat = 30
 
@@ -53,12 +52,6 @@ struct StickyNoteView: View {
         .accessibilityAction(named: "Move right") { manager.nudge(id: note.id, dx: 0.03, dy: 0) }
         .accessibilityAction(named: "Move up") { manager.nudge(id: note.id, dx: 0, dy: -0.03) }
         .accessibilityAction(named: "Move down") { manager.nudge(id: note.id, dx: 0, dy: 0.03) }
-        .alert("Delete permanently?", isPresented: $confirmDelete) {
-            Button("Keep it", role: .cancel) {}
-            Button("Delete", role: .destructive) { manager.delete(id: note.id) }
-        } message: {
-            Text("This note will be gone for good. To keep it out of sight instead, tick it and it moves to the Archive.")
-        }
         .onHover { isHovering = $0 }
         .rotationEffect(.degrees(note.tiltDegrees))
         .opacity(isFading ? 0 : 1)
@@ -229,14 +222,14 @@ struct StickyNoteView: View {
                 )
             }
 
-            Button { confirmDelete = true } label: {
+            Button { manager.moveToTrash(id: note.id) } label: {
                 Image(systemName: "trash")
                     .frame(width: 26, height: 26)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Delete")
-            .accessibilityLabel("Delete note")
+            .help("Move to the Trash")
+            .accessibilityLabel("Move note to the Trash")
         }
         .foregroundColor(Theme.ink)
         .padding(.horizontal, 6)

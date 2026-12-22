@@ -3,10 +3,13 @@
 
 Usage:  python3 scripts/generate_assets.py
 Needs:  pip install pillow numpy
-Output: Sources/CozyQuickNoteDesk/Resources/room.jpg      the room (shelves, plants, desk, cork board)
+Output: Sources/CozyQuickNoteDesk/Resources/room.jpg      the empty room, evenly lit (shelves, ivy, desk, cork board)
+        Sources/CozyQuickNoteDesk/Resources/item_*.png    each thing on the desk, on its own, so it can be placed freely
+        Sources/CozyQuickNoteDesk/Resources/light_*.jpg   how far each light reaches: white is bright, black is none.
+                                                          The app colours these and lays them over the room.
         Sources/CozyQuickNoteDesk/Resources/wood.jpg      wood texture for bars and frames in the UI
         Sources/CozyQuickNoteDesk/Resources/paper.jpg     paper texture for cards and sticky notes
-        Sources/CozyQuickNoteDesk/Views/Room/RoomLayout.swift       where the cork board is in the room image
+        Sources/CozyQuickNoteDesk/Views/Room/RoomLayout.swift       where the cork board and the desk items are
         Sources/CozyQuickNoteDesk/Views/Room/FairyLightPoints.swift where the bulbs are (for the twinkle)
 """
 import math
@@ -36,8 +39,20 @@ DESK_Y = 1165
 
 C = plaster(W, H).convert("RGBA")
 
-# soft warm light from the middle top
+# soft light from the middle top
 glow(C, 1200, 280, 1100, (60, 44, 20), 0.9)
+
+# Each desk item is drawn on its own clear sheet. ITEMS keeps (name, sheet, scale, where its foot stands).
+ITEMS = []
+
+
+def sheet():
+    return rgba(W, H)
+
+
+def item(name, layer, scale, foot):
+    """foot = (x, y) of the bottom centre of the item in the room, in room pixels."""
+    ITEMS.append((name, layer, scale, foot))
 
 # ------------------------------------------------------------ desk surface
 desk = wood(W, H - DESK_Y, seed=4, base=(168, 118, 74), plank=118, ring=40).convert("RGBA")
@@ -122,7 +137,6 @@ ld.polygon([(8, 22), (82, 22), (62, 2), (28, 2)], fill=(64, 46, 30, 255))
 ld.line([(45, 20), (45, 122)], fill=(64, 46, 30, 255), width=2)
 ld.rectangle((10, 120, 80, 128), fill=(64, 46, 30, 255))
 put(C, lantern, (2040, 780 - 130 - 6), shadow=(4, 5, 6, 0.5))
-glow(C, 2085, 780 - 80, 150, (255, 190, 90), 0.55)
 fr2 = frame(138, 176, rnd)
 put(C, fr2.rotate(-2, Image.BICUBIC, expand=True), (2180, 780 - 176 - 4), shadow=(6, 8, 10, 0.5))
 put(C, pot(54, 46, (206, 150, 120)), (2330, 780 - 46 - 8), shadow=(3, 4, 5, 0.5))
@@ -155,9 +169,9 @@ hd.line([(120, 14), (176, 134)], fill=(120, 114, 104, 255), width=2)
 hd.ellipse((78, 4, 112, 22), fill=(176, 170, 160, 255))
 head = head.rotate(32, Image.BICUBIC, expand=True)
 lamp.alpha_composite(head, (pivot[0] - 75, pivot[1] - 40))
-put(C, lamp, (90, 1330 - 400 - 40 + 40 - 0), shadow=(10, 14, 14, 0.5))
-lamp_head_c = (90 + pivot[0] + 20, 1330 - 400 + pivot[1] + 60)
-glow(C, lamp_head_c[0] + 70, lamp_head_c[1] + 90, 520, (255, 196, 110), 0.6)
+L = sheet()
+put(L, lamp, (90, 930), shadow=(10, 14, 14, 0.5))
+item("lamp", L, 0.72, (196, 1318))
 
 # pencil cup + pencils
 cx, cy = 700, 1300
@@ -175,20 +189,26 @@ for col, ang in pens:
     tx, ty = x1 + math.cos(a) * 14, y1 + math.sin(a) * 14
     pd.polygon([(x1 + math.cos(a + 1.57) * 4, y1 + math.sin(a + 1.57) * 4),
                 (x1 + math.cos(a - 1.57) * 4, y1 + math.sin(a - 1.57) * 4), (tx, ty)], fill=(222, 186, 140, 255))
-put(C, pl, (cx - 130, cy - 200 + 12), shadow=(4, 6, 6, 0.4))
-put(C, pot(100, 124, (226, 218, 202), taper=0.94), (cx - 50, cy - 40), shadow=(8, 10, 12, 0.5))
+L = sheet()
+put(L, pl, (cx - 130, cy - 200 + 12), shadow=(4, 6, 6, 0.4))
+put(L, pot(100, 124, (226, 218, 202), taper=0.94), (cx - 50, cy - 40), shadow=(8, 10, 12, 0.5))
+item("pencils", L, 0.95, (520, 1362))
 
 # mug
 mug = rgba(150, 110)
 md = ImageDraw.Draw(mug)
 md.ellipse((98, 18, 142, 78), outline=(206, 150, 140, 255), width=11)
 mug.alpha_composite(pot(96, 88, (218, 168, 158), taper=0.97), (0, 10))
-put(C, mug, (830, 1300 - 78), shadow=(8, 10, 10, 0.5))
+L = sheet()
+put(L, mug, (830, 1300 - 78), shadow=(8, 10, 10, 0.5))
+item("mug", L, 1.0, (742, 1342))
 
 # books + small succulent on the right of the desk
-y = flat_books(C, 1700, 1325, rnd, n=3, w=210)
-put(C, pot(70, 58, (232, 226, 214)), (1745, y - 60), shadow=(4, 5, 6, 0.5))
-cluster(C, 1780, y - 52, 12, 70, 34, "round", rnd, tones=("mid", "fresh"))
+L = sheet()
+y = flat_books(L, 1700, 1325, rnd, n=3, w=210)
+put(L, pot(70, 58, (232, 226, 214)), (1745, y - 60), shadow=(4, 5, 6, 0.5))
+cluster(L, 1780, y - 52, 12, 70, 34, "round", rnd, tones=("mid", "fresh"))
+item("books", L, 1.0, (1800, 1358))
 
 # notebook + pen in front
 nb = rgba(560, 170)
@@ -200,18 +220,42 @@ for i in range(11):
 for i in range(4):
     nd.line([(70, 52 + i * 26), (500, 52 + i * 26)], fill=(206, 168, 158, 255), width=2)
 nb = nb.rotate(2.0, Image.BICUBIC, expand=True)
-put(C, nb, (1030, 1318), shadow=(8, 12, 14, 0.5))
+L = sheet()
+put(L, nb, (1030, 1218), shadow=(8, 12, 14, 0.5))
+item("notebook", L, 0.92, (1150, 1424))
 pen = rgba(260, 24)
 pnd = ImageDraw.Draw(pen)
 pnd.rounded_rectangle((0, 4, 250, 18), radius=6, fill=(46, 46, 52, 255))
 pnd.line([(10, 8), (240, 8)], fill=(120, 120, 130, 255), width=2)
 pnd.polygon([(250, 6), (260, 11), (250, 16)], fill=(200, 200, 205, 255))
-put(C, pen.rotate(8, Image.BICUBIC, expand=True), (1620, 1380), shadow=(5, 7, 6, 0.5))
+L = sheet()
+put(L, pen.rotate(8, Image.BICUBIC, expand=True), (1620, 1280), shadow=(5, 7, 6, 0.5))
+item("pen", L, 0.85, (1150, 1448))
+
+# remote control for the lights
+rc = rgba(200, 330)
+rd = ImageDraw.Draw(rc)
+rd.rounded_rectangle((0, 0, 199, 329), radius=46, fill=(232, 226, 212, 255), outline=(150, 138, 118, 255), width=6)
+rd.rounded_rectangle((14, 14, 185, 315), radius=36, fill=(246, 241, 229, 255))
+rd.ellipse((78, 30, 122, 74), fill=(196, 92, 72, 255), outline=(140, 60, 46, 255), width=3)
+for i, col in enumerate([(255, 214, 140), (246, 246, 250), (232, 84, 76), (240, 150, 62), (96, 180, 96), (84, 140, 224),
+                         (150, 106, 214), (240, 130, 176), (90, 200, 200)]):
+    bx, by = 34 + (i % 3) * 48, 98 + (i // 3) * 48
+    rd.ellipse((bx, by, bx + 36, by + 36), fill=col + (255,), outline=(150, 138, 118, 255), width=3)
+rd.rounded_rectangle((40, 256, 160, 292), radius=18, fill=(214, 204, 184, 255), outline=(150, 138, 118, 255), width=3)
+rc = rc.resize((100, 165), Image.LANCZOS)
+rc = rc.resize((100, 104), Image.LANCZOS).rotate(-9, Image.BICUBIC, expand=True)      # lying on the desk
+L = sheet()
+put(L, rc, (1500, 1200), shadow=(4, 6, 6, 0.5))
+item("remote", L, 1.0, (1520, 1352))
 
 # tall plant (right)
-put(C, pot(160, 130, (186, 116, 84), taper=0.80), (2160, 1250), shadow=(10, 12, 14, 0.5))
-for (px, py, sz, n) in [(2238, 1262, 84, 26), (2225, 1120, 82, 22), (2255, 990, 76, 18), (2236, 880, 68, 14)]:
-    cluster(C, px, py, n, 58, sz, "narrow", rnd, tones=("deep", "mid", "mid", "fresh"))
+L = sheet()
+put(L, pot(160, 130, (186, 116, 84), taper=0.80), (1160, 1250),        # drawn mid-sheet so no leaf is cut off
+    shadow=(10, 12, 14, 0.5))
+for (px, py, sz, n) in [(1238, 1262, 84, 26), (1225, 1120, 82, 22), (1255, 990, 76, 18), (1236, 880, 68, 14)]:
+    cluster(L, px, py, n, 58, sz, "narrow", rnd, tones=("deep", "mid", "mid", "fresh"))
+item("plant", L, 0.70, (2226, 1372))
 
 # ------------------------------------------------------------ fairy lights
 bulbs = []
@@ -220,26 +264,63 @@ for p0, p1, sag in [((-40, 52), (600, 70), 50), ((600, 70), (1200, 58), 66), ((1
     bulbs += fairy_string(C, p0, p1, sag, rnd)
 for x0v, x1v, yend in [(110, 120, 880), (290, 280, 760), (2090, 2100, 820), (2270, 2262, 900)]:
     bulbs += fairy_string(C, (x0v, 60), (x1v, yend), 8, rnd, spacing=44)
-for (x, y) in bulbs:
-    glow(C, x, y, 44, (255, 206, 120), 0.75)
 d = ImageDraw.Draw(C)
 for (x, y) in bulbs:
     d.ellipse((x - 5, y - 5, x + 5, y + 7), fill=(255, 246, 214, 255))
 
 # ------------------------------------------------------------ grading
-rgb = np.asarray(C.convert("RGB")).astype(np.float32)
-yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-dd = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H * 0.46) / (H / 2)) ** 2)
-vig = 1.0 - 0.36 * np.clip(dd - 0.35, 0, 1.2) ** 1.5
-rgb *= vig[..., None]
-rgb *= np.array([1.03, 0.995, 0.93], np.float32)                      # warm grade
-lum = rgb.mean(-1)
-bright = np.clip(lum - 215, 0, 60) / 60.0
-bloom = np.asarray(Image.fromarray((bright * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(26))).astype(np.float32) / 255
-rgb += bloom[..., None] * np.array([70, 52, 24], np.float32)
-rgb += np.random.RandomState(5).normal(0, 2.4, (H, W, 1))              # film grain
-room = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB").filter(ImageFilter.GaussianBlur(0.6))
+WARM = np.array([1.03, 0.995, 0.93], np.float32)
+
+
+def grade(rgb, grain):
+    rgb = rgb * WARM
+    rgb += np.random.RandomState(5).normal(0, grain, rgb.shape[:2] + (1,))      # film grain
+    return np.clip(rgb, 0, 255).astype(np.uint8)
+
+
+room = Image.fromarray(grade(np.asarray(C.convert("RGB")).astype(np.float32), 2.4), "RGB")
+room = room.filter(ImageFilter.GaussianBlur(0.6))
 room.save(RES / "room.jpg", quality=90)
+
+# ------------------------------------------------------------ desk items
+placed = []
+for name, layer, scale, (fx, fy) in ITEMS:
+    layer = layer.crop(layer.getchannel("A").point(lambda v: 255 if v > 2 else 0).getbbox())
+    layer = layer.resize((round(layer.width * scale), round(layer.height * scale)), Image.LANCZOS)
+    alpha = layer.getchannel("A")
+    layer = Image.fromarray(grade(np.asarray(layer.convert("RGB")).astype(np.float32), 0), "RGB").convert("RGBA")
+    layer.putalpha(alpha)
+    layer.save(RES / f"item_{name}.png", optimize=True)
+    placed.append((name, fx - layer.width / 2, fy - layer.height, layer.width, layer.height))
+
+# ------------------------------------------------------------ light maps (a quarter of the size: light is soft)
+LW, LH = W // 4, H // 4
+yy, xx = (np.mgrid[0:LH, 0:LW].astype(np.float32) + 0.5) * 4
+
+
+def save_light(name, value):
+    Image.fromarray((np.clip(value, 0, 1) * 255).astype(np.uint8), "L").convert("RGB").save(
+        RES / f"light_{name}.jpg", quality=94)
+
+
+# daylight: even, falling off softly toward the corners
+dd = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H * 0.46) / (H / 2)) ** 2)
+save_light("ambient", 1.0 - 0.36 * np.clip(dd - 0.35, 0, 1.2) ** 1.5)
+
+# the lamp: a pool on the desk under the shade, and a wide soft reach into the room
+lx, ly = 372, 1150
+pool = np.exp(-(((xx - lx - 40) / 330) ** 2 + ((yy - ly - 110) / 150) ** 2))
+near = np.exp(-(((xx - lx) / 300) ** 2 + ((yy - ly) / 260) ** 2))
+wide = 1 / (1 + (((xx - lx) / 900) ** 2 + ((yy - ly) / 620) ** 2)) ** 2
+save_light("lamp", 0.55 * pool + 0.40 * near + 0.42 * wide)
+
+# the string of bulbs: bright close to every bulb, and everything in reach of any of them is lit a little
+near, far = np.zeros((LH, LW), np.float32), np.zeros((LH, LW), np.float32)
+for (x, y) in bulbs:
+    r2 = (xx - x) ** 2 + (yy - y) ** 2
+    near += np.exp(-r2 / (70.0 ** 2))
+    far += 1 / (1 + r2 / (420.0 ** 2)) ** 1.5
+save_light("bulbs", 0.55 * (1 - np.exp(-near * 0.55)) + 0.50 * far / far.max() + 0.14)
 
 # ------------------------------------------------------------ UI textures
 wood(1400, 260, seed=31, base=(104, 68, 40), ring=22, dark=0.38).save(RES / "wood.jpg", quality=90)
@@ -247,6 +328,9 @@ paper_tile(512).save(RES / "paper.jpg", quality=92)
 
 # ------------------------------------------------------------ Swift constants
 (x0, y0, x1, y1) = CORK
+item_rows = ",\n".join(
+    f"        (.{n}, CGRect(x: {ix / W:.5f}, y: {iy / H:.5f}, width: {iw / W:.5f}, height: {ih / H:.5f}))"
+    for n, ix, iy, iw, ih in placed)
 (ROOM_DIR / "RoomLayout.swift").write_text(f"""import CoreGraphics
 
 /// Where things are inside room.jpg. Generated by scripts/generate_assets.py.
@@ -259,6 +343,26 @@ enum RoomLayout {{
 
     /// Width divided by height of the cork surface in pixels.
     static let boardAspect: Double = {(x1 - x0) / (y1 - y0):.5f}
+
+    /// Where each desk item stands at first, as fractions (0...1) of the room image. Farthest back first.
+    static let items: [(item: DeskItem, frame: CGRect)] = [
+{item_rows}
+    ]
+
+    static func frame(of item: DeskItem) -> CGRect {{
+        items.first {{ $0.item == item }}?.frame ?? .zero
+    }}
+
+    /// The middle of the lamp's shade, where its light comes from.
+    static let lampShade = CGPoint(x: {322 / W:.5f}, y: {1136 / H:.5f})
+
+    /// The free spot on the wall where the app draws the light switches.
+    static let switchboard = CGRect(x: {160 / W:.5f}, y: {872 / H:.5f}, width: {190 / W:.5f}, height: {116 / H:.5f})
+}}
+
+/// The things on the desk. The picture of each is Resources/item_<name>.png.
+enum DeskItem: String, CaseIterable {{
+    case {", ".join(n for n, *_ in placed)}
 }}
 """)
 pts = [(x / W, y / H) for x, y in bulbs if 0.005 < x / W < 0.995]
