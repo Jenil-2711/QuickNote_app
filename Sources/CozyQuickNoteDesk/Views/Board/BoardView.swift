@@ -3,7 +3,6 @@ import SwiftUI
 /// The main screen: the study room, with sticky notes pinned to the cork board.
 struct BoardView: View {
     @EnvironmentObject private var manager: NoteManager
-    @AppStorage("showDecorations") private var showLights = true
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
 
@@ -11,12 +10,14 @@ struct BoardView: View {
         GeometryReader { geo in
             let room = RoomGeometry(size: geo.size)
             ZStack {
-                RoomBackground(showLights: showLights)
+                RoomBackground()
 
                 // Clicking empty wall or board drops the blinking cursor.
                 Color.clear
                     .contentShape(Rectangle())
                     .onTapGesture { NSApp.keyWindow?.makeFirstResponder(nil) }
+
+                RoomControls(room: room)
 
                 // Notes are laid out from the top-left corner and moved with .offset,
                 // so each note only occupies (and only catches clicks on) its own area.

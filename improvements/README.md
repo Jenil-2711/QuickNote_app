@@ -44,3 +44,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 28 | [Automatic tests that run again, and smaller screenshots](28-ci-runs-again-and-smaller-screenshots.md) | Engineering quality |
 | 29 | [Moving notes with the keyboard](29-move-notes-with-the-keyboard.md) | Feature |
 | 30 | [Trash, undo and daily backups](30-trash-undo-and-backups.md) | Feature |
+| 31 | [A room with working lights](31-living-room-lights.md) | Feature |

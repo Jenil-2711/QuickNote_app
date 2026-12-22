@@ -22,6 +22,7 @@ struct CozyQuickNoteDeskApp: App {
         }
         .commands {
             NotesCommands()
+            RoomCommands()
         }
     }
 }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Only the essentials, dressed like the rest of the room: a walnut header over a paper sheet.
 struct SettingsView: View {
-    @AppStorage("showDecorations") private var showLights = true
+    @ObservedObject private var lighting = RoomLighting.shared
     @AppStorage("noteFontSize") private var noteFontSize = 15.0
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
@@ -46,7 +46,10 @@ struct SettingsView: View {
                 }
 
                 section("Appearance") {
-                    Toggle("Twinkling fairy lights", isOn: $showLights)
+                    Picker("Light in the room", selection: $lighting.time) {
+                        ForEach(RoomTime.allCases) { Text($0.label).tag($0) }
+                    }
+                    Toggle("String of lights", isOn: $lighting.lightsOn)
                         .toggleStyle(.switch)
                         .tint(Theme.sage)
                     Stepper("Note text size: \(Int(noteFontSize))", value: $noteFontSize, in: 12...22)
