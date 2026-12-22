@@ -16,6 +16,9 @@ All notable changes are listed here. The longer story of each change, including 
 ### Changed
 - The trash button on a note asks before deleting.
 - Buttons, small text and icons have more contrast, and windows keep their light paper look in Dark Mode.
+- The fade when ticking a note and the welcome tour respect Reduce Motion.
+- The screenshots in the repository are much smaller.
+- Search scrolls when long results do not fit.
 - Search says how many notes match when it shows only some of them, and opening an archived note scrolls to it.
 - Reminders are set like an alarm: a countdown in any hours, minutes and seconds (with +1 min, +5 min, +10 min, +30 min and +1 hr buttons), or an exact date and time. The four fixed choices are gone.
 - Settings now shows both shortcuts in one place.
@@ -30,6 +33,8 @@ All notable changes are listed here. The longer story of each change, including 
 - Settings… in the menu bar opens on macOS 14 and later.
 - A shortcut that another app already uses is reported in the menu bar and on the board.
 - A reminder that cannot ring, because notifications are off, shows a crossed-out bell, and is scheduled once they are back on.
+- A reminder more than 30 days ahead is refused with the real reason.
+- The automatic tests on GitHub run again, on `macos-15`.
 - Quitting right after ticking a note still files it.
 - The room window, the leaf and the search window no longer follow you across desktops: each stays on the desktop where you opened it, can be dragged to another desktop like any normal window, and other desktops show your wallpaper.
 
