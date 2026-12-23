@@ -16,7 +16,8 @@ struct RoomGeometry {
 
     /// The cork board, resting or lifted, in window coordinates.
     func board(isLifted: Bool) -> BoardPlace {
-        BoardPlace(isLifted: isLifted, usual: rect(RoomLayout.boardFrame), usualCork: rect(RoomLayout.board), window: size)
+        BoardPlace(isLifted: isLifted, usual: rect(RoomLayout.boardFrame), usualCork: rect(RoomLayout.board),
+                   desk: point(fx: 0, fy: BoardPlace.standing).y, window: size)
     }
 
     /// The size of the cork for which notes are measured.
@@ -46,6 +47,11 @@ struct RoomBackground: View {
     var isBlurred = false
     var part = RoomPart.room
 
+    /// Whether something on the desk reaches up in front of the resting board.
+    static func hasThingsInFront(_ desk: DeskLayout) -> Bool {
+        desk.visible.contains { $0.frame.intersects(RoomRenderer.front) }
+    }
+
     @ObservedObject private var lighting = RoomLighting.shared
     @ObservedObject private var desk = DeskArrangement.shared
     @ObservedObject private var shelf = ShelfLibrary.shared
@@ -74,7 +80,7 @@ struct RoomBackground: View {
             // The board looks the same whatever stands around it.
             desk: part == .board ? .standard : desk.isEditing && !isBlurred ? nil : desk.layout,
             lampFrame: desk.layout.frame(of: .lamp),
-            shelf: part == .board ? .empty : shelf.content
+            shelf: part == .room ? shelf.content : .empty
         )
     }
 }

@@ -40,4 +40,26 @@ final class NoteGrowthTests: XCTestCase {
         let huge = String(repeating: longText, count: 6)
         XCTAssertEqual(NoteGrowth.scale(text: huge, design: .ringBinder, side: side, fontSize: 15, maxScale: 1.8), 1.8, accuracy: 0.06)
     }
+
+    // MARK: - Words on the resting board
+
+    func testShortWordsAreReadAtTheirUsualSize() {
+        XCTAssertEqual(NoteGrowth.readingSize(text: "Buy pens", design: .spiralBear, side: 150, smallest: 12, largest: 15), 15, accuracy: 0.01)
+    }
+
+    func testAFullNoteKeepsTheSizeOfItsPaper() {
+        let full = String(repeating: "many words on this paper ", count: 30)
+        XCTAssertEqual(NoteGrowth.readingSize(text: full, design: .spiralBear, side: 136, smallest: 12, largest: 15), 12, accuracy: 0.01)
+    }
+
+    func testWordsNeverShrinkBelowTheirPaperOrGrowPastTheLimit() {
+        for design in NoteDesign.allCases {
+            for count in [0, 1, 4, 9, 20, 60] {
+                let text = String(repeating: "thought ", count: count)
+                let size = NoteGrowth.readingSize(text: text, design: design, side: 136, smallest: 12, largest: 15)
+                XCTAssertTrue((12...15).contains(size), "\(design) \(count)")
+            }
+        }
+        XCTAssertEqual(NoteGrowth.readingSize(text: "a", design: .spiralBear, side: 136, smallest: 15, largest: 12), 15)
+    }
 }

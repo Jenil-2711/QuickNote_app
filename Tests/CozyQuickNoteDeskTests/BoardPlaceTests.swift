@@ -12,8 +12,9 @@ final class BoardPlaceTests: XCTestCase {
                    width: part.width * room.width * scale, height: part.height * room.height * scale)
         }
         let usual = inWindow(RoomLayout.boardFrame), cork = inWindow(RoomLayout.board)
-        return (usual, BoardPlace(isLifted: false, usual: usual, usualCork: cork, window: window),
-                BoardPlace(isLifted: true, usual: usual, usualCork: cork, window: window))
+        let desk = inWindow(CGRect(x: 0, y: BoardPlace.standing, width: 1, height: 0)).minY
+        return (usual, BoardPlace(isLifted: false, usual: usual, usualCork: cork, desk: desk, window: window),
+                BoardPlace(isLifted: true, usual: usual, usualCork: cork, desk: desk, window: window))
     }
 
     private func contains(_ outer: CGRect, _ inner: CGRect) -> Bool {
@@ -22,9 +23,13 @@ final class BoardPlaceTests: XCTestCase {
 
     func testItRestsSmallerAndLiftsLargerThanUsual() {
         let (usual, resting, lifted) = places(CGSize(width: 1470, height: 900))
-        XCTAssertEqual(resting.scale, 0.70, accuracy: 0.001)
+        XCTAssertEqual(resting.scale, 0.80, accuracy: 0.001)
         XCTAssertEqual(lifted.scale, 1.18, accuracy: 0.001)
-        XCTAssertEqual(resting.frame.maxY, usual.maxY, accuracy: 0.01)          // stands on the desk
+        // Its bottom edge is on the desk, not on the wall above it.
+        let scale = max(1470 / RoomLayout.imageSize.width, 900 / RoomLayout.imageSize.height)
+        let deskTop = (900 - RoomLayout.imageSize.height * scale) / 2 + RoomLayout.deskTop * RoomLayout.imageSize.height * scale
+        XCTAssertGreaterThan(resting.frame.maxY, deskTop + 2)
+        XCTAssertLessThan(resting.frame.maxY, deskTop + 20)
         XCTAssertEqual(resting.frame.midX, usual.midX, accuracy: 0.01)
     }
 
@@ -40,7 +45,7 @@ final class BoardPlaceTests: XCTestCase {
                 }
                 XCTAssertGreaterThanOrEqual(lifted.scale, resting.scale)
                 if (1.3...2.2).contains(width / height) {                       // the usual shapes of a window
-                    XCTAssertGreaterThan(resting.scale, 0.65, "\(window.size)")     // large enough to read
+                    XCTAssertGreaterThan(resting.scale, 0.75, "\(window.size)")     // large enough to read
                 }
             }
         }

@@ -20,8 +20,18 @@ struct BoardView: View {
         var scale: CGFloat = 1
         var shift: CGSize = .zero
         var opacity = 1.0
+        /// 1 while the notes are still shown as before the move.
+        var travel: CGFloat = 0
     }
     @State private var move = Move()
+    @State private var memory = Memory()
+
+    /// The last arrangement of the resting notes: it is worked out again only when something changed.
+    private final class Memory {
+        var items: [RestingNotes.Item] = []
+        var board = CGSize.zero
+        var spots: [UUID: RestingNotes.Spot] = [:]
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -59,6 +69,15 @@ struct BoardView: View {
                     .offset(move.shift)
                     .opacity(move.opacity)
 
+                // The pencils and other things stand in front of the resting board.
+                if !move.isLifted && desk.mode == .off && RoomBackground.hasThingsInFront(desk.layout) {
+                    let strip = room.rect(RoomRenderer.front)
+                    RoomBackground(part: .front)
+                        .frame(width: strip.width, height: strip.height)
+                        .position(x: strip.midX, y: strip.midY)
+                        .opacity(1 - move.travel)
+                }
+
                 if desk.mode != .off { DeskPieces(room: room) }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -88,6 +107,8 @@ struct BoardView: View {
     /// The board with everything on it, already in its new place.
     private func board(_ place: BoardPlace, room: RoomGeometry) -> some View {
         let isResting = !move.isLifted
+        let rest = room.board(isLifted: false)
+        let spots = isResting || move.travel > 0 ? restingSpots(on: rest) : [:]
         return ZStack(alignment: .topLeading) {
             Rectangle()
                 .fill(Theme.walnut)
@@ -95,6 +116,15 @@ struct BoardView: View {
                 .frame(width: place.frame.width - 2, height: place.frame.height - 2)
                 .offset(x: place.frame.minX + 1, y: place.frame.minY + 1)
                 .allowsHitTesting(false)
+            if isResting {
+                // Where it touches the desk.
+                Capsule()
+                    .fill(Color.black.opacity(0.55))
+                    .frame(width: place.frame.width - 6, height: 9 * place.scale)
+                    .blur(radius: 4)
+                    .offset(x: place.frame.minX + 3, y: place.frame.maxY - 4 * place.scale)
+                    .allowsHitTesting(false)
+            }
             RoomBackground(part: .board)
                 .frame(width: place.frame.width, height: place.frame.height)
                 .offset(x: place.frame.minX, y: place.frame.minY)
@@ -112,7 +142,8 @@ struct BoardView: View {
             // so each note only occupies (and only catches clicks on) its own area.
             ZStack(alignment: .topLeading) {
                 ForEach(manager.activeNotes) { note in
-                    StickyNoteView(note: note, board: place.cork, usualBoard: room.usualCork, boardScale: place.scale, isResting: isResting)
+                    StickyNoteView(note: note, board: place.cork, usualBoard: room.usualCork, boardScale: place.scale, isResting: isResting,
+                                   spot: (spots[note.id] ?? .init()).moved(by: place.scale / rest.scale), travel: move.travel)
                         .zIndex(Self.depth(of: note))
                 }
             }
@@ -152,6 +183,25 @@ struct BoardView: View {
         .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
     }
 
+    private func restingSpots(on rest: BoardPlace) -> [UUID: RestingNotes.Spot] {
+        let zoom = CGFloat(manager.noteZoom) * rest.scale
+        let usual = CGSize(width: rest.cork.width / rest.scale, height: rest.cork.height / rest.scale)
+        let items = manager.activeNotes.map { note in
+            let side = NoteMetrics.side(of: note, on: usual, fontSize: CGFloat(fontSize))
+            return RestingNotes.Item(
+                id: note.id,
+                paper: NoteMetrics.shape(side: side, design: note.design, tilt: note.tiltDegrees, paperOnly: true).scaled(by: zoom),
+                middle: CGPoint(x: CGFloat(note.positionX) * rest.cork.width, y: CGFloat(note.positionY) * rest.cork.height),
+                most: max(1, 1 / zoom))
+        }
+        if items != memory.items || rest.cork.size != memory.board {
+            memory.spots = RestingNotes.arrange(items, on: rest.cork.size)
+            memory.items = items
+            memory.board = rest.cork.size
+        }
+        return memory.spots
+    }
+
     /// Important notes stay in front.
     private static func depth(of note: Note) -> Double {
         Double(note.displayOrder) + (note.isImportant ? 1_000_000 : 0)
@@ -166,7 +216,7 @@ struct BoardView: View {
     /// A click on the resting board ticks a box, or lifts the board; on a note, that note also gets the cursor.
     private func tapResting(at point: CGPoint, on place: BoardPlace) {
         let note = manager.activeNotes
-            .filter { frame(of: $0, on: place).contains(point) }
+            .filter { frame(of: $0, on: place, spot: restingSpots(on: place)[$0.id] ?? .init(), paperOnly: true).contains(point) }
             .max { Self.depth(of: $0) < Self.depth(of: $1) }
         if let note, let box = NoteTextView.view(for: note.id), let click = NSApp.currentEvent?.locationInWindow,
            box.visibleRect.contains(box.convert(click, from: nil)), box.tickBox(at: box.convert(click, from: nil)) {
@@ -190,7 +240,7 @@ struct BoardView: View {
             move = Move(isLifted: lifted, opacity: 0)
         } else {
             move = Move(isLifted: lifted, scale: from.width / to.width,
-                        shift: CGSize(width: from.midX - to.midX, height: from.midY - to.midY))
+                        shift: CGSize(width: from.midX - to.midX, height: from.midY - to.midY), travel: 1)
         }
         DispatchQueue.main.async {
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.38, dampingFraction: 0.82)) {
@@ -217,12 +267,13 @@ struct BoardView: View {
     }
 
     /// Where a note is seen in the room.
-    private func frame(of note: Note, on place: BoardPlace) -> CGRect {
+    private func frame(of note: Note, on place: BoardPlace, spot: RestingNotes.Spot = .init(), paperOnly: Bool = false) -> CGRect {
         let board = place.cork
         let usual = CGSize(width: board.width / place.scale, height: board.height / place.scale)
         let side = NoteMetrics.side(of: note, on: usual, fontSize: CGFloat(fontSize))
-        return NoteMetrics.shape(side: side, design: note.design, tilt: note.tiltDegrees)
-            .scaled(by: CGFloat(manager.noteZoom) * place.scale)
+        return NoteMetrics.shape(side: side, design: note.design, tilt: note.tiltDegrees, paperOnly: paperOnly)
+            .scaled(by: CGFloat(manager.noteZoom) * place.scale * spot.growth)
+            .offsetBy(dx: spot.shift.width, dy: spot.shift.height)
             .offsetBy(dx: board.minX + CGFloat(note.positionX) * board.width, dy: board.minY + CGFloat(note.positionY) * board.height)
     }
 

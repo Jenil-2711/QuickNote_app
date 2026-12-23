@@ -14,7 +14,8 @@ enum NoteMetrics {
 
     /// The room a note takes around its middle, at its usual size: its paper (not the empty margin of the
     /// artwork), the button bar below it, and what the tilt adds.
-    static func shape(side: CGFloat, design: NoteDesign, tilt: Double) -> CGRect {
+    /// Without the bar when `paperOnly`.
+    static func shape(side: CGFloat, design: NoteDesign, tilt: Double, paperOnly: Bool = false) -> CGRect {
         let middle = CGPoint(x: side / 2, y: (side + controlsHeight) / 2)
         let part = design.paperRect
         let paper = CGRect(x: part.minX * side - middle.x, y: part.minY * side - middle.y,
@@ -27,7 +28,7 @@ enum NoteMetrics {
         let cosine = CGFloat(cos(angle)), sine = CGFloat(sin(angle))
         var left = CGFloat.infinity, top = CGFloat.infinity
         var right = -CGFloat.infinity, bottom = -CGFloat.infinity
-        for box in [paper, bar] {
+        for box in paperOnly ? [paper] : [paper, bar] {
             for x in [box.minX, box.maxX] {
                 for y in [box.minY, box.maxY] {
                     let turnedX: CGFloat = x * cosine - y * sine

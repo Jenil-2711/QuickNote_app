@@ -10,6 +10,10 @@ struct StickyNoteView: View {
     let boardScale: CGFloat
     /// The board rests: notes can be read, and are edited once it is lifted.
     let isResting: Bool
+    /// How the note uses the free cork while the board rests (the shift in points of this board).
+    var spot = RestingNotes.Spot()
+    /// 1 when the board begins to move: the note is still shown as it was before. 0 when it has arrived.
+    var travel: CGFloat = 0
 
     @EnvironmentObject private var manager: NoteManager
     @AppStorage("noteFontSize") private var fontSize = 15.0
@@ -29,11 +33,38 @@ struct StickyNoteView: View {
     @State private var showReminder = false
 
     /// All notes are drawn this large: with the board, and smaller on a full board that was tidied.
-    private var zoom: CGFloat { CGFloat(manager.noteZoom) * boardScale }
+    private var zoom: CGFloat { CGFloat(manager.noteZoom) * boardScale * (isResting ? spot.growth : 1) }
     private var controlsHeight: CGFloat { NoteMetrics.controlsHeight * zoom }
     private var restingSide: CGFloat { NoteMetrics.restingSide(of: note, on: usualBoard) }
     private var usualSide: CGFloat { NoteMetrics.side(of: note, on: usualBoard, fontSize: CGFloat(fontSize)) }
     private var side: CGFloat { usualSide * zoom }
+
+    /// While the board moves: from the size the note had before to its own.
+    private var travelScale: CGFloat {
+        let before: CGFloat = isResting ? 1 / spot.growth : spot.growth
+        return 1 + (before - 1) * travel
+    }
+
+    /// The upper left corner of the note in the window.
+    private var corner: CGPoint {
+        let middleX: CGFloat = board.minX + CGFloat(note.positionX) * board.width
+        let middleY: CGFloat = board.minY + CGFloat(note.positionY) * board.height
+        let x: CGFloat = middleX - side / 2 + dragOffset.width + shift.width
+        let y: CGFloat = middleY - (side + controlsHeight) / 2 + dragOffset.height + shift.height
+        return CGPoint(x: x, y: y)
+    }
+
+    private var shift: CGSize {
+        let share = isResting ? 1 - travel : travel
+        return CGSize(width: spot.shift.width * share, height: spot.shift.height * share)
+    }
+
+    /// On the resting board the words use the free space of the paper, so that they stay easy to read.
+    private var wordSize: CGFloat {
+        let size = CGFloat(fontSize) * zoom
+        guard isResting else { return size }
+        return NoteGrowth.readingSize(text: note.text, design: note.design, side: side, smallest: size, largest: max(size, CGFloat(fontSize)))
+    }
 
     private var pinColor: Color {
         let colors = [Color(red: 0.78, green: 0.22, blue: 0.20),
@@ -65,12 +96,12 @@ struct StickyNoteView: View {
         .rotationEffect(.degrees(note.tiltDegrees))
         .opacity(isFading ? 0 : 1)
         .scaleEffect(isFading && !reduceMotion ? 0.92 : 1)
+        .scaleEffect(travelScale)
         // Placed with .offset from the board's top-left corner instead of .position.
         // .position made every note's frame as big as the whole room, so the newest note
         // swallowed clicks meant for the notes underneath it (they could only be ticked
         // in the order they were added).
-        .offset(x: board.minX + CGFloat(note.positionX) * board.width - side / 2 + dragOffset.width,
-                y: board.minY + CGFloat(note.positionY) * board.height - (side + controlsHeight) / 2 + dragOffset.height)
+        .offset(x: corner.x, y: corner.y)
     }
 
     // MARK: - Paper
@@ -86,7 +117,7 @@ struct StickyNoteView: View {
             NoteTextBox(
                 noteID: note.id,
                 text: note.text,
-                fontSize: CGFloat(fontSize) * zoom,
+                fontSize: wordSize,
                 margin: 5 * zoom,
                 ink: Daylight.ink(in: tone),
                 linkInk: Daylight.link(in: tone),

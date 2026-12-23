@@ -6,7 +6,7 @@
 The board covered most of the room. You should see the room, and still read your notes at a glance.
 
 ## How it works
-- The board **rests** at 70% of its former size, standing on the desk. Notes can be read and boxes ticked; the buttons under the notes are hidden.
+- The board **rests** at 80% of its former size (70% at first; see 50), standing on the desk. Notes can be read and boxes ticked; the buttons under the notes are hidden.
 - **Click it** and it lifts to 118%, in front of everything, with the room a little darker behind it. A click on a note also puts the cursor in it.
 - A click beside the board, or Esc, lowers it again. ⌥⌘B does both.
 - It lifts by itself for a new note, a note opened from search or a reminder, Tidy and Select All, and rests while you arrange the desk.

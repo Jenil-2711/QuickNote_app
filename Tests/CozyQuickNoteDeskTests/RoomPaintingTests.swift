@@ -57,6 +57,21 @@ final class RoomPaintingTests: XCTestCase {
                        Double(RoomLayout.boardFrame.width * RoomLayout.imageSize.width / (RoomLayout.boardFrame.height * RoomLayout.imageSize.height)), accuracy: 0.01)
     }
 
+    func testOnlyTheThingsStandInFrontOfTheBoard() throws {
+        let day = light(LightColor(red: 1, green: 1, blue: 1))
+        let picture = try XCTUnwrap(renderer.thingsInFront(day, desk: .standard))
+        let front = RoomRenderer.front, pencils = RoomLayout.frame(of: .pencils)
+        func part(_ area: CGRect) -> CGRect {
+            CGRect(x: (area.minX - front.minX) / front.width, y: (area.minY - front.minY) / front.height,
+                   width: area.width / front.width, height: area.height / front.height)
+        }
+        // Clear pixels count as black here.
+        let beside = try average(picture, CGRect(x: 0.05, y: 0.1, width: 0.2, height: 0.3))
+        XCTAssertEqual(beside.brightness, 0, accuracy: 0.01)
+        let tips = try average(picture, part(CGRect(x: pencils.minX, y: pencils.minY + 0.01, width: pencils.width, height: 0.03)))
+        XCTAssertGreaterThan(tips.brightness, 0.02)
+    }
+
     func testDeskItemsStandTheRightWayUpInTheRightPlace() throws {
         // The mug is pink and the wooden desk around it is not: a flipped picture would fail here.
         let picture = renderer.picture(light(LightColor(red: 1, green: 1, blue: 1)), blurred: false)

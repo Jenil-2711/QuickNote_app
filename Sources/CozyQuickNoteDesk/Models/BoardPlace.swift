@@ -13,22 +13,25 @@ struct BoardPlace: Equatable {
     /// The cork inside the frame.
     let cork: CGRect
 
-    static let resting: CGFloat = 0.70
+    static let resting: CGFloat = 0.80
     static let lifted: CGFloat = 1.18
+    /// Where the resting board stands, as a fraction of the room: a little in front of the wall.
+    static let standing = RoomLayout.deskTop + 0.009
     /// Kept free between the board and the edge of the window.
     static let margin: CGFloat = 12
 
     /// - Parameters:
     ///   - usual: the board with its frame at its usual size, in the window
     ///   - usualCork: the cork at that size
-    init(isLifted: Bool, usual: CGRect, usualCork: CGRect, window: CGSize) {
+    ///   - desk: how far down the resting board stands on the desk
+    init(isLifted: Bool, usual: CGRect, usualCork: CGRect, desk: CGFloat, window: CGSize) {
         let free = CGRect(origin: .zero, size: window).insetBy(dx: Self.margin, dy: Self.margin)
         let wanted = isLifted ? Self.lifted : Self.resting
         let scale = max(0.05, min(wanted, free.width / usual.width, free.height / usual.height))     // always fits the window
         let size = CGSize(width: usual.width * scale, height: usual.height * scale)
-        // Resting, it stands where the usual board ends; lifted, it grows from its middle.
+        // Resting, it stands on the desk; lifted, it grows from its middle.
         let x = usual.midX - size.width / 2
-        let y = isLifted ? usual.midY - size.height / 2 : usual.maxY - size.height
+        let y = isLifted ? usual.midY - size.height / 2 : desk - size.height
         frame = CGRect(x: min(max(x, free.minX), free.maxX - size.width), y: min(max(y, free.minY), free.maxY - size.height),
                        width: size.width, height: size.height)
         cork = CGRect(x: frame.minX + (usualCork.minX - usual.minX) * scale, y: frame.minY + (usualCork.minY - usual.minY) * scale,

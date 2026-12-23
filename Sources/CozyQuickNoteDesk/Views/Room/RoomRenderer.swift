@@ -59,6 +59,33 @@ final class RoomRenderer: @unchecked Sendable {
         return context.makeImage()
     }
 
+    /// The strip of the room, at the back of the desk, where things can reach up in front of the resting board.
+    static let front = CGRect(x: 0.20, y: 0.73, width: 0.60, height: 0.06)
+
+    /// The things on the desk in that strip, lit like the room, on a clear background.
+    func thingsInFront(_ light: RoomLight, desk: DeskLayout?, lamp: CGRect = RoomLayout.frame(of: .lamp)) -> CGImage? {
+        let part = Self.front, room = Self.size
+        let size = CGSize(width: (part.width * room.width).rounded(), height: (part.height * room.height).rounded())
+        guard let desk, let things = context(size), let lit = context(size), let shine = paintLight(light, lamp: lamp) else { return nil }
+        let all = CGRect(origin: .zero, size: size)
+        /// The whole room, moved so that the strip fills the picture; y runs upward here.
+        let whole = CGRect(x: -part.minX * room.width, y: -(1 - part.maxY) * room.height, width: room.width, height: room.height)
+        for entry in desk.visible where entry.frame.intersects(part) {
+            guard let image = AppResources.cgImage("item_\(entry.item.rawValue)") else { continue }
+            let f = entry.frame
+            things.draw(image, in: CGRect(x: whole.minX + f.minX * room.width, y: whole.minY + (1 - f.maxY) * room.height,
+                                          width: f.width * room.width, height: f.height * room.height))
+        }
+        guard let shape = things.makeImage() else { return nil }
+        lit.draw(shape, in: all)
+        lit.setBlendMode(.multiply)
+        lit.interpolationQuality = .high
+        lit.draw(shine, in: whole)
+        lit.setBlendMode(.destinationIn)             // light only on the things, not beside them
+        lit.draw(shape, in: all)
+        return lit.makeImage()
+    }
+
     /// A soft round glow, bright in the middle and clear at the edge.
     func glow(_ color: LightColor) -> CGImage? {
         guard let context = context(CGSize(width: 64, height: 64)) else { return nil }

@@ -32,6 +32,8 @@ struct RoomPicture: NSViewRepresentable {
 /// The board is a picture of its own, so that it can come forward. Its light changes together with the room.
 enum RoomPart {
     case room, board
+    /// Only the upper ends of the things on the desk, for in front of the resting board.
+    case front
 }
 
 final class RoomNSView: NSView {
@@ -92,7 +94,7 @@ final class RoomNSView: NSView {
         for picture in [dark, room] {
             picture.contentsGravity = .resizeAspectFill
             picture.minificationFilter = .trilinear
-            picture.isOpaque = true
+            picture.isOpaque = part != .front
             layer?.addSublayer(picture)
         }
         dark.isHidden = true
@@ -145,6 +147,7 @@ final class RoomNSView: NSView {
         switch part {
         case .room:  return renderer.picture(light, desk: look.desk, shelf: look.shelf, lamp: look.lampFrame, blurred: look.blurred)
         case .board: return renderer.board(light, lamp: look.lampFrame)
+        case .front: return renderer.thingsInFront(light, desk: look.desk, lamp: look.lampFrame)
         }
     }
 
@@ -180,7 +183,7 @@ final class RoomNSView: NSView {
                 self.withoutAnimation {
                     self.dark.isHidden = unlit == nil
                     self.lamp.contents = lampGlow
-                    self.lamp.isHidden = look.blurred || part == .board
+                    self.lamp.isHidden = look.blurred || part != .room
                     self.bulbs.forEach { $0.isHidden = look.blurred }
                 }
                 for (i, bulb) in self.bulbs.enumerated() {

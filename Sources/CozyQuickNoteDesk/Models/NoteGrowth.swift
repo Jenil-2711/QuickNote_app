@@ -38,6 +38,39 @@ enum NoteGrowth {
         return result
     }
 
+    /// The size of the words on a note that is only read: as large as its paper has room for.
+    ///
+    /// - Parameters:
+    ///   - side: the note as it is drawn now
+    ///   - smallest: the size that belongs to the paper; the words fit at this size, or scroll
+    ///   - largest: never larger than this
+    static func readingSize(text: String, design: NoteDesign, side: CGFloat, smallest: CGFloat, largest: CGFloat) -> CGFloat {
+        guard largest > smallest else { return smallest }
+        let key = "read|\(design.rawValue)|\(Int(side * 10))|\(Int(smallest * 100))|\(Int(largest * 100))|\(text)"
+        if let known = cache[key] { return known }
+
+        let area = design.textRect
+        let width = area.width * side - 14, height = area.height * side - 8
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        let longest = words.max { $0.count < $1.count } ?? ""
+        var result = smallest
+        var size = largest
+        while size > smallest {
+            let font = font(size: size)
+            // No word may be broken in two, and all lines must be seen.
+            if (longest as NSString).size(withAttributes: [.font: font]).width * 1.06 <= width,
+               textHeight(text, font: font, width: width) * 1.06 <= height {
+                result = size
+                break
+            }
+            size -= 0.5
+        }
+
+        if cache.count > 600 { cache.removeAll() }
+        cache[key] = result
+        return result
+    }
+
     // MARK: - Measuring
 
     /// The handwriting on the notes, also used to draw it.
