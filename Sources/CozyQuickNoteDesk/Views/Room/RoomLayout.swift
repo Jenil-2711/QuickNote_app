@@ -8,6 +8,9 @@ enum RoomLayout {
     /// The cork board's writing surface, as fractions (0...1) of the room image.
     static let board = CGRect(x: 0.17500, y: 0.22000, width: 0.65000, height: 0.52000)
 
+    /// The board with its wooden frame (board.jpg).
+    static let boardFrame = CGRect(x: 0.16250, y: 0.20000, width: 0.67500, height: 0.56000)
+
     /// Width divided by height of the cork surface in pixels.
     static let boardAspect: Double = 2.00000
 

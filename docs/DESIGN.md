@@ -44,7 +44,7 @@ dropped in front of a picture.
 - `⇧`-click selects notes, `⇧⌘A` selects all; Backspace moves the selected ones to the Trash, `Esc` clears the selection.
 - `⌘B` and `⌘I`: bold and italic. `⌘`-click opens a link.
 - `⌘K` ticks the line you are writing in; `⇧⌘K` gives it a tick box or takes it away.
-- `Esc` inside a board note stops the blinking cursor; clicking the empty wall or board does too.
+- `Esc` inside a board note stops the blinking cursor; clicking the empty wall or board does too. `Esc` again lowers a lifted board.
 
 ## Deliberately left out
 Cloud sync, iOS/iPadOS, accounts, sharing, collaboration, attachments, tags, AI, multiple rooms, statistics.

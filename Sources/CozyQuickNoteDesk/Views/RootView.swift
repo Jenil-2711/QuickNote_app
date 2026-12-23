@@ -122,8 +122,7 @@ struct TopBar: View {
             }
 
             Button {
-                manager.addNote(text: "", color: NoteColor.allCases.randomElement() ?? .yellow)
-                tab = .board
+                AppNavigation.shared.addBlankNote()
             } label: {
                 Label("New Note", systemImage: "plus")
             }

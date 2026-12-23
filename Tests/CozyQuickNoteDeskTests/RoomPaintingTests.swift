@@ -47,6 +47,16 @@ final class RoomPaintingTests: XCTestCase {
         }
     }
 
+    func testTheBoardIsLitLikeTheRoom() throws {
+        let day = try average(renderer.board(light(LightColor(red: 1, green: 1, blue: 1))))
+        let night = try average(renderer.board(light(LightColor(red: 0.3, green: 0.3, blue: 0.4))))
+        XCTAssertGreaterThan(day.red, day.blue + 0.1)                       // brown cork, not the wall
+        XCTAssertLessThan(night.brightness, day.brightness * 0.6)
+        let picture = try XCTUnwrap(renderer.board(light(LightColor(red: 1, green: 1, blue: 1))))
+        XCTAssertEqual(Double(picture.width) / Double(picture.height),
+                       Double(RoomLayout.boardFrame.width * RoomLayout.imageSize.width / (RoomLayout.boardFrame.height * RoomLayout.imageSize.height)), accuracy: 0.01)
+    }
+
     func testDeskItemsStandTheRightWayUpInTheRightPlace() throws {
         // The mug is pink and the wooden desk around it is not: a flipped picture would fail here.
         let picture = renderer.picture(light(LightColor(red: 1, green: 1, blue: 1)), blurred: false)

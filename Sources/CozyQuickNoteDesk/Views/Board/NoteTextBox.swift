@@ -298,6 +298,19 @@ final class NoteTextView: NSTextView {
         return NoteMarkup.link(in: string, at: layoutManager.characterIndexForGlyph(at: glyph))
     }
 
+    /// Ticks or unticks the box at a point of this view, if there is one.
+    func tickBox(at point: NSPoint) -> Bool {
+        for item in Checklist.items(in: string) {
+            guard let box = boxRect(of: item), box.insetBy(dx: -4, dy: -4).contains(point) else { continue }
+            if let edit = Checklist.toggleTick(in: string, at: item.mark.location) {
+                apply(edit, keepCursor: true)
+                if edit.text == Checklist.done { SoundEffects.shared.play(.tick) }
+            }
+            return true
+        }
+        return false
+    }
+
     override func mouseDown(with event: NSEvent) {
         // ⇧-click selects the note, unless you are writing in it: there it selects text, as everywhere.
         if event.modifierFlags.contains(.shift) && !isFocused {
@@ -305,15 +318,7 @@ final class NoteTextView: NSTextView {
             return
         }
         let point = convert(event.locationInWindow, from: nil)
-        for item in Checklist.items(in: string) {
-            if let box = boxRect(of: item), box.insetBy(dx: -4, dy: -4).contains(point) {
-                if let edit = Checklist.toggleTick(in: string, at: item.mark.location) {
-                    apply(edit, keepCursor: true)
-                    if edit.text == Checklist.done { SoundEffects.shared.play(.tick) }
-                }
-                return
-            }
-        }
+        if tickBox(at: point) { return }
         if event.modifierFlags.contains(.command), let url = link(at: point) {
             NSWorkspace.shared.open(url)
             return

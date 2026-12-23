@@ -11,8 +11,7 @@ struct NotesCommands: Commands {
         }
         CommandMenu("Notes") {
             Button("New Note") {
-                NoteManager.shared.addNote(text: "", color: NoteColor.allCases.randomElement() ?? .yellow)
-                AppNavigation.shared.tab = .board
+                AppNavigation.shared.addBlankNote()
                 MainWindowController.shared.show()
             }
             .keyboardShortcut("n", modifiers: .command)
@@ -39,6 +38,7 @@ struct NotesCommands: Commands {
 
             Button("Select All Notes") {
                 AppNavigation.shared.tab = .board
+                AppNavigation.shared.liftBoard()
                 BoardSelection.shared.set(Set(NoteManager.shared.activeNotes.map(\.id)))
                 MainWindowController.shared.show()
             }

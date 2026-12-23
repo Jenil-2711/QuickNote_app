@@ -147,6 +147,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DeskArrangement.shared.finish()
                 return nil
             }
+            let navigation = AppNavigation.shared
+            if navigation.isBoardLifted, navigation.tab == .board, !navigation.showWelcome, MainWindowController.shared.owns(window) {
+                navigation.restBoard()
+                return nil
+            }
             if window is LeafPanel {
                 LeafCaptureController.shared.hide()
                 return nil

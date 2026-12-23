@@ -12,7 +12,8 @@ final class ScrollBarTests: XCTestCase {
     func testANoteShowsNoScrollBarEvenWhenTheMacAlwaysShowsThem() throws {
         let manager = NoteManager(store: EmptyStore(), saveDelay: 60)
         let note = manager.addNote(text: "short", color: .sage)
-        let host = NSHostingView(rootView: StickyNoteView(note: note, board: CGRect(x: 0, y: 0, width: 900, height: 450))
+        let host = NSHostingView(rootView: StickyNoteView(note: note, board: CGRect(x: 0, y: 0, width: 900, height: 450),
+                                                               usualBoard: CGSize(width: 900, height: 450), boardScale: 1, isResting: false)
             .environmentObject(manager))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

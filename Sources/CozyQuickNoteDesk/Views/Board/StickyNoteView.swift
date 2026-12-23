@@ -3,8 +3,13 @@ import SwiftUI
 /// One sticky note on the cork board: draggable, editable in place, tilted a few degrees.
 struct StickyNoteView: View {
     let note: Note
-    /// The cork surface in window coordinates.
+    /// The cork as it is drawn now, in window coordinates.
     let board: CGRect
+    /// The cork at its usual size, for which notes are measured, and how large it is drawn now.
+    let usualBoard: CGSize
+    let boardScale: CGFloat
+    /// The board rests: notes can be read, and are edited once it is lifted.
+    let isResting: Bool
 
     @EnvironmentObject private var manager: NoteManager
     @AppStorage("noteFontSize") private var fontSize = 15.0
@@ -23,11 +28,11 @@ struct StickyNoteView: View {
     @State private var isFading = false
     @State private var showReminder = false
 
-    /// All notes are drawn this large; less than 1 on a full board that was tidied.
-    private var zoom: CGFloat { CGFloat(manager.noteZoom) }
+    /// All notes are drawn this large: with the board, and smaller on a full board that was tidied.
+    private var zoom: CGFloat { CGFloat(manager.noteZoom) * boardScale }
     private var controlsHeight: CGFloat { NoteMetrics.controlsHeight * zoom }
-    private var restingSide: CGFloat { NoteMetrics.restingSide(of: note, on: board.size) }
-    private var usualSide: CGFloat { NoteMetrics.side(of: note, on: board.size, fontSize: CGFloat(fontSize)) }
+    private var restingSide: CGFloat { NoteMetrics.restingSide(of: note, on: usualBoard) }
+    private var usualSide: CGFloat { NoteMetrics.side(of: note, on: usualBoard, fontSize: CGFloat(fontSize)) }
     private var side: CGFloat { usualSide * zoom }
 
     private var pinColor: Color {
@@ -44,6 +49,8 @@ struct StickyNoteView: View {
             controls
                 .scaleEffect(zoom)
                 .frame(width: NoteMetrics.controlsWidth(side: usualSide) * zoom, height: (NoteMetrics.controlsHeight - 2) * zoom)
+                .opacity(isResting ? 0 : 1)               // only the paper, for a calm look
+                .accessibilityHidden(isResting)
         }
         .frame(width: side, height: side + controlsHeight)
         .accessibilityElement(children: .contain)

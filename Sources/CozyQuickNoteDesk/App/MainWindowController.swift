@@ -41,6 +41,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window?.contentViewController = nil      // frees the whole SwiftUI view tree
         window = nil
         AppNavigation.shared.focusedNoteID = nil
+        AppNavigation.shared.restBoard()
         BoardSelection.shared.clear()
         DeskArrangement.shared.stop()
         AmbientPlayer.shared.roomMoved(open: false)

@@ -3,7 +3,8 @@
 
 Usage:  python3 scripts/generate_assets.py
 Needs:  pip install pillow numpy
-Output: Sources/CozyQuickNoteDesk/Resources/room.jpg      the empty room, evenly lit (shelves, ivy, desk, cork board)
+Output: Sources/CozyQuickNoteDesk/Resources/room.jpg      the empty room, evenly lit (shelves, ivy, desk)
+        Sources/CozyQuickNoteDesk/Resources/board.jpg     the cork board in its wooden frame
         Sources/CozyQuickNoteDesk/Resources/item_*.png    each thing on the desk, on its own, so it can be placed freely
         Sources/CozyQuickNoteDesk/Resources/light_*.jpg   how far each light reaches: white is bright, black is none.
                                                           The app colours these and lays them over the room.
@@ -103,7 +104,8 @@ for x, ln in [(40, 640), (140, 420), (250, 760), (350, 380), (2060, 420), (2160,
 # ------------------------------------------------------------ cork board with wooden frame
 bx0, by0, bx1, by1 = CORK
 frame_img = wood(bx1 - bx0 + FRAME * 2, by1 - by0 + FRAME * 2, seed=8, base=(150, 104, 64), ring=18).convert("RGBA")
-put(C, frame_img, (bx0 - FRAME, by0 - FRAME), shadow=(10, 18, 24, 0.55))
+WALL = C.copy()                    # the board is a picture of its own: the app lays it in front of the room
+C.alpha_composite(frame_img, (bx0 - FRAME, by0 - FRAME))
 cork_img = cork(bx1 - bx0, by1 - by0).convert("RGBA")
 # inner shadow from the frame (light comes from upper left)
 ia = np.zeros((by1 - by0, bx1 - bx0), np.float32)
@@ -117,6 +119,10 @@ C.alpha_composite(cork_img, (bx0, by0))
 d = ImageDraw.Draw(C)
 d.rectangle((bx0 - FRAME, by0 - FRAME, bx1 + FRAME, by1 + FRAME), outline=(52, 32, 16, 255), width=3)
 d.rectangle((bx0 - 1, by0 - 1, bx1 + 1, by1 + 1), outline=(60, 36, 18, 255), width=2)
+
+BOARD_FRAME = (bx0 - FRAME, by0 - FRAME, bx1 - bx0 + 2 * FRAME, by1 - by0 + 2 * FRAME)
+BOARD = C.crop((BOARD_FRAME[0], BOARD_FRAME[1], BOARD_FRAME[0] + BOARD_FRAME[2], BOARD_FRAME[1] + BOARD_FRAME[3]))
+C.paste(WALL)
 
 
 # ------------------------------------------------------------ shelves
@@ -326,6 +332,8 @@ def grade(rgb, grain):
 room = Image.fromarray(grade(np.asarray(C.convert("RGB")).astype(np.float32), 2.4), "RGB")
 room = room.filter(ImageFilter.GaussianBlur(0.6))
 room.save(RES / "room.jpg", quality=90)
+board = Image.fromarray(grade(np.asarray(BOARD.convert("RGB")).astype(np.float32), 2.4), "RGB")
+board.filter(ImageFilter.GaussianBlur(0.6)).save(RES / "board.jpg", quality=90)
 
 # ------------------------------------------------------------ what hangs in front of the photos and the books
 with tempfile.TemporaryDirectory() as folder:
@@ -422,6 +430,9 @@ enum RoomLayout {{
 
     /// The cork board's writing surface, as fractions (0...1) of the room image.
     static let board = CGRect(x: {x0 / W:.5f}, y: {y0 / H:.5f}, width: {(x1 - x0) / W:.5f}, height: {(y1 - y0) / H:.5f})
+
+    /// The board with its wooden frame (board.jpg).
+    static let boardFrame = {area(BOARD_FRAME)}
 
     /// Width divided by height of the cork surface in pixels.
     static let boardAspect: Double = {(x1 - x0) / (y1 - y0):.5f}

@@ -23,12 +23,19 @@ struct RoomLook: Equatable {
 /// when the window is covered or minimised, another app is in front, or Low Power Mode is on.
 struct RoomPicture: NSViewRepresentable {
     let look: RoomLook
+    var part = RoomPart.room
 
-    func makeNSView(context: Context) -> RoomNSView { RoomNSView() }
+    func makeNSView(context: Context) -> RoomNSView { RoomNSView(part: part) }
     func updateNSView(_ view: RoomNSView, context: Context) { view.look = look }
 }
 
+/// The board is a picture of its own, so that it can come forward. Its light changes together with the room.
+enum RoomPart {
+    case room, board
+}
+
 final class RoomNSView: NSView {
+    private let part: RoomPart
     var look: RoomLook? {
         didSet { if look != oldValue { refresh() } }
     }
@@ -55,7 +62,8 @@ final class RoomNSView: NSView {
     private let dark = CALayer()
     private let room = CALayer()
     private let lamp = CALayer()
-    private let bulbs = FairyLightPoints.all.map { _ in CALayer() }
+    /// None on the board: the string of lights hangs in the room.
+    private let bulbs: [CALayer]
 
     private let renderer = RoomRenderer()
     private static let queue = DispatchQueue(label: "room.painting", qos: .userInitiated)
@@ -75,7 +83,9 @@ final class RoomNSView: NSView {
     private static let chaseLength = 8
     private static let frameRate = CAFrameRateRange(minimum: 6, maximum: 15, preferred: 10)
 
-    override init(frame: NSRect) {
+    init(frame: NSRect = .zero, part: RoomPart = .room) {
+        self.part = part
+        bulbs = part == .room ? FairyLightPoints.all.map { _ in CALayer() } : []
         super.init(frame: frame)
         wantsLayer = true
         layer?.masksToBounds = true
@@ -130,13 +140,21 @@ final class RoomNSView: NSView {
 
     // MARK: - Painting
 
+    /// Runs on the painting queue.
+    nonisolated private static func paint(_ part: RoomPart, _ light: RoomLight, _ look: RoomLook, with renderer: RoomRenderer) -> CGImage? {
+        switch part {
+        case .room:  return renderer.picture(light, desk: look.desk, shelf: look.shelf, lamp: look.lampFrame, blurred: look.blurred)
+        case .board: return renderer.board(light, lamp: look.lampFrame)
+        }
+    }
+
     private func refresh() {
         guard let look else { return }
         request += 1
         if isPainting { paintAgain = true; return }
         isPainting = true
         let wanted = request
-        let renderer = renderer
+        let renderer = renderer, part = part
         var without = look.light
         without.bulbs = 0
         let blinks = look.mode.dimsRoom && look.light.bulbs > 0
@@ -146,8 +164,8 @@ final class RoomNSView: NSView {
         if flows { light.bulbsColor = .wheel(Double(step) / Double(Self.flowSteps)) }      // stay at the colour of the moment
 
         Self.queue.async { [weak self] in
-            let picture = renderer.picture(light, desk: look.desk, shelf: look.shelf, lamp: look.lampFrame, blurred: look.blurred)
-            let unlit = blinks ? renderer.picture(without, desk: look.desk, shelf: look.shelf, lamp: look.lampFrame, blurred: look.blurred) : nil
+            let picture = Self.paint(part, light, look, with: renderer)
+            let unlit = blinks ? Self.paint(part, without, look, with: renderer) : nil
             let lampGlow = renderer.glow(.lampGlow)
             let bulbGlow = renderer.glow(look.light.bulbsColor)
             let flowGlows = flows ? (0..<Self.flowSteps).compactMap { renderer.glow(.wheel(Double($0) / Double(Self.flowSteps))) } : []
@@ -162,7 +180,7 @@ final class RoomNSView: NSView {
                 self.withoutAnimation {
                     self.dark.isHidden = unlit == nil
                     self.lamp.contents = lampGlow
-                    self.lamp.isHidden = look.blurred
+                    self.lamp.isHidden = look.blurred || part == .board
                     self.bulbs.forEach { $0.isHidden = look.blurred }
                 }
                 for (i, bulb) in self.bulbs.enumerated() {
@@ -330,12 +348,12 @@ final class RoomNSView: NSView {
         flowStep = (flowStep + 1) % Self.flowSteps
         let step = flowStep
         let wanted = request
-        let renderer = renderer
+        let renderer = renderer, part = part
         var light = look.light
         light.bulbsColor = .wheel(Double(step) / Double(Self.flowSteps))
 
         Self.queue.async { [weak self] in
-            let picture = renderer.picture(light, desk: look.desk, shelf: look.shelf, lamp: look.lampFrame, blurred: false)
+            let picture = Self.paint(part, light, look, with: renderer)
             DispatchQueue.main.async {
                 guard let self, wanted == self.request, self.isMoving, let picture else { return }
                 self.fade(self.room, to: picture, over: seconds)

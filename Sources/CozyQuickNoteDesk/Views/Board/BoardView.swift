@@ -13,20 +13,27 @@ struct BoardView: View {
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
 
+    /// How the board is shown while it comes forward or goes back. The notes are laid out once, at their new
+    /// size; only the finished picture of the board moves and grows, which is smooth and costs little.
+    private struct Move {
+        var isLifted = false
+        var scale: CGFloat = 1
+        var shift: CGSize = .zero
+        var opacity = 1.0
+    }
+    @State private var move = Move()
+
     var body: some View {
         GeometryReader { geo in
             let room = RoomGeometry(size: geo.size)
+            let place = room.board(isLifted: move.isLifted)
             ZStack {
                 RoomBackground()
 
-                // Clicking empty wall or board drops the blinking cursor.
+                // Clicking the empty wall drops the blinking cursor.
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture {
-                        NSApp.keyWindow?.makeFirstResponder(nil)
-                        BoardSelection.shared.clear()
-                    }
-                    .gesture(marqueeGesture(on: room.boardRect))
+                    .onTapGesture { letGo() }
                     .allowsHitTesting(!desk.isEditing)
 
                 RoomControls(room: room)
@@ -34,33 +41,25 @@ struct BoardView: View {
                 ShelfControls(room: room)
                     .allowsHitTesting(!desk.isEditing)
 
-                // Notes are laid out from the top-left corner and moved with .offset,
-                // so each note only occupies (and only catches clicks on) its own area.
-                ZStack(alignment: .topLeading) {
-                    ForEach(manager.activeNotes) { note in
-                        StickyNoteView(note: note, board: room.boardRect)
-                            .zIndex(Double(note.displayOrder) + (note.isImportant ? 1_000_000 : 0))   // important notes stay in front
+                // The room steps back behind the lifted board; a click anywhere on it lowers the board.
+                Color.black
+                    .opacity(navigation.isBoardLifted ? 0.28 : 0)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        letGo()
+                        navigation.restBoard()
                     }
-                }
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-                .allowsHitTesting(!desk.isEditing)
-                .opacity(desk.isEditing ? 0.35 : 1)          // the notes step back while you arrange the desk
+                    .allowsHitTesting(navigation.isBoardLifted)
+                    .accessibilityHidden(true)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: navigation.isBoardLifted)
+
+                board(place, room: room)
+                    .scaleEffect(move.scale, anchor: UnitPoint(x: place.frame.midX / max(1, geo.size.width),
+                                                               y: place.frame.midY / max(1, geo.size.height)))
+                    .offset(move.shift)
+                    .opacity(move.opacity)
 
                 if desk.mode != .off { DeskPieces(room: room) }
-
-                if let marquee {
-                    Rectangle()
-                        .fill(LightColor.selection.color.opacity(0.18))
-                        .overlay(Rectangle().strokeBorder(LightColor.selection.color, lineWidth: 1.5))
-                        .frame(width: marquee.width, height: marquee.height)
-                        .position(x: marquee.midX, y: marquee.midY)
-                        .allowsHitTesting(false)
-                }
-
-                if manager.activeNotes.isEmpty {
-                    EmptyBoardTag()
-                        .position(x: room.boardRect.midX, y: room.boardRect.midY)
-                }
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .coordinateSpace(name: "board")
@@ -74,13 +73,133 @@ struct BoardView: View {
             .onDisappear {
                 BoardSelection.shared.clear()
                 desk.finish()
+                if navigation.tab != .board { navigation.restBoard() }
             }
-            .onAppear { tidyIfAsked(on: room.boardRect.size) }
-            .onChange(of: navigation.tidyRequest) { _ in tidyIfAsked(on: room.boardRect.size) }
+            .onAppear {
+                move = Move(isLifted: navigation.isBoardLifted)
+                tidyIfAsked(on: room.usualCork)
+            }
+            .onChange(of: navigation.isBoardLifted) { moveBoard(lifted: $0, in: room) }
+            .onChange(of: desk.isEditing) { if $0 { navigation.restBoard() } }
+            .onChange(of: navigation.tidyRequest) { _ in tidyIfAsked(on: room.usualCork) }
         }
     }
 
-    private func marqueeGesture(on board: CGRect) -> some Gesture {
+    /// The board with everything on it, already in its new place.
+    private func board(_ place: BoardPlace, room: RoomGeometry) -> some View {
+        let isResting = !move.isLifted
+        return ZStack(alignment: .topLeading) {
+            Rectangle()
+                .fill(Theme.walnut)
+                .shadow(color: .black.opacity(0.5), radius: isResting ? 7 : 18, x: 0, y: isResting ? 6 : 14)
+                .frame(width: place.frame.width - 2, height: place.frame.height - 2)
+                .offset(x: place.frame.minX + 1, y: place.frame.minY + 1)
+                .allowsHitTesting(false)
+            RoomBackground(part: .board)
+                .frame(width: place.frame.width, height: place.frame.height)
+                .offset(x: place.frame.minX, y: place.frame.minY)
+
+            // The empty cork: a click drops the cursor, a drag draws the box that selects notes.
+            Color.clear
+                .contentShape(Rectangle())
+                .frame(width: place.frame.width, height: place.frame.height)
+                .onTapGesture { letGo() }
+                .gesture(marqueeGesture(on: place))
+                .offset(x: place.frame.minX, y: place.frame.minY)
+                .allowsHitTesting(!isResting)
+
+            // Notes are laid out from the top-left corner and moved with .offset,
+            // so each note only occupies (and only catches clicks on) its own area.
+            ZStack(alignment: .topLeading) {
+                ForEach(manager.activeNotes) { note in
+                    StickyNoteView(note: note, board: place.cork, usualBoard: room.usualCork, boardScale: place.scale, isResting: isResting)
+                        .zIndex(Self.depth(of: note))
+                }
+            }
+            .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
+            .allowsHitTesting(!isResting)
+            .opacity(desk.isEditing ? 0.35 : 1)          // the notes step back while you arrange the desk
+
+            if let marquee {
+                Rectangle()
+                    .fill(LightColor.selection.color.opacity(0.18))
+                    .overlay(Rectangle().strokeBorder(LightColor.selection.color, lineWidth: 1.5))
+                    .frame(width: marquee.width, height: marquee.height)
+                    .offset(x: marquee.minX, y: marquee.minY)
+                    .allowsHitTesting(false)
+            }
+
+            if manager.activeNotes.isEmpty {
+                EmptyBoardTag()
+                    .scaleEffect(place.scale)
+                    .frame(width: place.cork.width, height: place.cork.height)
+                    .offset(x: place.cork.minX, y: place.cork.minY)
+                    .allowsHitTesting(false)
+            }
+
+            if isResting && !desk.isEditing {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .frame(width: place.frame.width, height: place.frame.height)
+                    .offset(x: place.frame.minX, y: place.frame.minY)
+                    .onTapGesture(count: 1, coordinateSpace: .named("board")) { tapResting(at: $0, on: place) }
+                    .accessibilityLabel("Cork board")
+                    .accessibilityHint("Lifts the board, so that you can write")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { navigation.liftBoard() }
+            }
+        }
+        .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
+    }
+
+    /// Important notes stay in front.
+    private static func depth(of note: Note) -> Double {
+        Double(note.displayOrder) + (note.isImportant ? 1_000_000 : 0)
+    }
+
+    /// Stops writing and forgets the selection.
+    private func letGo() {
+        NSApp.keyWindow?.makeFirstResponder(nil)
+        BoardSelection.shared.clear()
+    }
+
+    /// A click on the resting board ticks a box, or lifts the board; on a note, that note also gets the cursor.
+    private func tapResting(at point: CGPoint, on place: BoardPlace) {
+        let note = manager.activeNotes
+            .filter { frame(of: $0, on: place).contains(point) }
+            .max { Self.depth(of: $0) < Self.depth(of: $1) }
+        if let note, let box = NoteTextView.view(for: note.id), let click = NSApp.currentEvent?.locationInWindow,
+           box.visibleRect.contains(box.convert(click, from: nil)), box.tickBox(at: box.convert(click, from: nil)) {
+            return
+        }
+        if let note {
+            manager.bringToFront(id: note.id)
+            navigation.focusRequest = note.id          // this lifts the board too
+        } else {
+            navigation.liftBoard()
+        }
+    }
+
+    /// Lays the board out in its new place at once, but shows it where it was, and lets it travel from there.
+    private func moveBoard(lifted: Bool, in room: RoomGeometry) {
+        guard lifted != move.isLifted else { return }
+        if lifted && desk.isEditing { desk.finish() }
+        marquee = nil
+        let from = room.board(isLifted: move.isLifted).frame, to = room.board(isLifted: lifted).frame
+        if reduceMotion {
+            move = Move(isLifted: lifted, opacity: 0)
+        } else {
+            move = Move(isLifted: lifted, scale: from.width / to.width,
+                        shift: CGSize(width: from.midX - to.midX, height: from.midY - to.midY))
+        }
+        DispatchQueue.main.async {
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.38, dampingFraction: 0.82)) {
+                move = Move(isLifted: lifted)
+            }
+        }
+    }
+
+    private func marqueeGesture(on place: BoardPlace) -> some Gesture {
         DragGesture(minimumDistance: 5, coordinateSpace: .named("board"))
             .onChanged { value in
                 if marquee == nil {
@@ -91,17 +210,19 @@ struct BoardView: View {
                 let box = CGRect(x: min(value.startLocation.x, value.location.x), y: min(value.startLocation.y, value.location.y),
                                  width: abs(value.translation.width), height: abs(value.translation.height))
                 marquee = box
-                let touched = manager.activeNotes.filter { frame(of: $0, on: board).intersects(box) }
+                let touched = manager.activeNotes.filter { frame(of: $0, on: place).intersects(box) }
                 BoardSelection.shared.set(selectedBefore.union(touched.map(\.id)))
             }
             .onEnded { _ in marquee = nil }
     }
 
     /// Where a note is seen in the room.
-    private func frame(of note: Note, on board: CGRect) -> CGRect {
-        let side = NoteMetrics.side(of: note, on: board.size, fontSize: CGFloat(fontSize))
+    private func frame(of note: Note, on place: BoardPlace) -> CGRect {
+        let board = place.cork
+        let usual = CGSize(width: board.width / place.scale, height: board.height / place.scale)
+        let side = NoteMetrics.side(of: note, on: usual, fontSize: CGFloat(fontSize))
         return NoteMetrics.shape(side: side, design: note.design, tilt: note.tiltDegrees)
-            .scaled(by: CGFloat(manager.noteZoom))
+            .scaled(by: CGFloat(manager.noteZoom) * place.scale)
             .offsetBy(dx: board.minX + CGFloat(note.positionX) * board.width, dy: board.minY + CGFloat(note.positionY) * board.height)
     }
 

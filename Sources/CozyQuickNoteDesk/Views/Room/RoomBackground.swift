@@ -14,8 +14,13 @@ struct RoomGeometry {
                 y: (size.height - RoomLayout.imageSize.height * scale) / 2)
     }
 
-    /// The cork surface in window coordinates.
-    var boardRect: CGRect { rect(RoomLayout.board) }
+    /// The cork board, resting or lifted, in window coordinates.
+    func board(isLifted: Bool) -> BoardPlace {
+        BoardPlace(isLifted: isLifted, usual: rect(RoomLayout.boardFrame), usualCork: rect(RoomLayout.board), window: size)
+    }
+
+    /// The size of the cork for which notes are measured.
+    var usualCork: CGSize { rect(RoomLayout.board).size }
 
     /// An area given as fractions of the room image, in window coordinates.
     func rect(_ area: CGRect) -> CGRect {
@@ -39,6 +44,7 @@ struct RoomGeometry {
 struct RoomBackground: View {
     var dim: Double = 0
     var isBlurred = false
+    var part = RoomPart.room
 
     @ObservedObject private var lighting = RoomLighting.shared
     @ObservedObject private var desk = DeskArrangement.shared
@@ -48,7 +54,7 @@ struct RoomBackground: View {
     @Environment(\.daylight) private var daylight
 
     var body: some View {
-        RoomPicture(look: look)
+        RoomPicture(look: look, part: part)
             .overlay(Color.black.opacity(dim))
             .allowsHitTesting(false)
             .accessibilityHidden(true)        // a picture of a room: nothing to read out
@@ -65,9 +71,10 @@ struct RoomBackground: View {
             lampGlow: lamp, bulbsGlow: bulbs,
             mode: mode,
             speed: lighting.lightsSpeed, blurred: isBlurred,
-            desk: desk.isEditing && !isBlurred ? nil : desk.layout,
+            // The board looks the same whatever stands around it.
+            desk: part == .board ? .standard : desk.isEditing && !isBlurred ? nil : desk.layout,
             lampFrame: desk.layout.frame(of: .lamp),
-            shelf: shelf.content
+            shelf: part == .board ? .empty : shelf.content
         )
     }
 }

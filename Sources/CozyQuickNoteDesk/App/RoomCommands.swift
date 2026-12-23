@@ -16,6 +16,17 @@ struct RoomCommands: Commands {
             .keyboardShortcut("l", modifiers: [.command, .option])
 
             EditRoomItems()
+            Button("Lift or Lower the Board") {
+                let navigation = AppNavigation.shared
+                if navigation.isBoardLifted && navigation.tab == .board {
+                    navigation.restBoard()
+                } else {
+                    navigation.tab = .board
+                    MainWindowController.shared.show()
+                    navigation.liftBoard()
+                }
+            }
+            .keyboardShortcut("b", modifiers: [.command, .option])
 
             Divider()
 

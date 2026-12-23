@@ -17,8 +17,21 @@ final class AppNavigation: ObservableObject {
     @Published var highlightedNoteID: UUID?
     /// The board note being written in: the one the keyboard moves.
     @Published var focusedNoteID: UUID?
+    /// The board rests a little smaller, so that you see the room; lifted, it is large and in front.
+    @Published private(set) var isBoardLifted = false
+
+    func liftBoard() {
+        if !isBoardLifted { isBoardLifted = true }
+    }
+
+    func restBoard() {
+        if isBoardLifted { isBoardLifted = false }
+    }
+
     /// Asks a board note to take the cursor.
-    @Published var focusRequest: UUID?
+    @Published var focusRequest: UUID? {
+        didSet { if focusRequest != nil { liftBoard() } }
+    }
     /// Where in that note the cursor goes; nil leaves it where it was.
     var focusPlace: Int?
 
@@ -27,6 +40,7 @@ final class AppNavigation: ObservableObject {
 
     func tidy(_ order: TidyOrder) {
         tab = .board
+        liftBoard()
         tidyRequest = order
     }
 
@@ -39,6 +53,13 @@ final class AppNavigation: ObservableObject {
 
     func tell(_ text: String) {
         message = text.isEmpty ? nil : Message(text: text)
+    }
+
+    /// Pins a blank note on the board.
+    func addBlankNote() {
+        NoteManager.shared.addNote(text: "", color: NoteColor.allCases.randomElement() ?? .yellow)
+        tab = .board
+        liftBoard()
     }
 
     /// Pins a ready-made note on the board and puts the cursor where the first words are missing.
@@ -85,7 +106,10 @@ final class AppNavigation: ObservableObject {
     func reveal(_ note: Note) {
         tab = note.isCompleted ? .archive : .board
         highlightedNoteID = note.id
-        if !note.isCompleted { NoteManager.shared.bringToFront(id: note.id) }
+        if !note.isCompleted {
+            NoteManager.shared.bringToFront(id: note.id)
+            liftBoard()
+        }
 
         let id = note.id
         Task { @MainActor in
