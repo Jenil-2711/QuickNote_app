@@ -36,6 +36,8 @@ struct LightColor: Codable, Equatable {
     static let terracotta = LightColor(red: 0.62, green: 0.29, blue: 0.19)
     static let cream = LightColor(red: 0.96, green: 0.92, blue: 0.84)
     static let ink = LightColor(red: 0.23, green: 0.15, blue: 0.09)
+    /// The outline of a selected note: seen on cork, by day and by night.
+    static let selection = LightColor(red: 0.62, green: 0.86, blue: 0.52)
     static let link = LightColor(red: 0.05, green: 0.20, blue: 0.52)
     static let white = LightColor(red: 1, green: 1, blue: 1)
     static let warmWhite = LightColor(red: 1.00, green: 0.86, blue: 0.58)

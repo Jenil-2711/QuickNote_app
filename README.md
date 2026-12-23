@@ -68,6 +68,8 @@ Prefer to build it yourself? Clone the repo and run `./scripts/build_app.sh --in
 - 🔔 **Reminders**: a bell on each note sets a countdown or an exact time; macOS notifies you, and clicking the notification opens the note.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
+- 🖱️ **Select many notes**: `⇧`-click or draw a box around them, then move, colour, star, archive or delete them together.
+- 🔈 **Soft sounds**, off until you want them: a pin, a pencil tick and a rustle of paper.
 - 🧹 **Tidy**: one button puts the board in order, by colour, date or importance, so that no note covers another, and Undo brings your own arrangement back.
 - 📋 **Templates**: sixteen ready-made notes (shopping, daily plan, assignment, meeting and more), and any note can be saved as your own template.
 - ✍️ **Formatting and links**: `⌘B` bold, `⌘I` italic, `- ` for bullet points, and `⌘`-click to open a web address.
@@ -111,7 +113,7 @@ Sources/CozyQuickNoteDesk/
     Archive/      index-card archive
     Settings/     settings sheet
     Shared/       resource loading
-  Resources/      room.jpg, item_*.png, light_*.jpg, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png
+  Resources/      room.jpg, item_*.png, light_*.jpg, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, sound_*.wav
 Tests/            XCTest suites
 scripts/          generate_assets.py, studio_lib.py, generate_notes.py, generate_leaf.py, build_app.sh
 docs/             DESIGN.md
@@ -125,6 +127,7 @@ pip install pillow numpy
 python3 scripts/generate_assets.py   # room.jpg, wood.jpg, paper.jpg + layout constants
 python3 scripts/generate_leaf.py     # leaf.png
 python3 scripts/generate_notes.py    # the 8 sticky-note designs
+python3 scripts/generate_sounds.py   # the three soft sounds
 ```
 Want a different mood? Edit the colours and object positions in `scripts/generate_assets.py` and re-run it. The cork-board position and light positions are exported to Swift automatically.
 

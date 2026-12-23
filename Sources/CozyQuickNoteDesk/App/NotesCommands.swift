@@ -37,6 +37,13 @@ struct NotesCommands: Commands {
             }
             .keyboardShortcut("3", modifiers: .command)
 
+            Button("Select All Notes") {
+                AppNavigation.shared.tab = .board
+                BoardSelection.shared.set(Set(NoteManager.shared.activeNotes.map(\.id)))
+                MainWindowController.shared.show()
+            }
+            .keyboardShortcut("a", modifiers: [.command, .shift])
+
             Menu("Tidy the Board") {
                 ForEach(TidyOrder.allCases) { order in
                     Button(order.label) {
@@ -46,7 +53,7 @@ struct NotesCommands: Commands {
                 }
             }
 
-            Button("Undo Tick, Delete or Tidy") { NoteManager.shared.undoLastStep() }
+            Button("Undo Last Change to Notes") { NoteManager.shared.undoLastStep() }
                 .keyboardShortcut("z", modifiers: [.command, .option])
 
             Divider()

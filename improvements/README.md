@@ -56,3 +56,5 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 40 | [Formatting and links](40-formatting-and-links.md) | Feature |
 | 41 | [Note templates](41-note-templates.md) | Feature |
 | 42 | [Tidy the board](42-tidy-the-board.md) | Feature |
+| 43 | [Select many notes](43-select-many-notes.md) | Feature |
+| 44 | [Soft sounds](44-soft-sounds.md) | Feature |

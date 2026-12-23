@@ -23,6 +23,7 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] Bold, italic, bullet points and links
 - [x] Note templates
 - [x] Tidy the board
+- [x] Select many notes, soft sounds
 
 ## Next
 - [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped

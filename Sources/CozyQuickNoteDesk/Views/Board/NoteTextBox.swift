@@ -12,6 +12,7 @@ struct NoteTextBox: NSViewRepresentable {
     let ink: LightColor
     var linkInk = LightColor.link
     var onSaveAsTemplate: () -> Void = {}
+    var onShiftClick: () -> Void = {}
     let onChange: (String) -> Void
     let onFocus: (Bool) -> Void
 
@@ -66,6 +67,7 @@ struct NoteTextBox: NSViewRepresentable {
         context.coordinator.box = self
         NoteTextView.register(view, for: noteID)
         view.onFocus = { [weak coordinator = context.coordinator] in coordinator?.box.onFocus($0) }
+        view.onShiftClick = { [weak coordinator = context.coordinator] in coordinator?.box.onShiftClick() }
         view.onSaveAsTemplate = { [weak coordinator = context.coordinator] in coordinator?.box.onSaveAsTemplate() }
         view.look = NoteTextView.Look(fontSize: fontSize, ink: ink, linkInk: linkInk)
         if view.textContainer?.lineFragmentPadding != margin { view.textContainer?.lineFragmentPadding = margin }
@@ -128,6 +130,7 @@ final class NoteTextView: NSTextView {
     }
     var onFocus: (Bool) -> Void = { _ in }
     var onSaveAsTemplate: () -> Void = {}
+    var onShiftClick: () -> Void = {}
     private var hasLook = false
     private var isStyling = false
     /// The formatted words the cursor is in: their marks are shown, so that they can be edited.
@@ -296,10 +299,18 @@ final class NoteTextView: NSTextView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        // ⇧-click selects the note, unless you are writing in it: there it selects text, as everywhere.
+        if event.modifierFlags.contains(.shift) && !isFocused {
+            onShiftClick()
+            return
+        }
         let point = convert(event.locationInWindow, from: nil)
         for item in Checklist.items(in: string) {
             if let box = boxRect(of: item), box.insetBy(dx: -4, dy: -4).contains(point) {
-                if let edit = Checklist.toggleTick(in: string, at: item.mark.location) { apply(edit, keepCursor: true) }
+                if let edit = Checklist.toggleTick(in: string, at: item.mark.location) {
+                    apply(edit, keepCursor: true)
+                    if edit.text == Checklist.done { SoundEffects.shared.play(.tick) }
+                }
                 return
             }
         }

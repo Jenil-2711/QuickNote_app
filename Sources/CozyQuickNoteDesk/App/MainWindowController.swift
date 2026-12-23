@@ -26,6 +26,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    func owns(_ other: NSWindow) -> Bool { other === window }
+
     /// Closes the room; the app carries on quietly in the menu bar.
     func close() {
         window?.close()
@@ -38,6 +40,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window?.contentViewController = nil      // frees the whole SwiftUI view tree
         window = nil
         AppNavigation.shared.focusedNoteID = nil
+        BoardSelection.shared.clear()
         AppResources.clearCache()                // frees the decoded room picture and textures
         NSApp.setActivationPolicy(.accessory)    // Dock icon disappears, shortcut keeps working
     }

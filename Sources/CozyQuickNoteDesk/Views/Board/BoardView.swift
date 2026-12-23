@@ -4,6 +4,9 @@ import SwiftUI
 struct BoardView: View {
     @EnvironmentObject private var manager: NoteManager
     @ObservedObject private var navigation = AppNavigation.shared
+    /// The box you draw on the empty board to select notes, and what was selected before it.
+    @State private var marquee: CGRect?
+    @State private var selectedBefore: Set<UUID> = []
     @AppStorage("noteFontSize") private var fontSize = 15.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
@@ -18,7 +21,11 @@ struct BoardView: View {
                 // Clicking empty wall or board drops the blinking cursor.
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture { NSApp.keyWindow?.makeFirstResponder(nil) }
+                    .onTapGesture {
+                        NSApp.keyWindow?.makeFirstResponder(nil)
+                        BoardSelection.shared.clear()
+                    }
+                    .gesture(marqueeGesture(on: room.boardRect))
 
                 RoomControls(room: room)
 
@@ -32,17 +39,58 @@ struct BoardView: View {
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
 
+                if let marquee {
+                    Rectangle()
+                        .fill(LightColor.selection.color.opacity(0.18))
+                        .overlay(Rectangle().strokeBorder(LightColor.selection.color, lineWidth: 1.5))
+                        .frame(width: marquee.width, height: marquee.height)
+                        .position(x: marquee.midX, y: marquee.midY)
+                        .allowsHitTesting(false)
+                }
+
                 if manager.activeNotes.isEmpty {
                     EmptyBoardTag()
                         .position(x: room.boardRect.midX, y: room.boardRect.midY)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            .coordinateSpace(name: "board")
             .clipped()
-            .overlay(alignment: .top) { warningTags }
+            .overlay(alignment: .top) {
+                VStack(spacing: 0) {
+                    warningTags
+                    SelectionBar()
+                }
+            }
+            .onDisappear { BoardSelection.shared.clear() }
             .onAppear { tidyIfAsked(on: room.boardRect.size) }
             .onChange(of: navigation.tidyRequest) { _ in tidyIfAsked(on: room.boardRect.size) }
         }
+    }
+
+    private func marqueeGesture(on board: CGRect) -> some Gesture {
+        DragGesture(minimumDistance: 5, coordinateSpace: .named("board"))
+            .onChanged { value in
+                if marquee == nil {
+                    NSApp.keyWindow?.makeFirstResponder(nil)
+                    // With ⇧ the box adds to what is selected already.
+                    selectedBefore = NSEvent.modifierFlags.contains(.shift) ? BoardSelection.shared.ids : []
+                }
+                let box = CGRect(x: min(value.startLocation.x, value.location.x), y: min(value.startLocation.y, value.location.y),
+                                 width: abs(value.translation.width), height: abs(value.translation.height))
+                marquee = box
+                let touched = manager.activeNotes.filter { frame(of: $0, on: board).intersects(box) }
+                BoardSelection.shared.set(selectedBefore.union(touched.map(\.id)))
+            }
+            .onEnded { _ in marquee = nil }
+    }
+
+    /// Where a note is seen in the room.
+    private func frame(of note: Note, on board: CGRect) -> CGRect {
+        let side = NoteMetrics.side(of: note, on: board.size, fontSize: CGFloat(fontSize))
+        return NoteMetrics.shape(side: side, design: note.design, tilt: note.tiltDegrees)
+            .scaled(by: CGFloat(manager.noteZoom))
+            .offsetBy(dx: board.minX + CGFloat(note.positionX) * board.width, dy: board.minY + CGFloat(note.positionY) * board.height)
     }
 
     private func tidyIfAsked(on board: CGSize) {

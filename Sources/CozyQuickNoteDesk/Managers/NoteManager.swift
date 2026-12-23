@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// The last thing that took notes away or moved them all, and how those notes were before it.
+/// The last thing that took notes away or changed several at once, and how those notes were before it.
 struct UndoableStep: Identifiable {
+    /// What undoing gives back. Everything else, such as words typed since then, stays as it is.
+    enum Part { case state, places, look }
+
     let id = UUID()
     let date = Date()
     let message: String
     let before: [Note]
-    /// True when only the places changed: then undoing gives back only the places.
-    var movedOnly = false
-    /// How large the notes were drawn before.
-    var zoomBefore = 1.0
+    var part = Part.state
+    /// How large the notes were drawn before, if that changed.
+    var zoomBefore: Double?
 }
 
 /// The app's "brain": holds the notes while the app runs and decides when to save.
@@ -35,6 +37,8 @@ final class NoteManager: ObservableObject {
     }
     private static let zoomKey = "board.noteZoom"
     private let defaults: UserDefaults
+    /// Plays a soft sound; set by the app, silent in tests.
+    var play: @MainActor (SoundEffect) -> Void = { _ in }
 
     private let store: NoteStoring
     private let saveDelay: TimeInterval
@@ -105,6 +109,7 @@ final class NoteManager: ObservableObject {
         )
         notes.append(note)
         saveNow()                      // adding is saved immediately
+        play(.pin)
         return note
     }
 
@@ -134,8 +139,8 @@ final class NoteManager: ObservableObject {
 
     func move(id: UUID, toX x: Double, y: Double) {
         guard let i = index(of: id) else { return }
-        notes[i].positionX = min(max(x, 0.05), 0.95)      // always reachable on the cork
-        notes[i].positionY = min(max(y, 0.08), 0.84)
+        notes[i].positionX = min(max(x, Self.reachX.lowerBound), Self.reachX.upperBound)      // always reachable on the cork
+        notes[i].positionY = min(max(y, Self.reachY.lowerBound), Self.reachY.upperBound)
         notes[i].updatedAt = Date()
         scheduleSave()
     }
@@ -146,7 +151,7 @@ final class NoteManager: ObservableObject {
         let sorted = order.sorted(activeNotes)
         let arranged = BoardTidy.arrange(sorted.map(shape), on: board)
         guard !sorted.isEmpty, arranged.places.count == sorted.count else { return }
-        lastStep = UndoableStep(message: "The board is tidy.", before: sorted, movedOnly: true, zoomBefore: noteZoom)
+        lastStep = UndoableStep(message: "The board is tidy.", before: sorted, part: .places, zoomBefore: noteZoom)
         noteZoom = Double(arranged.zoom)
         let front = maxDisplayOrder()
         for (step, (note, place)) in zip(sorted, arranged.places).enumerated() {
@@ -157,6 +162,10 @@ final class NoteManager: ObservableObject {
         }
         saveNow()
     }
+
+    /// Where the middle of a note may be put by hand.
+    private static let reachX = 0.05...0.95
+    private static let reachY = 0.08...0.84
 
     /// Moves a note a small step (keyboard and VoiceOver), as fractions of the board.
     func nudge(id: UUID, dx: Double, dy: Double) {
@@ -182,6 +191,7 @@ final class NoteManager: ObservableObject {
     /// Completes a note once its fade on the board is over. Quitting in between still completes it.
     func complete(id: UUID, afterFade seconds: TimeInterval) {
         completing.insert(id)
+        play(.tick)
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard let self, self.completing.contains(id) else { return }
@@ -231,6 +241,80 @@ final class NoteManager: ObservableObject {
         moveToTrash([notes[i]], message: "Note moved to the Trash.")
     }
 
+    // MARK: - Several notes at once
+
+    /// The notes on the board among `ids`.
+    private func onBoard(_ ids: Set<UUID>) -> [Note] { activeNotes.filter { ids.contains($0.id) } }
+
+    private static func count(_ notes: [Note]) -> String { notes.count == 1 ? "1 note" : "\(notes.count) notes" }
+
+    func complete(ids: Set<UUID>) {
+        let chosen = onBoard(ids)
+        guard !chosen.isEmpty else { return }
+        lastStep = UndoableStep(message: "\(Self.count(chosen)) filed in the Archive.", before: chosen)
+        let now = Date()
+        for note in chosen {
+            guard let i = index(of: note.id) else { continue }
+            completing.remove(note.id)
+            notes[i].isCompleted = true
+            notes[i].completedAt = now
+            if notes[i].reminderDate != nil {
+                notes[i].reminderDate = nil
+                reminders.cancel(noteID: note.id)
+            }
+        }
+        play(.tick)
+        saveNow()
+    }
+
+    func moveToTrash(ids: Set<UUID>) {
+        let chosen = onBoard(ids)
+        guard !chosen.isEmpty else { return }
+        moveToTrash(chosen, message: "\(Self.count(chosen)) moved to the Trash.")
+    }
+
+    func setColor(_ color: NoteColor, ids: Set<UUID>) {
+        changeLook(of: ids, message: "changed to \(color.label.lowercased()).") { $0.color = color }
+    }
+
+    /// Marks them all as important, or clears the mark when they all have it already.
+    func toggleImportant(ids: Set<UUID>) {
+        let mark = !onBoard(ids).allSatisfy(\.isImportant)
+        changeLook(of: ids, message: mark ? "marked as important." : "no longer important.") { $0.isImportant = mark }
+    }
+
+    private func changeLook(of ids: Set<UUID>, message: String, _ change: (inout Note) -> Void) {
+        let chosen = onBoard(ids)
+        guard !chosen.isEmpty else { return }
+        lastStep = UndoableStep(message: "\(Self.count(chosen)) \(message)", before: chosen, part: .look)
+        for note in chosen {
+            guard let i = index(of: note.id) else { continue }
+            change(&notes[i])
+            notes[i].updatedAt = Date()
+        }
+        saveNow()
+    }
+
+    /// Moves notes together, as fractions of the board. They stop together at the edge, so their
+    /// arrangement stays the same.
+    func moveTogether(ids: Set<UUID>, dx: Double, dy: Double) {
+        let chosen = onBoard(ids)
+        guard !chosen.isEmpty else { return }
+        func limited(_ step: Double, _ places: [Double], _ range: ClosedRange<Double>) -> Double {
+            let least = min(0, range.lowerBound - (places.min() ?? 0)), most = max(0, range.upperBound - (places.max() ?? 0))
+            return min(max(step, least), most)
+        }
+        let x = limited(dx, chosen.map(\.positionX), Self.reachX), y = limited(dy, chosen.map(\.positionY), Self.reachY)
+        lastStep = UndoableStep(message: "\(Self.count(chosen)) moved.", before: chosen, part: .places)
+        for note in chosen {
+            guard let i = index(of: note.id) else { continue }
+            notes[i].positionX += x
+            notes[i].positionY += y
+            notes[i].updatedAt = Date()
+        }
+        saveNow()
+    }
+
     /// Moves every archived (completed) note to the Trash and returns how many there were.
     @discardableResult
     func moveArchiveToTrash() -> Int {
@@ -244,6 +328,7 @@ final class NoteManager: ObservableObject {
     private func moveToTrash(_ chosen: [Note], message: String) {
         lastStep = UndoableStep(message: message, before: chosen)
         let now = Date()
+        play(.rustle)
         for note in chosen {
             guard let i = index(of: note.id) else { continue }
             completing.remove(note.id)
@@ -290,20 +375,25 @@ final class NoteManager: ObservableObject {
     func undoLastStep() {
         guard let step = lastStep else { return }
         lastStep = nil
-        if step.movedOnly { noteZoom = step.zoomBefore }
+        if let zoom = step.zoomBefore { noteZoom = zoom }
         for old in step.before {
             guard let i = index(of: old.id) else { continue }
-            if step.movedOnly {
+            switch step.part {
+            case .places:
                 notes[i].positionX = old.positionX
                 notes[i].positionY = old.positionY
                 notes[i].displayOrder = old.displayOrder
-                continue
+            case .look:
+                notes[i].color = old.color
+                notes[i].isImportant = old.isImportant
+                notes[i].displayOrder = old.displayOrder
+            case .state:
+                notes[i].isCompleted = old.isCompleted
+                notes[i].completedAt = old.completedAt
+                notes[i].deletedAt = old.deletedAt
+                notes[i].reminderDate = old.reminderDate
+                resumeReminder(at: i)
             }
-            notes[i].isCompleted = old.isCompleted
-            notes[i].completedAt = old.completedAt
-            notes[i].deletedAt = old.deletedAt
-            notes[i].reminderDate = old.reminderDate
-            resumeReminder(at: i)
         }
         saveNow()
         planReminderSweep()

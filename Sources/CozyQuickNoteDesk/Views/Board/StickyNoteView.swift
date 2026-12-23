@@ -10,10 +10,14 @@ struct StickyNoteView: View {
     @AppStorage("noteFontSize") private var fontSize = 15.0
     @ObservedObject private var navigation = AppNavigation.shared
     @ObservedObject private var permission = ReminderPermission.shared
+    @ObservedObject private var selection = BoardSelection.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.roomTone) private var tone
 
-    @State private var dragOffset: CGSize = .zero
+    @State private var ownDrag: CGSize = .zero
+    private var isSelected: Bool { selection.contains(note.id) }
+    /// Selected notes move together.
+    private var dragOffset: CGSize { isSelected && selection.drag != .zero ? selection.drag : ownDrag }
     @State private var isHovering = false
     @State private var isTicked = false
     @State private var isFading = false
@@ -44,6 +48,8 @@ struct StickyNoteView: View {
         .frame(width: side, height: side + controlsHeight)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(note.accessibilitySummary)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAction(named: isSelected ? "Deselect" : "Select") { selection.toggle(note.id) }
         .accessibilityAction(named: "Move left") { manager.nudge(id: note.id, dx: -0.03, dy: 0) }
         .accessibilityAction(named: "Move right") { manager.nudge(id: note.id, dx: 0.03, dy: 0) }
         .accessibilityAction(named: "Move up") { manager.nudge(id: note.id, dx: 0, dy: -0.03) }
@@ -78,6 +84,7 @@ struct StickyNoteView: View {
                 ink: Daylight.ink(in: tone),
                 linkInk: Daylight.link(in: tone),
                 onSaveAsTemplate: saveAsTemplate,
+                onShiftClick: { selection.toggle(note.id) },
                 onChange: {
                     manager.updateText(id: note.id, text: $0)
                     if usualSide > restingSide { manager.bringToFront(id: note.id) }   // a grown note stays on top while you write
@@ -95,6 +102,16 @@ struct StickyNoteView: View {
             .onChange(of: navigation.focusRequest) { _ in takeFocusIfAsked() }
             .frame(width: tr.width * side, height: tr.height * side)
             .position(x: tr.midX * side, y: tr.midY * side)
+
+            if isSelected {
+                let paper = note.design.paperRect
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(LightColor.selection.color, lineWidth: 3)
+                    .shadow(color: LightColor.selection.color.opacity(0.7), radius: 5)
+                    .frame(width: paper.width * side + 8, height: paper.height * side + 8)
+                    .position(x: paper.midX * side, y: paper.midY * side)
+                    .allowsHitTesting(false)
+            }
 
             if navigation.highlightedNoteID == note.id {
                 RoundedRectangle(cornerRadius: 10)
@@ -135,20 +152,37 @@ struct StickyNoteView: View {
         .contentShape(Rectangle())
         .gesture(dragGesture)
         .contextMenu { Button("Save as Template") { saveAsTemplate() } }
-        .onTapGesture { manager.bringToFront(id: note.id) }   // clicking a note lifts it above its neighbours
+        .onTapGesture {
+            if NSEvent.modifierFlags.contains(.shift) {
+                selection.toggle(note.id)
+            } else {
+                selection.clear()
+                manager.bringToFront(id: note.id)          // clicking a note lifts it above its neighbours
+            }
+        }
     }
 
     private var dragGesture: some Gesture {
         DragGesture(minimumDistance: 3, coordinateSpace: .global)
             .onChanged { value in
-                if dragOffset == .zero { manager.bringToFront(id: note.id) }
-                dragOffset = value.translation
+                if isSelected && selection.ids.count > 1 {
+                    selection.drag = value.translation
+                    return
+                }
+                if ownDrag == .zero { manager.bringToFront(id: note.id) }
+                ownDrag = value.translation
             }
             .onEnded { value in
+                if isSelected && selection.ids.count > 1 {
+                    manager.moveTogether(ids: selection.ids, dx: Double(value.translation.width / board.width),
+                                         dy: Double(value.translation.height / board.height))
+                    selection.drag = .zero
+                    return
+                }
                 let x = (CGFloat(note.positionX) * board.width + value.translation.width) / board.width
                 let y = (CGFloat(note.positionY) * board.height + value.translation.height) / board.height
                 manager.move(id: note.id, toX: Double(x), y: Double(y))
-                dragOffset = .zero
+                ownDrag = .zero
             }
     }
 

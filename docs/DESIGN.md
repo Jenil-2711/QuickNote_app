@@ -41,6 +41,7 @@ dropped in front of a picture.
 - `⌃⌥N` anywhere: open the leaf. `⌘↩` pins. `Esc` leaves the text box; a second `Esc` closes the leaf.
 - `⌃⌥F` anywhere: search.
 - `⌘]` and `⌘[` go to the next and previous note; `⌥⌘` with an arrow key moves the note you are writing in.
+- `⇧`-click selects notes, `⇧⌘A` selects all; Backspace moves the selected ones to the Trash, `Esc` clears the selection.
 - `⌘B` and `⌘I`: bold and italic. `⌘`-click opens a link.
 - `⌘K` ticks the line you are writing in; `⇧⌘K` gives it a tick box or takes it away.
 - `Esc` inside a board note stops the blinking cursor; clicking the empty wall or board does too.

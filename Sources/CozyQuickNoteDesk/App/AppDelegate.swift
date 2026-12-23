@@ -44,6 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ShortcutSettings.capture.applyAtLaunch()
         ShortcutSettings.search.applyAtLaunch()
 
+        NoteManager.shared.play = { SoundEffects.shared.play($0) }
+
         // Reminders: a click on a notification opens its note, and the schedule is refreshed.
         if SystemReminders.isAvailable {
             UNUserNotificationCenter.current().delegate = SystemReminders.delegate
@@ -122,9 +124,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
 
+            // Selected notes: Backspace moves them to the Trash.
+            let selection = BoardSelection.shared
+            let isWriting = window.firstResponder is NSTextView
+            if event.keyCode == 51, !isWriting, !selection.ids.isEmpty, MainWindowController.shared.owns(window),
+               event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
+                NoteManager.shared.moveToTrash(ids: selection.ids)
+                selection.clear()
+                return nil
+            }
+
             guard event.keyCode == 53 else { return event }
             if window.firstResponder is NSTextView {
                 window.makeFirstResponder(nil)
+                return nil
+            }
+            if !selection.ids.isEmpty, MainWindowController.shared.owns(window) {
+                selection.clear()
                 return nil
             }
             if window is LeafPanel {

@@ -14,6 +14,8 @@ All notable changes are listed here. The longer story of each change, including 
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
+- **Select many notes**: ⇧-click notes or draw a box around them, then move, colour, star, archive or delete them together. Undo works for the whole group.
+- **Soft sounds** for pinning, finishing and deleting a note. Off until you switch them on in Settings.
 - **Tidy**: a button puts the notes on the board in order, by colour, date or importance, so that none covers another. On a full board all notes become a little smaller. Undo puts everything back.
 - **Templates**: sixteen ready-made notes behind the arrow beside New Note, and "Save as Template" to add your own.
 - **Formatting and links**: ⌘B and ⌘I make words bold or italic, a line starting with "- " becomes a bullet point, and ⌘-click opens a web address.
