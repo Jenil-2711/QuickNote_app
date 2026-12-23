@@ -13,8 +13,11 @@ Output: Sources/CozyQuickNoteDesk/Resources/room.jpg      the empty room, evenly
         Sources/CozyQuickNoteDesk/Views/Room/FairyLightPoints.swift where the bulbs are (for the twinkle)
 """
 import math
+import os
 import random
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +39,31 @@ rnd = random.Random(11)
 CORK = (420, 330, 1980, 1110)
 FRAME = 30
 DESK_Y = 1165
+
+# Photos and book titles are added by the app, behind the leaves and lights that hang in front of them. To
+# find out what is in front, this script draws the room twice more with those areas plain white and plain
+# black: whatever does not change between the two is in front.
+PROBE = os.environ.get("ROOM_PROBE")            # "255" or "0" in those two extra runs
+
+
+def changeable(corners):
+    """Marks an area that the app will fill (only in the extra runs)."""
+    if PROBE is not None:
+        ImageDraw.Draw(C).polygon(corners, fill=(int(PROBE),) * 3 + (255,))
+
+
+def picture_frame(sheet, angle, x, y):
+    """Hangs a frame; returns its opening inside the wood: (middle x, middle y, width, height, angle)."""
+    turned = sheet.rotate(angle, Image.BICUBIC, expand=True)
+    put(C, turned, (x, y), shadow=(6, 8, 10, 0.5))
+    wood_width = max(8, sheet.width // 14)
+    mx, my = x + turned.width / 2, y + turned.height / 2
+    w, h = sheet.width - 2 * wood_width, sheet.height - 2 * wood_width
+    a = math.radians(-angle)
+    changeable([(mx + u * w / 2 * math.cos(a) - v * h / 2 * math.sin(a), my + u * w / 2 * math.sin(a) + v * h / 2 * math.cos(a))
+                for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    return mx, my, w, h, -angle
+
 
 C = plaster(W, H).convert("RGBA")
 
@@ -118,14 +146,28 @@ cluster(C, 319, y - 40, 9, 60, 26, "round", rnd, tones=("mid", "fresh"))
 
 # left shelf 2: framed print + succulent
 fr = frame(150, 196, rnd)
-put(C, fr.rotate(2, Image.BICUBIC, expand=True), (46, 800 - 196 - 4), shadow=(6, 8, 10, 0.5))
+OPENINGS = [picture_frame(fr, 2, 46, 800 - 196 - 4)]
 put(C, pot(72, 60, (232, 226, 214)), (232, 800 - 60 - 8), shadow=(4, 5, 6, 0.5))
 cluster(C, 268, 800 - 62, 12, 70, 32, "round", rnd, tones=("mid", "fresh"))
 put(C, pot(54, 46, (190, 120, 92)), (320, 800 - 46 - 8), shadow=(3, 4, 5, 0.5))
 cluster(C, 347, 800 - 48, 8, 60, 22, "narrow", rnd, tones=("mid", "fresh"))
 
 # right shelf 1: row of books + small plant
-book_row(C, 2030, 440 - 4, 11, rnd, max_w=230, hmin=130, hmax=190)
+book_row(rgba(W, H), 2030, 440 - 4, 11, rnd, max_w=230, hmin=130, hmax=190)      # not seen; keeps the rest as it was
+BOOKS = []
+own = random.Random(3)
+bx = 2022
+for color, bh in [((128, 72, 52), 176), ((222, 208, 180), 160), ((64, 92, 80), 190), ((184, 142, 66), 168),
+                  ((56, 68, 98), 182), ((160, 108, 100), 156), ((92, 66, 54), 174)]:
+    spine = book(38, bh, color, own, label=False)
+    sd = ImageDraw.Draw(spine)
+    band = tuple(min(255, int(c * 1.35 + 24)) for c in color)
+    for by in (8, 12, bh - 14, bh - 10):
+        sd.line([(2, by), (35, by)], fill=band + (255,), width=2)
+    put(C, spine, (bx, 436 - bh), shadow=(3, 2, 4, 0.5))
+    changeable([(bx, 436 - bh), (bx + 38, 436 - bh), (bx + 38, 436), (bx, 436)])
+    BOOKS.append((bx, 436 - bh, 38, bh, sum(color) > 420))
+    bx += 39
 put(C, pot(78, 66, (236, 231, 220)), (2292, 440 - 66 - 8), shadow=(4, 5, 7, 0.5))
 cluster(C, 2331, 440 - 66, 14, 70, 36, "pothos", rnd)
 
@@ -138,7 +180,7 @@ ld.line([(45, 20), (45, 122)], fill=(64, 46, 30, 255), width=2)
 ld.rectangle((10, 120, 80, 128), fill=(64, 46, 30, 255))
 put(C, lantern, (2040, 780 - 130 - 6), shadow=(4, 5, 6, 0.5))
 fr2 = frame(138, 176, rnd)
-put(C, fr2.rotate(-2, Image.BICUBIC, expand=True), (2180, 780 - 176 - 4), shadow=(6, 8, 10, 0.5))
+OPENINGS.append(picture_frame(fr2, -2, 2180, 780 - 176 - 4))
 put(C, pot(54, 46, (206, 150, 120)), (2330, 780 - 46 - 8), shadow=(3, 4, 5, 0.5))
 cluster(C, 2357, 780 - 48, 8, 60, 22, "round", rnd, tones=("mid", "fresh"))
 
@@ -261,11 +303,15 @@ bulbs = []
 for p0, p1, sag in [((-40, 52), (600, 70), 50), ((600, 70), (1200, 58), 66), ((1200, 58), (1800, 70), 66),
                     ((1800, 70), (2440, 50), 50)]:
     bulbs += fairy_string(C, p0, p1, sag, rnd)
-for x0v, x1v, yend in [(110, 120, 880), (290, 280, 760), (2090, 2100, 820), (2270, 2262, 900)]:
+for x0v, x1v, yend in [(26, 30, 880), (290, 280, 760), (2013, 2015, 820), (2381, 2378, 900)]:      # beside the photos and books
     bulbs += fairy_string(C, (x0v, 60), (x1v, yend), 8, rnd, spacing=44)
 d = ImageDraw.Draw(C)
 for (x, y) in bulbs:
     d.ellipse((x - 5, y - 5, x + 5, y + 7), fill=(255, 246, 214, 255))
+
+if PROBE is not None:
+    np.save(os.environ["ROOM_PROBE_FILE"], np.asarray(C.convert("RGB")))
+    sys.exit()
 
 # ------------------------------------------------------------ grading
 WARM = np.array([1.03, 0.995, 0.93], np.float32)
@@ -280,6 +326,28 @@ def grade(rgb, grain):
 room = Image.fromarray(grade(np.asarray(C.convert("RGB")).astype(np.float32), 2.4), "RGB")
 room = room.filter(ImageFilter.GaussianBlur(0.6))
 room.save(RES / "room.jpg", quality=90)
+
+# ------------------------------------------------------------ what hangs in front of the photos and the books
+with tempfile.TemporaryDirectory() as folder:
+    runs = [(value, str(Path(folder) / f"{value}.npy")) for value in ("255", "0")]
+    jobs = [subprocess.Popen([sys.executable, __file__], env={**os.environ, "ROOM_PROBE": value, "ROOM_PROBE_FILE": file})
+            for value, file in runs]
+    if any(job.wait() for job in jobs):
+        sys.exit("an extra run failed")
+    on_white, on_black = (np.load(file).astype(np.float32) for _, file in runs)
+cover = 1 - np.clip((on_white - on_black).mean(-1) / 255, 0, 1)
+front = np.dstack([grade(on_black / np.maximum(cover, 0.02)[..., None], 0), (cover * 255).astype(np.uint8)])
+
+
+def save_front(name, x0, y0, x1, y1):
+    Image.fromarray(front[y0:y1, x0:x1], "RGBA").save(RES / f"front_{name}.png", optimize=True)
+    return x0, y0, x1 - x0, y1 - y0
+
+
+FRONTS = []
+for i, (mx, my, w, h, angle) in enumerate(OPENINGS):
+    FRONTS.append(save_front(f"photo{i + 1}", int(mx - w / 2 - 6), int(my - h / 2 - 6), int(mx + w / 2 + 6), int(my + h / 2 + 6)))
+FRONTS.append(save_front("books", BOOKS[0][0], min(b[1] for b in BOOKS), BOOKS[-1][0] + 38, 436))
 
 # ------------------------------------------------------------ desk items
 placed = []
@@ -330,6 +398,17 @@ paper_tile(512).save(RES / "paper.jpg", quality=92)
 
 # ------------------------------------------------------------ Swift constants
 (x0, y0, x1, y1) = CORK
+
+
+def area(box):
+    x, y, w, h = box
+    return f"CGRect(x: {x / W:.5f}, y: {y / H:.5f}, width: {w / W:.5f}, height: {h / H:.5f})"
+
+
+photo_rows = ",\n".join(
+    f"        (CGPoint(x: {mx / W:.5f}, y: {my / H:.5f}), CGSize(width: {w / W:.5f}, height: {h / H:.5f}), {angle:.1f},\n"
+    f"         {area(FRONTS[i])})" for i, (mx, my, w, h, angle) in enumerate(OPENINGS))
+book_rows = ",\n".join(f"        ({area(b[:4])}, {str(b[4]).lower()})" for b in BOOKS)
 lamp = next(p for p in placed if p[0] == "lamp")
 item_rows = ",\n".join(
     f"        (.{n}, CGRect(x: {ix / W:.5f}, y: {iy / H:.5f}, width: {iw / W:.5f}, height: {ih / H:.5f}))"
@@ -346,6 +425,18 @@ enum RoomLayout {{
 
     /// Width divided by height of the cork surface in pixels.
     static let boardAspect: Double = {(x1 - x0) / (y1 - y0):.5f}
+
+    /// The openings of the two picture frames, as fractions of the room image. `angle` is in degrees,
+    /// clockwise. front_photo1.png and front_photo2.png hang in front of them.
+    static let photoFrames: [(middle: CGPoint, size: CGSize, angle: Double, front: CGRect)] = [
+{photo_rows}
+    ]
+
+    /// The spines of the books on the shelf, and whether they need dark letters. front_books.png is in front.
+    static let books: [(frame: CGRect, isLight: Bool)] = [
+{book_rows}
+    ]
+    static let booksFront = {area(FRONTS[2])}
 
     /// Where each desk item stands at first, as fractions (0...1) of the room image. Farthest back first.
     static let items: [(item: DeskItem, frame: CGRect)] = [

@@ -68,6 +68,8 @@ Prefer to build it yourself? Clone the repo and run `./scripts/build_app.sh --in
 - 🔔 **Reminders**: a bell on each note sets a countdown or an exact time; macOS notifies you, and clicking the notification opens the note.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
+- 🖼️ **Photo frames**: your own pictures on the shelves. The app keeps small copies on your Mac.
+- 📚 **Named books**: the books on the shelf show what you want to read, are reading and have finished.
 - 🪴 **Edit room**: arrange the lamp, the plant and everything else on the desk, or put things away.
 - 🖱️ **Select many notes**: `⇧`-click or draw a box around them, then move, colour, star, archive or delete them together.
 - 🔈 **Soft sounds**, off until you want them: a pin, a pencil tick and a rustle of paper.
@@ -114,7 +116,7 @@ Sources/CozyQuickNoteDesk/
     Archive/      index-card archive
     Settings/     settings sheet
     Shared/       resource loading
-  Resources/      room.jpg, item_*.png, light_*.jpg, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, sound_*.wav
+  Resources/      room.jpg, item_*.png, front_*.png, light_*.jpg, book_titles.txt, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, sound_*.wav
 Tests/            XCTest suites
 scripts/          generate_assets.py, studio_lib.py, generate_notes.py, generate_leaf.py, build_app.sh
 docs/             DESIGN.md

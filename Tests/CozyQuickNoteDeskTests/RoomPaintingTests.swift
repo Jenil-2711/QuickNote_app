@@ -66,6 +66,67 @@ final class RoomPaintingTests: XCTestCase {
         XCTAssertGreaterThan(moved, usual * 1.2)
     }
 
+    /// A plain picture in one colour, as a file.
+    private func makePicture(_ color: LightColor, width: Int, height: Int) throws -> URL {
+        let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                              space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(color.cgColor)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("cozy-\(UUID().uuidString).png")
+        try XCTUnwrap(NSBitmapImageRep(cgImage: XCTUnwrap(context.makeImage())).representation(using: .png, properties: [:])).write(to: url)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
+    func testAPhotoFillsItsFrameAndOnlyThat() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("cozy-tests-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let store = PhotoStore(directory: folder)
+        let blue = try store.add(makePicture(LightColor(red: 0, green: 0, blue: 1), width: 3000, height: 1000))
+        XCTAssertEqual(store.image(blue)?.width, PhotoStore.longestSide)                  // a small copy
+
+        let renderer = RoomRenderer(photos: store)
+        let day = light(LightColor(red: 1, green: 1, blue: 1))
+        for i in RoomLayout.photoFrames.indices {
+            var shelf = ShelfContent()
+            shelf.setPhoto(FramePhoto(file: blue), at: i)
+            let frame = RoomLayout.photoFrames[i]
+            let inside = CGRect(x: frame.middle.x - frame.size.width * 0.3, y: frame.middle.y - frame.size.height * 0.4,
+                                width: frame.size.width * 0.5, height: frame.size.height * 0.8)
+            let seen = try average(renderer.picture(day, shelf: shelf, blurred: false), inside)
+            XCTAssertGreaterThan(seen.blue, seen.red + 0.5, "frame \(i)")
+            let beside = CGRect(x: 0.4, y: 0.3, width: 0.2, height: 0.2)
+            XCTAssertEqual(try average(renderer.picture(day, shelf: shelf, blurred: false), beside).brightness,
+                           try average(renderer.picture(day, blurred: false), beside).brightness, accuracy: 0.005)
+        }
+        store.remove(blue)
+        XCTAssertNil(store.image(blue))
+    }
+
+    func testAFileThatIsNoPictureIsRefused() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("cozy-\(UUID().uuidString).jpg")
+        try Data("not a picture".utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        XCTAssertThrowsError(try PhotoStore(directory: FileManager.default.temporaryDirectory).add(url))
+        XCTAssertNil(PhotoStore().image("../notes.json"))
+    }
+
+    func testATitleIsPaintedOnItsOwnBook() throws {
+        var shelf = ShelfContent()
+        shelf.setBook(ShelfBook(title: "Dune", status: .finished), at: 2)                 // a dark green spine, light letters
+        let day = light(LightColor(red: 1, green: 1, blue: 1))
+        let plain = renderer.picture(day, blurred: false), titled = renderer.picture(day, shelf: shelf, blurred: false)
+        let named = RoomLayout.books[2].frame, other = RoomLayout.books[4].frame
+        XCTAssertGreaterThan(try average(titled, named).brightness, try average(plain, named).brightness + 0.01)
+        XCTAssertEqual(try average(titled, other).brightness, try average(plain, other).brightness, accuracy: 0.005)
+    }
+
+    func testTheListOfTitlesIsThere() {
+        XCTAssertEqual(ShelfLibrary.titles.all.count, 1000)
+        XCTAssertEqual(ShelfLibrary.titles.matches("atomic hab"), ["Atomic Habits"])
+        XCTAssertFalse(ShelfLibrary.titles.all.contains { $0.count > ShelfBook.longestTitle })
+    }
+
     func testAnItemPutAwayIsNotPainted() throws {
         var desk = DeskLayout()
         desk.putAway(.notebook)

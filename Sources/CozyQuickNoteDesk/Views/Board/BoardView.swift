@@ -31,6 +31,8 @@ struct BoardView: View {
 
                 RoomControls(room: room)
                     .allowsHitTesting(!desk.isEditing)
+                ShelfControls(room: room)
+                    .allowsHitTesting(!desk.isEditing)
 
                 // Notes are laid out from the top-left corner and moved with .offset,
                 // so each note only occupies (and only catches clicks on) its own area.

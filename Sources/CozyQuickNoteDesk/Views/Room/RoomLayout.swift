@@ -11,6 +11,27 @@ enum RoomLayout {
     /// Width divided by height of the cork surface in pixels.
     static let boardAspect: Double = 2.00000
 
+    /// The openings of the two picture frames, as fractions of the room image. `angle` is in degrees,
+    /// clockwise. front_photo1.png and front_photo2.png hang in front of them.
+    static let photoFrames: [(middle: CGPoint, size: CGSize, angle: Double, front: CGRect)] = [
+        (CGPoint(x: 0.05208, y: 0.46733), CGSize(width: 0.05417, height: 0.11733), -2.0,
+         CGRect(x: 0.02250, y: 0.40467, width: 0.05917, height: 0.12533)),
+        (CGPoint(x: 0.93875, y: 0.46067), CGSize(width: 0.05000, height: 0.10533), 2.0,
+         CGRect(x: 0.91125, y: 0.40400, width: 0.05500, height: 0.11333))
+    ]
+
+    /// The spines of the books on the shelf, and whether they need dark letters. front_books.png is in front.
+    static let books: [(frame: CGRect, isLight: Bool)] = [
+        (CGRect(x: 0.84250, y: 0.17333, width: 0.01583, height: 0.11733), false),
+        (CGRect(x: 0.85875, y: 0.18400, width: 0.01583, height: 0.10667), true),
+        (CGRect(x: 0.87500, y: 0.16400, width: 0.01583, height: 0.12667), false),
+        (CGRect(x: 0.89125, y: 0.17867, width: 0.01583, height: 0.11200), false),
+        (CGRect(x: 0.90750, y: 0.16933, width: 0.01583, height: 0.12133), false),
+        (CGRect(x: 0.92375, y: 0.18667, width: 0.01583, height: 0.10400), false),
+        (CGRect(x: 0.94000, y: 0.17467, width: 0.01583, height: 0.11600), false)
+    ]
+    static let booksFront = CGRect(x: 0.84250, y: 0.16400, width: 0.11333, height: 0.12667)
+
     /// Where each desk item stands at first, as fractions (0...1) of the room image. Farthest back first.
     static let items: [(item: DeskItem, frame: CGRect)] = [
         (.lamp, CGRect(x: 0.00313, y: 0.69133, width: 0.15708, height: 0.18733)),
