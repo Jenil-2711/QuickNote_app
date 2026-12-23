@@ -45,7 +45,7 @@ All notable changes are listed here. The longer story of each change, including 
 - Notes now grow with their text (up to about twice their size), so long thoughts stay readable instead of scrolling inside a small note.
 
 ### Fixed
-- The end of a long line on a note is no longer cut off after the board was lowered.
+- The end of a long line on a note is no longer cut off when the note is tilted.
 - Changing the colour of the lights fades smoothly and no longer restarts their movement.
 - No white strip beside the text of a note or on the leaf when the Mac always shows scroll bars.
 - The moving lights use far less energy, and rest while another app is in front, the window is hidden or Low Power Mode is on.

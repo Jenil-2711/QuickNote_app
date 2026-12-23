@@ -118,6 +118,7 @@ struct StickyNoteView: View {
                 noteID: note.id,
                 text: note.text,
                 fontSize: wordSize,
+                width: tr.width * side,
                 margin: 5 * zoom,
                 ink: Daylight.ink(in: tone),
                 linkInk: Daylight.link(in: tone),

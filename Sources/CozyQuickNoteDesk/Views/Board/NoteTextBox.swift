@@ -7,6 +7,8 @@ struct NoteTextBox: NSViewRepresentable {
     let noteID: UUID
     let text: String
     let fontSize: CGFloat
+    /// The width of the writing area on the paper; 0 takes the width of the box.
+    var width: CGFloat = 0
     /// The empty space left and right of the words.
     var margin: CGFloat = 5
     let ink: LightColor
@@ -23,7 +25,7 @@ struct NoteTextBox: NSViewRepresentable {
         let storage = NSTextStorage()
         let layout = NSLayoutManager()
         let container = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
-        container.widthTracksTextView = true
+        container.widthTracksTextView = false     // NoteScrollView sets the width of the lines
         storage.addLayoutManager(layout)
         layout.addTextContainer(container)
 
@@ -34,7 +36,7 @@ struct NoteTextBox: NSViewRepresentable {
         view.drawsBackground = false
         view.isVerticallyResizable = true
         view.isHorizontallyResizable = false
-        view.autoresizingMask = [.width]
+        view.autoresizingMask = []
         view.minSize = .zero
         view.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         view.setAccessibilityLabel("Note text")
@@ -71,6 +73,7 @@ struct NoteTextBox: NSViewRepresentable {
         view.onSaveAsTemplate = { [weak coordinator = context.coordinator] in coordinator?.box.onSaveAsTemplate() }
         view.look = NoteTextView.Look(fontSize: fontSize, ink: ink, linkInk: linkInk)
         if view.textContainer?.lineFragmentPadding != margin { view.textContainer?.lineFragmentPadding = margin }
+        (view.enclosingScrollView as? NoteScrollView)?.paperWidth = width
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
@@ -105,8 +108,15 @@ private final class MenuAction: NSObject {
     }
 }
 
-/// Keeps the text view at least as tall as the paper, so a click below the last word starts writing.
+/// Keeps the text view as wide as the writing area, and at least as tall, so a click below the last word
+/// starts writing.
 private final class NoteScrollView: NSScrollView {
+    /// The width of the writing area, from the note itself. The size of this view is no help: a tilted note
+    /// gives it more room than the paper has, and then the ends of long lines were cut off.
+    var paperWidth: CGFloat = 0 {
+        didSet { if paperWidth != oldValue { fitPaper() } }
+    }
+
     override func tile() {
         super.tile()
         fitPaper()
@@ -118,17 +128,18 @@ private final class NoteScrollView: NSScrollView {
     }
 
     private func fitPaper() {
-        guard let view = documentView as? NSTextView else { return }
+        guard let view = documentView as? NSTextView, let lines = view.textContainer else { return }
+        let paperWidth = self.paperWidth > 0 ? self.paperWidth : contentSize.width
         view.minSize = NSSize(width: 0, height: contentSize.height)
-        if view.frame.height < contentSize.height || view.frame.width != contentSize.width {
-            view.setFrameSize(NSSize(width: contentSize.width, height: max(view.frame.height, contentSize.height)))
+        if abs(view.frame.width - paperWidth) > 0.1 || view.frame.height < contentSize.height {
+            view.setFrameSize(NSSize(width: paperWidth, height: max(view.frame.height, contentSize.height)))
         }
-        // The lines must follow the paper too, also when the note was just made smaller: otherwise the end of
-        // a long line is cut off.
-        let line = view.frame.width - 2 * view.textContainerInset.width
-        if let container = view.textContainer, abs(container.size.width - line) > 0.1 {
-            container.size = NSSize(width: line, height: CGFloat.greatestFiniteMagnitude)
+        let width = paperWidth - 2 * view.textContainerInset.width
+        if abs(lines.size.width - width) > 0.1 {
+            lines.size = NSSize(width: width, height: CGFloat.greatestFiniteMagnitude)
+            // Drawn again a moment later as well: this may run while the window is being laid out.
             view.needsDisplay = true
+            DispatchQueue.main.async { [weak view] in view?.needsDisplay = true }
         }
     }
 }

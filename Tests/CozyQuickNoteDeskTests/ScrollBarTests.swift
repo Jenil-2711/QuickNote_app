@@ -27,28 +27,33 @@ final class ScrollBarTests: XCTestCase {
         XCTAssertTrue(!scroll.hasVerticalScroller || scroll.verticalScroller?.isHidden != false)
     }
 
-    /// When the board is lowered its notes become smaller: the lines must follow, or their ends are cut off.
-    func testLinesFollowThePaperWhenItShrinks() throws {
+    /// However a note is tilted and however large it is drawn, its lines are as wide as its writing area.
+    /// Otherwise the ends of long lines are cut off.
+    func testLinesAreAsWideAsThePaper() throws {
         let manager = NoteManager(store: EmptyStore(), saveDelay: 60)
         let note = manager.addNote(text: "a line that is long enough to need the whole width of the paper", color: .sage)
-        func view(_ scale: CGFloat) -> some View {
-            StickyNoteView(note: note, board: CGRect(x: 0, y: 0, width: 900 * scale, height: 450 * scale),
+        func view(_ scale: CGFloat, _ tilt: Double) -> some View {
+            var tilted = note
+            tilted.tiltDegrees = tilt
+            return StickyNoteView(note: tilted, board: CGRect(x: 0, y: 0, width: 900 * scale, height: 450 * scale),
                            usualBoard: CGSize(width: 900, height: 450), boardScale: scale, isResting: scale < 1)
                 .environmentObject(manager)
         }
-        let host = NSHostingView(rootView: view(1.18))
+        let host = NSHostingView(rootView: view(1.18, 0))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = host
         defer { window.close() }
-        for scale in [1.18, 0.8, 1.18, 0.8] {
-            host.rootView = view(scale)
+        let usual = NoteMetrics.side(of: note, on: CGSize(width: 900, height: 450), fontSize: 15)
+        for (scale, tilt) in [(CGFloat(1.18), 0.0), (0.8, 4), (1.18, -4), (0.8, -4), (0.8, 2)] {
+            host.rootView = view(scale, tilt)
             host.layoutSubtreeIfNeeded()
             guard let scroll = textScrollView(in: host), let text = scroll.documentView as? NSTextView, let lines = text.textContainer else {
                 throw XCTSkip("this macOS builds the text box differently")
             }
-            XCTAssertEqual(text.frame.width, scroll.contentSize.width, accuracy: 0.5)
-            XCTAssertLessThanOrEqual(lines.size.width, scroll.contentSize.width + 0.5)
+            let paper = note.design.textRect.width * usual * scale
+            XCTAssertEqual(text.frame.width, paper, accuracy: 0.5, "\(scale) \(tilt)")
+            XCTAssertEqual(lines.size.width, paper - 2 * text.textContainerInset.width, accuracy: 0.5, "\(scale) \(tilt)")
         }
     }
 }

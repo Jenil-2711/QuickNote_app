@@ -20,7 +20,7 @@ A room feels more like a place when you can look out of it. The wall behind the 
 - Your own picture is copied (at most 2400 pixels long) into the `Photos` folder beside the notes, without the place and time of the photo.
 
 ## Also fixed
-After the board was lowered, the end of a long line on a note could be cut off: the lines kept the width of the larger paper.
+The end of a long line on a tilted note could be cut off. The lines were as wide as the box around the tilted text, which is wider than the paper. Now the note itself says how wide its writing area is.
 
 ## How it was checked
 Unit tests check that the sky changes smoothly through the day, that nothing glows at night and that the weather covers the window. Painting tests check that the view is seen through the glass only. A test on GitHub measures the energy of each weather.
