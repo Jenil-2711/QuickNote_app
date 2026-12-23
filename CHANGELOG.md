@@ -14,6 +14,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
+- **Checklists**: a button on each note turns its lines, or only the selected ones, into tick boxes and back. Click a box to tick it; Return starts the next one. ⌘K ticks the line you are on, ⇧⌘K gives it a box.
 - **Day and night**: the light in the room follows the time, stays at day or night, or matches macOS.
 - **Lights**: a lamp you can click and dim, switches on the wall, and a remote for the string of lights: colours, six modes (twinkle, steady, slow blink, blink, chase and colour flow), speed and brightness.
 

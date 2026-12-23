@@ -14,6 +14,10 @@ final class AccessibilityTests: XCTestCase {
         XCTAssertEqual(note("Buy pens").accessibilitySummary, "Buy pens, Sage colour")
     }
 
+    func testAChecklistIsReadInWords() {
+        XCTAssertEqual(note("☐ milk\n☑ bread").accessibilitySummary, "to do: milk done: bread, Sage colour")
+    }
+
     func testAnEmptyNoteSaysSo() {
         XCTAssertEqual(note("   ").accessibilitySummary, "empty note, Sage colour")
     }

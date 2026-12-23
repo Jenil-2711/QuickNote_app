@@ -12,7 +12,6 @@ struct StickyNoteView: View {
     @ObservedObject private var permission = ReminderPermission.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.roomTone) private var tone
-    @FocusState private var isWriting: Bool
 
     @State private var dragOffset: CGSize = .zero
     @State private var isHovering = false
@@ -75,29 +74,26 @@ struct StickyNoteView: View {
                 .frame(width: side, height: side)
                 .shadow(color: .black.opacity(0.38), radius: 4, x: 2, y: 4)
 
-            TextEditor(text: Binding(
-                get: { note.text },
-                set: {
+            NoteTextBox(
+                noteID: note.id,
+                text: note.text,
+                fontSize: CGFloat(fontSize),
+                ink: Daylight.ink(in: tone),
+                onChange: {
                     manager.updateText(id: note.id, text: $0)
                     if side > restingSide { manager.bringToFront(id: note.id) }   // a grown note stays on top while you write
+                },
+                onFocus: { writing in
+                    if writing {
+                        navigation.focusedNoteID = note.id
+                    } else if navigation.focusedNoteID == note.id {
+                        navigation.focusedNoteID = nil
+                    }
                 }
-            ))
-            .font(Theme.hand(CGFloat(fontSize)))
-            .foregroundColor(Daylight.ink(in: tone).color)
-            .scrollContentBackground(.hidden)
-            .scrollIndicators(.never)          // even on a Mac that always shows scroll bars: no white strip on the paper
-            .focused($isWriting)
+            )
             .onAppear(perform: takeFocusIfAsked)
             .onDisappear { if navigation.focusedNoteID == note.id { navigation.focusedNoteID = nil } }
             .onChange(of: navigation.focusRequest) { _ in takeFocusIfAsked() }
-            .onChange(of: isWriting) { writing in
-                if writing {
-                    navigation.focusedNoteID = note.id
-                } else if navigation.focusedNoteID == note.id {
-                    navigation.focusedNoteID = nil
-                }
-            }
-            .accessibilityLabel("Note text")
             .frame(width: tr.width * side, height: tr.height * side)
             .position(x: tr.midX * side, y: tr.midY * side)
 
@@ -178,6 +174,16 @@ struct StickyNoteView: View {
 
             Spacer(minLength: 0)
 
+            Button { NoteTextView.view(for: note.id)?.toggleBoxes() } label: {
+                Image(systemName: "checklist")
+                    .frame(width: 24, height: 26)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(Checklist.progress(of: note.text).map { "\($0.done) of \($0.total) done. Click to add boxes or go back to plain text" }
+                  ?? "Make a checklist (of the selected lines, or the whole note)")
+            .accessibilityLabel("Checklist on or off")
+
             Menu {
                 ForEach(NoteColor.allCases) { option in
                     Button(option.label) { manager.updateColor(id: note.id, color: option) }
@@ -238,7 +244,7 @@ struct StickyNoteView: View {
         }
         .foregroundColor(Theme.ink)
         .padding(.horizontal, 6)
-        .frame(width: max(side * 0.9, 168), height: controlsHeight - 2)
+        .frame(width: max(side * 0.9, 198), height: controlsHeight - 2)
         .background(Capsule().fill(LightColor.cream.lit(by: tone).color.opacity(0.92)))
         .overlay(Capsule().strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 2)
@@ -259,7 +265,7 @@ struct StickyNoteView: View {
     private func takeFocusIfAsked() {
         guard navigation.focusRequest == note.id else { return }
         DispatchQueue.main.async {
-            isWriting = true
+            if let box = NoteTextView.view(for: note.id) { box.window?.makeFirstResponder(box) }
             navigation.focusRequest = nil
         }
     }

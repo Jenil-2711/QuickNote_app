@@ -42,6 +42,11 @@ final class AppNavigation: ObservableObject {
         focusRequest = notes[next].id
     }
 
+    /// The text box with the cursor, for the checklist items in the Notes menu.
+    var focusedTextBox: NoteTextView? {
+        tab == .board ? focusedNoteID.flatMap { NoteTextView.view(for: $0) } : nil
+    }
+
     func nudgeFocusedNote(dx: Double, dy: Double) {
         guard tab == .board, let id = focusedNoteID else { return }
         NoteManager.shared.nudge(id: id, dx: dx, dy: dy)

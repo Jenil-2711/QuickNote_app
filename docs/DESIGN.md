@@ -22,6 +22,7 @@ dropped in front of a picture.
 | Notes | Eight stationery designs (paper layer tinted by the note colour + untinted tape, bow and sticker layer), tilted -4°…+4° | Cozy, varied look; the colour picker still works on every design |
 | Light | Evenly lit room × light maps, painted into one picture only when the light changes; Core Animation moves the bulbs | One set of artwork serves day, night and every colour, and moving lights cost little |
 | Deleting | To the Trash for 30 days, with Undo | Mistakes are easy to take back |
+| Checklists | Marks (☐ ☑) in the text itself, drawn as boxes | The notes file keeps its format, and any version of the app can read it |
 | Completion | Tick, fade, move to Archive | Completing never deletes |
 | Privacy | No accounts, no cloud, no network | Everything stays on the Mac |
 
@@ -39,6 +40,7 @@ dropped in front of a picture.
 - `⌃⌥N` anywhere: open the leaf. `⌘↩` pins. `Esc` leaves the text box; a second `Esc` closes the leaf.
 - `⌃⌥F` anywhere: search.
 - `⌘]` and `⌘[` go to the next and previous note; `⌥⌘` with an arrow key moves the note you are writing in.
+- `⌘K` ticks the line you are writing in; `⇧⌘K` gives it a tick box or takes it away.
 - `Esc` inside a board note stops the blinking cursor; clicking the empty wall or board does too.
 
 ## Deliberately left out

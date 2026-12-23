@@ -19,6 +19,7 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] More automated tests (data safety), GitHub Actions build and test, release routine
 - [x] Trash, undo and daily backups
 - [x] Day and night, lamp, switches and light remote
+- [x] Checklist notes
 
 ## Next
 - [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped

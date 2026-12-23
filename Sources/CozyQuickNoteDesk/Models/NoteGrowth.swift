@@ -19,7 +19,7 @@ enum NoteGrowth {
         let key = "\(design.rawValue)|\(Int(side))|\(Int(fontSize))|\(Int(maxScale * 100))|\(text)"
         if let known = cache[key] { return known }
 
-        let font = measuringFont(size: fontSize)
+        let font = font(size: fontSize)
         let area = design.textRect
         var result = maxScale
         var candidate: CGFloat = 1
@@ -40,7 +40,8 @@ enum NoteGrowth {
 
     // MARK: - Measuring
 
-    private static func measuringFont(size: CGFloat) -> NSFont {
+    /// The handwriting on the notes, also used to draw it.
+    static func font(size: CGFloat) -> NSFont {
         NSFont(name: "Noteworthy-Light", size: size)
             ?? NSFont(name: "Noteworthy", size: size)
             ?? NSFont.systemFont(ofSize: size)
