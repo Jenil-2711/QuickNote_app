@@ -7,6 +7,8 @@ struct NoteTextBox: NSViewRepresentable {
     let noteID: UUID
     let text: String
     let fontSize: CGFloat
+    /// The empty space left and right of the words.
+    var margin: CGFloat = 5
     let ink: LightColor
     var linkInk = LightColor.link
     var onSaveAsTemplate: () -> Void = {}
@@ -66,6 +68,7 @@ struct NoteTextBox: NSViewRepresentable {
         view.onFocus = { [weak coordinator = context.coordinator] in coordinator?.box.onFocus($0) }
         view.onSaveAsTemplate = { [weak coordinator = context.coordinator] in coordinator?.box.onSaveAsTemplate() }
         view.look = NoteTextView.Look(fontSize: fontSize, ink: ink, linkInk: linkInk)
+        if view.textContainer?.lineFragmentPadding != margin { view.textContainer?.lineFragmentPadding = margin }
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
@@ -240,7 +243,7 @@ final class NoteTextView: NSTextView {
         let ink = NSColor(cgColor: look.ink.cgColor) ?? .black
         for bullet in NoteMarkup.bullets(in: string) {
             guard let sign = signRect(at: bullet.mark.location) else { continue }
-            let size = max(4, look.fontSize * 0.32)
+            let size = max(2, look.fontSize * 0.32)
             ink.setFill()
             NSBezierPath(ovalIn: NSRect(x: sign.midX - size / 2, y: sign.midY - size / 2, width: size, height: size)).fill()
         }
@@ -269,7 +272,7 @@ final class NoteTextView: NSTextView {
     /// Where the box of a line is drawn, in this view.
     private func boxRect(of item: Checklist.Item) -> NSRect? {
         guard let sign = signRect(at: item.mark.location) else { return nil }
-        let side = min(look.fontSize * 0.85, max(8, sign.width))
+        let side = min(look.fontSize * 0.85, max(4, sign.width))
         return NSRect(x: sign.minX + 1, y: sign.midY - side / 2, width: side, height: side)
     }
 

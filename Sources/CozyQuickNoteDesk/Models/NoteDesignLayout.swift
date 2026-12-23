@@ -28,4 +28,18 @@ extension NoteDesign {
         case .tornCupcake: return nil
         }
     }
+
+    /// The part of the square frame that is really covered with paper; the rest is empty.
+    var paperRect: CGRect {
+        switch self {
+        case .scallopChecklist: return CGRect(x: 0.113, y: 0.119, width: 0.777, height: 0.764)
+        case .spiralBear: return CGRect(x: 0.163, y: 0.081, width: 0.736, height: 0.864)
+        case .tapedBear: return CGRect(x: 0.109, y: 0.144, width: 0.783, height: 0.752)
+        case .bowChecklist: return CGRect(x: 0.109, y: 0.175, width: 0.783, height: 0.752)
+        case .ringBinder: return CGRect(x: 0.119, y: 0.156, width: 0.764, height: 0.777)
+        case .tapePad: return CGRect(x: 0.100, y: 0.131, width: 0.814, height: 0.802)
+        case .spiralTab: return CGRect(x: 0.144, y: 0.116, width: 0.752, height: 0.808)
+        case .tornCupcake: return CGRect(x: 0.125, y: 0.089, width: 0.766, height: 0.825)
+        }
+    }
 }

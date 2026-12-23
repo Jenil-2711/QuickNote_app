@@ -5,6 +5,7 @@ import SwiftUI
 struct UndoToast: View {
     @ObservedObject private var manager = NoteManager.shared
     @State private var visibleID: UUID?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -13,7 +14,7 @@ struct UndoToast: View {
                     Text(step.message)
                         .font(Theme.serif(13, weight: .regular))
                         .foregroundColor(Theme.ink)
-                    Button("Undo") { manager.undoLastStep() }
+                    Button("Undo") { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { manager.undoLastStep() } }
                         .buttonStyle(CozyButtonStyle(kind: .primary))
                 }
                 .padding(.leading, 18)

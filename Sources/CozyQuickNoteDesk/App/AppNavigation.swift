@@ -22,6 +22,14 @@ final class AppNavigation: ObservableObject {
     /// Where in that note the cursor goes; nil leaves it where it was.
     var focusPlace: Int?
 
+    /// Asks the board to tidy itself: only the board knows how large the notes are drawn.
+    @Published var tidyRequest: TidyOrder?
+
+    func tidy(_ order: TidyOrder) {
+        tab = .board
+        tidyRequest = order
+    }
+
     struct Message: Identifiable {
         let id = UUID()
         let text: String

@@ -37,7 +37,16 @@ struct NotesCommands: Commands {
             }
             .keyboardShortcut("3", modifiers: .command)
 
-            Button("Undo Tick or Delete") { NoteManager.shared.undoLastStep() }
+            Menu("Tidy the Board") {
+                ForEach(TidyOrder.allCases) { order in
+                    Button(order.label) {
+                        AppNavigation.shared.tidy(order)
+                        MainWindowController.shared.show()
+                    }
+                }
+            }
+
+            Button("Undo Tick, Delete or Tidy") { NoteManager.shared.undoLastStep() }
                 .keyboardShortcut("z", modifiers: [.command, .option])
 
             Divider()

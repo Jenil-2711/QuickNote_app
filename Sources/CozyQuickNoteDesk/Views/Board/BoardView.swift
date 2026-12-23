@@ -3,6 +3,9 @@ import SwiftUI
 /// The main screen: the study room, with sticky notes pinned to the cork board.
 struct BoardView: View {
     @EnvironmentObject private var manager: NoteManager
+    @ObservedObject private var navigation = AppNavigation.shared
+    @AppStorage("noteFontSize") private var fontSize = 15.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
 
@@ -37,6 +40,21 @@ struct BoardView: View {
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
             .overlay(alignment: .top) { warningTags }
+            .onAppear { tidyIfAsked(on: room.boardRect.size) }
+            .onChange(of: navigation.tidyRequest) { _ in tidyIfAsked(on: room.boardRect.size) }
+        }
+    }
+
+    private func tidyIfAsked(on board: CGSize) {
+        guard let order = navigation.tidyRequest else { return }
+        DispatchQueue.main.async {
+            navigation.tidyRequest = nil
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.55)) {
+                manager.tidy(order, on: board) { note in
+                    NoteMetrics.shape(side: NoteMetrics.side(of: note, on: board, fontSize: CGFloat(fontSize)),
+                                      design: note.design, tilt: note.tiltDegrees)
+                }
+            }
         }
     }
 

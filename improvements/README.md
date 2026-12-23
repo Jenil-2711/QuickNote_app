@@ -55,3 +55,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 39 | [Lights that change smoothly](39-lights-that-change-smoothly.md) | Polish |
 | 40 | [Formatting and links](40-formatting-and-links.md) | Feature |
 | 41 | [Note templates](41-note-templates.md) | Feature |
+| 42 | [Tidy the board](42-tidy-the-board.md) | Feature |

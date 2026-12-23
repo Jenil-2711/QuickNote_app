@@ -62,3 +62,13 @@ enum NoteGrowth {
         return ceil(box.height)
     }
 }
+
+extension NoteMetrics {
+    /// Grows with its text, so long thoughts stay readable instead of scrolling inside a small note: up to
+    /// about twice its size, but never taller than most of the board.
+    static func side(of note: Note, on board: CGSize, fontSize: CGFloat) -> CGFloat {
+        let resting = restingSide(of: note, on: board)
+        let most = min(2.2, max(1, (board.height * 0.88 - controlsHeight) / resting))
+        return resting * NoteGrowth.scale(text: note.text, design: note.design, side: resting, fontSize: fontSize, maxScale: most)
+    }
+}

@@ -36,6 +36,7 @@ struct TopBar: View {
     @Binding var tab: RoomTab
     @EnvironmentObject private var manager: NoteManager
     @State private var showTemplates = false
+    @State private var showTidy = false
     @Environment(\.roomTone) private var tone
 
     var body: some View {
@@ -53,6 +54,32 @@ struct TopBar: View {
                 }
             }
             Spacer()
+            Button { showTidy = true } label: {
+                Label("Tidy", systemImage: "square.grid.2x2")
+            }
+            .buttonStyle(CozyButtonStyle(kind: .plain))
+            .disabled(tab != .board || manager.activeNotes.count < 2)
+            .opacity(tab != .board || manager.activeNotes.count < 2 ? 0.5 : 1)
+            .help("Put the notes on the board in neat rows")
+            .popover(isPresented: $showTidy, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Tidy the board").font(Theme.serif(16)).foregroundColor(Theme.ink)
+                    ForEach(TidyOrder.allCases) { order in
+                        Button {
+                            showTidy = false
+                            AppNavigation.shared.tidy(order)
+                        } label: {
+                            Text(order.label).frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(CozyButtonStyle(kind: .plain))
+                    }
+                }
+                .padding(16)
+                .frame(width: 230)
+                .background(PaperSurface())
+                .modifier(DimmedPanel(cornerRadius: 0))
+            }
+
             Button {
                 manager.addNote(text: "", color: NoteColor.allCases.randomElement() ?? .yellow)
                 tab = .board

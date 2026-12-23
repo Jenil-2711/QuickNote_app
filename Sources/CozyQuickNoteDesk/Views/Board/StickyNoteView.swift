@@ -19,18 +19,12 @@ struct StickyNoteView: View {
     @State private var isFading = false
     @State private var showReminder = false
 
-    private let controlsHeight: CGFloat = 30
-
-    private var baseSide: CGFloat { min(max(board.width * 0.17, 120), 180) }
-    /// The note's size when its text is short.
-    private var restingSide: CGFloat { baseSide * CGFloat(note.design.sizeScale) }
-    /// A note may grow up to about twice its size, but never taller than most of the board.
-    private var maxGrowth: CGFloat { min(2.2, max(1, (board.height * 0.88 - controlsHeight) / restingSide)) }
-    /// Grows with its text, so long thoughts stay readable instead of scrolling inside a small note.
-    private var side: CGFloat {
-        restingSide * NoteGrowth.scale(text: note.text, design: note.design, side: restingSide,
-                                       fontSize: CGFloat(fontSize), maxScale: maxGrowth)
-    }
+    /// All notes are drawn this large; less than 1 on a full board that was tidied.
+    private var zoom: CGFloat { CGFloat(manager.noteZoom) }
+    private var controlsHeight: CGFloat { NoteMetrics.controlsHeight * zoom }
+    private var restingSide: CGFloat { NoteMetrics.restingSide(of: note, on: board.size) }
+    private var usualSide: CGFloat { NoteMetrics.side(of: note, on: board.size, fontSize: CGFloat(fontSize)) }
+    private var side: CGFloat { usualSide * zoom }
 
     private var pinColor: Color {
         let colors = [Color(red: 0.78, green: 0.22, blue: 0.20),
@@ -41,9 +35,11 @@ struct StickyNoteView: View {
     }
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 2 * zoom) {
             paper
             controls
+                .scaleEffect(zoom)
+                .frame(width: NoteMetrics.controlsWidth(side: usualSide) * zoom, height: (NoteMetrics.controlsHeight - 2) * zoom)
         }
         .frame(width: side, height: side + controlsHeight)
         .accessibilityElement(children: .contain)
@@ -77,13 +73,14 @@ struct StickyNoteView: View {
             NoteTextBox(
                 noteID: note.id,
                 text: note.text,
-                fontSize: CGFloat(fontSize),
+                fontSize: CGFloat(fontSize) * zoom,
+                margin: 5 * zoom,
                 ink: Daylight.ink(in: tone),
                 linkInk: Daylight.link(in: tone),
                 onSaveAsTemplate: saveAsTemplate,
                 onChange: {
                     manager.updateText(id: note.id, text: $0)
-                    if side > restingSide { manager.bringToFront(id: note.id) }   // a grown note stays on top while you write
+                    if usualSide > restingSide { manager.bringToFront(id: note.id) }   // a grown note stays on top while you write
                 },
                 onFocus: { writing in
                     if writing {
@@ -117,6 +114,7 @@ struct StickyNoteView: View {
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.5))
                     .shadow(color: .black.opacity(0.3), radius: 2, x: 0, y: 1)
                     .colorMultiply(tone.color)
+                    .scaleEffect(zoom)
                     .position(x: side * 0.88, y: side * 0.12)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -126,6 +124,7 @@ struct StickyNoteView: View {
                 PushPin(color: pinColor)
                     .colorMultiply(tone.color)
                     .accessibilityHidden(true)
+                    .scaleEffect(zoom)
                     .position(x: side / 2, y: CGFloat(pinY) * side)
                     .allowsHitTesting(false)
             }
@@ -247,7 +246,7 @@ struct StickyNoteView: View {
         }
         .foregroundColor(Theme.ink)
         .padding(.horizontal, 6)
-        .frame(width: max(side * 0.9, 198), height: controlsHeight - 2)
+        .frame(width: NoteMetrics.controlsWidth(side: usualSide), height: NoteMetrics.controlsHeight - 2)
         .background(Capsule().fill(LightColor.cream.lit(by: tone).color.opacity(0.92)))
         .overlay(Capsule().strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 2)

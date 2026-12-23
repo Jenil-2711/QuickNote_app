@@ -1,11 +1,15 @@
 import SwiftUI
 
-/// The last thing that took notes away, and how those notes were before it.
+/// The last thing that took notes away or moved them all, and how those notes were before it.
 struct UndoableStep: Identifiable {
     let id = UUID()
     let date = Date()
     let message: String
     let before: [Note]
+    /// True when only the places changed: then undoing gives back only the places.
+    var movedOnly = false
+    /// How large the notes were drawn before.
+    var zoomBefore = 1.0
 }
 
 /// The app's "brain": holds the notes while the app runs and decides when to save.
@@ -24,6 +28,13 @@ final class NoteManager: ObservableObject {
     @Published private(set) var backupProblem: String?
     /// What "Undo" would take back.
     @Published private(set) var lastStep: UndoableStep?
+    /// How large all notes on the board are drawn; 1 is their usual size. Tidying a full board makes them
+    /// smaller, and tidying it again when there is room makes them larger.
+    @Published private(set) var noteZoom: Double {
+        didSet { defaults.set(noteZoom, forKey: Self.zoomKey) }
+    }
+    private static let zoomKey = "board.noteZoom"
+    private let defaults: UserDefaults
 
     private let store: NoteStoring
     private let saveDelay: TimeInterval
@@ -38,11 +49,15 @@ final class NoteManager: ObservableObject {
     private var completing: Set<UUID> = []
 
     init(store: NoteStoring = JSONNoteStore(), saveDelay: TimeInterval = 0.5,
-         reminders: ReminderScheduling = SystemReminders.shared, backups: BackupStore? = nil) {
+         reminders: ReminderScheduling = SystemReminders.shared, backups: BackupStore? = nil,
+         defaults: UserDefaults = .standard) {
         self.store = store
         self.saveDelay = saveDelay
         self.reminders = reminders
         self.backups = backups
+        self.defaults = defaults
+        let zoom = defaults.object(forKey: Self.zoomKey) as? Double ?? 1
+        noteZoom = min(max(zoom, Double(BoardTidy.smallestZoom)), 1)
         do {
             notes = try store.load()
         } catch {
@@ -76,6 +91,7 @@ final class NoteManager: ObservableObject {
 
     @discardableResult
     func addNote(text: String, color: NoteColor, design: NoteDesign = NoteDesign.random()) -> Note {
+        if activeNotes.isEmpty && noteZoom != 1 { noteZoom = 1 }          // an empty board starts at the usual size
         let spot = NotePlacement.freeSpot(avoiding: activeNotes.map {
             CGPoint(x: $0.positionX, y: $0.positionY)
         })
@@ -122,6 +138,24 @@ final class NoteManager: ObservableObject {
         notes[i].positionY = min(max(y, 0.08), 0.84)
         notes[i].updatedAt = Date()
         scheduleSave()
+    }
+
+    /// Puts the notes on the board in neat rows. `shape` tells how much room a note
+    /// takes at its usual size on a board of size `board`.
+    func tidy(_ order: TidyOrder, on board: CGSize, shape: (Note) -> CGRect) {
+        let sorted = order.sorted(activeNotes)
+        let arranged = BoardTidy.arrange(sorted.map(shape), on: board)
+        guard !sorted.isEmpty, arranged.places.count == sorted.count else { return }
+        lastStep = UndoableStep(message: "The board is tidy.", before: sorted, movedOnly: true, zoomBefore: noteZoom)
+        noteZoom = Double(arranged.zoom)
+        let front = maxDisplayOrder()
+        for (step, (note, place)) in zip(sorted, arranged.places).enumerated() {
+            guard let i = index(of: note.id) else { continue }
+            notes[i].positionX = Double(place.x)
+            notes[i].positionY = Double(place.y)
+            notes[i].displayOrder = front + 1 + step          // later notes lie on top where they must overlap
+        }
+        saveNow()
     }
 
     /// Moves a note a small step (keyboard and VoiceOver), as fractions of the board.
@@ -256,8 +290,15 @@ final class NoteManager: ObservableObject {
     func undoLastStep() {
         guard let step = lastStep else { return }
         lastStep = nil
+        if step.movedOnly { noteZoom = step.zoomBefore }
         for old in step.before {
             guard let i = index(of: old.id) else { continue }
+            if step.movedOnly {
+                notes[i].positionX = old.positionX
+                notes[i].positionY = old.positionY
+                notes[i].displayOrder = old.displayOrder
+                continue
+            }
             notes[i].isCompleted = old.isCompleted
             notes[i].completedAt = old.completedAt
             notes[i].deletedAt = old.deletedAt
