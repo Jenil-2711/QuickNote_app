@@ -61,3 +61,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 45 | [Arrange the desk](45-arrange-the-desk.md) | Feature |
 | 46 | [Photo frames](46-photo-frames.md) | Feature |
 | 47 | [Named books](47-named-books.md) | Feature |
+| 48 | [Sound in the room](48-sound-in-the-room.md) | Feature |

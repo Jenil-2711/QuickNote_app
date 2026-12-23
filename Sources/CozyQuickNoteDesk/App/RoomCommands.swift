@@ -19,6 +19,18 @@ struct RoomCommands: Commands {
 
             Divider()
 
+            Button("Play or Pause Sound") { AmbientPlayer.shared.toggle() }
+                .keyboardShortcut("p", modifiers: [.command, .option])
+            Menu("Sound") {
+                ForEach(AmbientSound.allCases) { sound in
+                    Button(sound.label) { AmbientPlayer.shared.choose(sound) }
+                }
+            }
+            Button("Next Song") { AmbientPlayer.shared.nextSong() }
+            Button("Previous Song") { AmbientPlayer.shared.nextSong(-1) }
+
+            Divider()
+
             ForEach(RoomTime.allCases) { time in
                 Button(time.label) { RoomLighting.shared.time = time }
             }

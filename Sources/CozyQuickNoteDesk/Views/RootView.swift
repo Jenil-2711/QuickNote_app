@@ -37,6 +37,8 @@ struct TopBar: View {
     @EnvironmentObject private var manager: NoteManager
     @State private var showTemplates = false
     @State private var showTidy = false
+    @State private var showSound = false
+    @ObservedObject private var ambient = AmbientPlayer.shared
     @ObservedObject private var desk = DeskArrangement.shared
     @Environment(\.roomTone) private var tone
 
@@ -74,6 +76,14 @@ struct TopBar: View {
                 }
             }
             Spacer()
+            Button { showSound = true } label: {
+                Image(systemName: "music.note").frame(height: 16)
+            }
+            .buttonStyle(CozyButtonStyle(kind: ambient.isOn ? .primary : .plain))
+            .help(ambient.isOn ? "Sound in the room: \(ambient.sound.label)" : "Sound in the room: off")
+            .accessibilityLabel("Sound in the room")
+            .popover(isPresented: $showSound, arrowEdge: .bottom) { SoundPanel() }
+
             Button {
                 tab = .board
                 BoardSelection.shared.clear()

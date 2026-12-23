@@ -24,6 +24,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window?.collectionBehavior = Self.desktopBehavior      // asserted again each time, in case the app's mode changed
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        AmbientPlayer.shared.roomMoved(open: true)
     }
 
     func owns(_ other: NSWindow) -> Bool { other === window }
@@ -42,6 +43,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         AppNavigation.shared.focusedNoteID = nil
         BoardSelection.shared.clear()
         DeskArrangement.shared.stop()
+        AmbientPlayer.shared.roomMoved(open: false)
         AppResources.clearCache()                // frees the decoded room picture and textures
         NSApp.setActivationPolicy(.accessory)    // Dock icon disappears, shortcut keeps working
     }

@@ -6,6 +6,8 @@ Needs:  pip install numpy
 Output: Sources/CozyQuickNoteDesk/Resources/sound_pin.wav      a pin pressed into cork
         Sources/CozyQuickNoteDesk/Resources/sound_tick.wav     two quick strokes of a pencil
         Sources/CozyQuickNoteDesk/Resources/sound_rustle.wav   a sheet of paper
+        Sources/CozyQuickNoteDesk/Resources/ambient_<name>.wav rain, window, fireplace, forest, sea, night: 24 seconds
+                                                               each, made in a circle so that they loop without a gap
 """
 import wave
 from pathlib import Path
@@ -70,3 +72,105 @@ crackles = np.zeros_like(t)
 for start in np.sort(rng.uniform(0.02, 0.45, 26)):
     crackles += noise(0.62, 1600, 5200) * swell(t, start, 0.0008, rng.uniform(0.002, 0.007)) * rng.uniform(0.15, 0.6)
 save("rustle", wave_of_air + 0.5 * crackles, 0.30)
+
+
+# ------------------------------------------------------------ ambient sounds
+# Nothing here is quicker than 12 kHz, so half the usual rate is enough and keeps the files small.
+SLOW_RATE, LENGTH = 24000, 24
+COUNT = SLOW_RATE * LENGTH
+PITCH = np.fft.rfftfreq(COUNT, 1 / SLOW_RATE)
+CLOCK = np.arange(COUNT) / SLOW_RATE
+
+
+def between(low, high):
+    return lambda pitch: 1 / (1 + (low / pitch) ** 2) / (1 + (pitch / high) ** 2)
+
+
+def circle(seed, shape):
+    """Noise whose end joins its beginning."""
+    sound = np.fft.irfft(np.fft.rfft(np.random.RandomState(seed).normal(0, 1, COUNT)) * shape(np.maximum(PITCH, 1)), COUNT)
+    return sound / sound.std()
+
+
+def drift(seed, quickest):
+    """A slow, random coming and going between 0 and 1."""
+    sound = np.fft.irfft(np.fft.rfft(np.random.RandomState(seed).normal(0, 1, COUNT)) * (PITCH > 0.03) / (1 + (PITCH / quickest) ** 6), COUNT)
+    return (sound - sound.min()) / (sound.max() - sound.min())
+
+
+def add(sound, start, piece):
+    np.add.at(sound, (start + np.arange(len(piece))) % COUNT, piece)
+
+
+def short(length):
+    return np.arange(int(SLOW_RATE * length)) / SLOW_RATE
+
+
+def rain(r):
+    sound = 0.55 * circle(2, between(500, 7500)) * (0.85 + 0.15 * drift(3, 0.3)) + 0.25 * circle(4, between(120, 500))
+    for _ in range(94 * LENGTH):
+        t = short(0.03)
+        add(sound, r.randint(COUNT), r.uniform(0.2, 1.5) ** 2 * np.sin(2 * np.pi * r.uniform(1400, 5200) * t) * np.exp(-t / r.uniform(0.002, 0.006)))
+    return sound
+
+
+def window(r):
+    sound = 0.30 * circle(12, between(250, 2600)) + 0.30 * circle(13, between(60, 260))
+    for _ in range(26 * LENGTH):                                             # drops on the glass
+        t, tone = short(0.07), r.uniform(500, 1500)
+        add(sound, r.randint(COUNT), r.uniform(0.3, 1.7) ** 2 * np.sin(2 * np.pi * tone * (t + 1.2 * t ** 2)) * np.exp(-t / r.uniform(0.005, 0.014)))
+    return sound
+
+
+def fireplace(r):
+    sound = 0.50 * circle(22, between(35, 240)) * (0.6 + 0.4 * drift(23, 0.8)) + 0.10 * circle(24, between(400, 2500)) * (0.4 + 0.6 * drift(25, 1.2))
+    for _ in range(21 * LENGTH):                                             # crackles
+        n = int(SLOW_RATE * r.uniform(0.003, 0.02))
+        add(sound, r.randint(COUNT), r.exponential(1.1) * r.normal(0, 1, n) * np.exp(-np.arange(n) / (n / 5)))
+    for _ in range(LENGTH):                                                  # and now and then a pop
+        t = short(0.09)
+        add(sound, r.randint(COUNT), 2.6 * (0.6 * r.normal(0, 1, len(t)) + np.sin(2 * np.pi * r.uniform(180, 420) * t)) * np.exp(-t / 0.012))
+    return sound
+
+
+def forest(r):
+    sound = 0.55 * circle(33, between(300, 3800)) * (0.15 + 0.85 * drift(32, 0.25) ** 1.6) + 0.12 * circle(34, between(90, 300))
+    for _ in range(LENGTH):                                                  # birds, a few notes each
+        start, tone = r.randint(COUNT), r.uniform(2300, 4200)
+        for note in range(r.randint(2, 6)):
+            length = r.uniform(0.05, 0.13)
+            t, bend = short(length), r.uniform(-9000, 9000)
+            song = np.sin(2 * np.pi * (tone * t + bend * t * t / 2 + 30 * np.sin(2 * np.pi * 28 * t) / 28)) * np.sin(np.pi * t / length) ** 2
+            add(sound, start + int(note * SLOW_RATE * r.uniform(0.12, 0.2)), r.uniform(0.12, 0.40) * song)
+    return sound
+
+
+def sea(_):
+    sound = np.zeros(COUNT)
+    for seed, shift in ((41, 0), (42, 0.37), (43, 0.71)):                    # three waves, one every 8 seconds each
+        part = (CLOCK / 8 + shift) % 1
+        height = np.maximum(np.where(part < 0.35, (part / 0.35) ** 2, np.exp(-(part - 0.35) * 4.2)), 0.06)
+        sound += height * (0.7 * circle(seed, between(180, 1500)) + 0.45 * circle(seed + 10, between(1200, 6000)) * height)
+    return 0.7 * sound + 0.15 * circle(49, between(40, 160))
+
+
+def night(_):
+    sound = 0.045 * circle(52, between(150, 900))
+    for tone, pace, loud, shift in ((4210, 2.0, 0.16, 0), (4630, 1.75, 0.11, 0.4), (3890, 2.25, 0.07, 0.7)):        # crickets
+        part = (CLOCK * pace + shift) % 1
+        chirp = np.where(part < 0.42, np.abs(np.sin(np.pi * part / 0.42)) ** 0.5, 0) * (0.5 + 0.5 * np.sin(2 * np.pi * 32 * CLOCK)) ** 2
+        sound += loud * np.sin(2 * np.pi * tone * CLOCK) * chirp * (0.55 + 0.45 * drift(tone, 0.15))
+    return sound
+
+
+for number, make in enumerate((rain, window, fireplace, forest, sea, night)):
+    sound = make(np.random.RandomState(number * 10 + 1))
+    sound -= sound.mean()
+    sound = np.tanh(sound / sound.std() * 0.34) * 0.32                       # all equally loud, without hard peaks
+    with wave.open(str(RES / f"ambient_{make.__name__}.wav"), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(SLOW_RATE)
+        file.writeframes((sound * 32767).astype("<i2").tobytes())
+    seam = abs(sound[0] - sound[-1]) / np.abs(np.diff(sound)).max()
+    print(f"ambient_{make.__name__}.wav  {LENGTH} s  loudness {sound.std():.3f}  seam {seam:.2f}")
