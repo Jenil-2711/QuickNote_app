@@ -157,6 +157,10 @@ enum LightMode: String, CaseIterable, Identifiable {
     /// The light in the whole room goes up and down, not only the bulbs.
     var dimsRoom: Bool { self == .blink || self == .flash }
 
+    /// How much of the string's light falls on the room. While the lights chase, most bulbs are out:
+    /// the wall behind them darkens too, or it would hide the movement.
+    var roomShare: Double { self == .chase ? 0.4 : 1 }
+
     /// Never more than three flashes a second: faster can harm people who are sensitive to it.
     static let shortestFlash = 1.0 / 3
 

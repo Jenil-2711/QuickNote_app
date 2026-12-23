@@ -205,12 +205,16 @@ final class RoomNSView: NSView {
             room.add(pattern([1, 1, 0, 0, 1], at: times, period: period), forKey: "light")
             bulbs.forEach { $0.add(pattern([full, full, 0.05 * full, 0.05 * full, full], at: times, period: period), forKey: "light") }
         case .chase:
-            // Every eighth bulb is bright, with a tail behind it, and the pattern runs along the string.
-            let values = [1, 0.55, 0.28, 0.14, 0.14, 1].map { $0 * full }
-            let times = [0, 0.15, 0.32, 0.5, 0.86, 1]
+            // Every eighth bulb shines brighter and larger than usual, with a short tail behind it; the
+            // rest are almost out, so the light is clearly seen running along the string.
+            let bright = min(1, 1.25 * look.bulbsGlow)
+            let values = [1, 0.85, 0.28, 0.06, 0.02, 0.02, 1].map { $0 * bright }
+            let sizes = [1.6, 1.5, 1.1, 0.9, 0.8, 0.8, 1.6]
+            let times = [0, 0.10, 0.24, 0.38, 0.50, 0.90, 1]
             for (i, bulb) in bulbs.enumerated() {
-                bulb.add(pattern(values, at: times, period: period, phase: 1 - Double(i % Self.chaseLength) / Double(Self.chaseLength)),
-                         forKey: "light")
+                let phase = 1 - Double(i % Self.chaseLength) / Double(Self.chaseLength)
+                bulb.add(pattern(values, at: times, period: period, phase: phase), forKey: "light")
+                bulb.add(pattern(sizes, of: "transform.scale", at: times, period: period, phase: phase), forKey: "size")
             }
         case .flow:
             let step = period / Double(Self.flowSteps)
@@ -229,7 +233,10 @@ final class RoomNSView: NSView {
         flowTimer?.invalidate()
         flowTimer = nil
         room.removeAnimation(forKey: "light")
-        bulbs.forEach { $0.removeAnimation(forKey: "light") }
+        for bulb in bulbs {
+            bulb.removeAnimation(forKey: "light")
+            bulb.removeAnimation(forKey: "size")
+        }
     }
 
     /// Up and down for ever. `phase` (in rounds) lets each bulb start somewhere else.
@@ -247,8 +254,8 @@ final class RoomNSView: NSView {
     }
 
     /// Goes through `values` for ever, each reached at its share of the period.
-    private func pattern(_ values: [Double], at times: [Double], period: Double, phase: Double = 0) -> CAAnimation {
-        let animation = CAKeyframeAnimation(keyPath: "opacity")
+    private func pattern(_ values: [Double], of property: String = "opacity", at times: [Double], period: Double, phase: Double = 0) -> CAAnimation {
+        let animation = CAKeyframeAnimation(keyPath: property)
         animation.values = values
         animation.keyTimes = times.map { NSNumber(value: $0) }
         animation.duration = period

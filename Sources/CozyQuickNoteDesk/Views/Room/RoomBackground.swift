@@ -56,11 +56,12 @@ struct RoomBackground: View {
         let strength = Daylight.lampStrength(in: daylight)
         let lamp = lighting.lampOn ? lighting.lampLevel : 0
         let bulbs = lighting.lightsOn ? lighting.lightsLevel : 0
+        let mode = reduceMotion ? LightMode.steady : lighting.lightsMode
         return RoomLook(
-            light: RoomLight(daylight: daylight, lamp: lamp * strength, bulbs: bulbs * strength,
+            light: RoomLight(daylight: daylight, lamp: lamp * strength, bulbs: bulbs * strength * mode.roomShare,
                              bulbsColor: lighting.lightsColor),
             lampGlow: lamp, bulbsGlow: bulbs,
-            mode: reduceMotion ? .steady : lighting.lightsMode,
+            mode: mode,
             speed: lighting.lightsSpeed, blurred: isBlurred
         )
     }
