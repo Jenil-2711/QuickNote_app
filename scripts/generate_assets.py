@@ -192,7 +192,7 @@ for col, ang in pens:
 L = sheet()
 put(L, pl, (cx - 130, cy - 200 + 12), shadow=(4, 6, 6, 0.4))
 put(L, pot(100, 124, (226, 218, 202), taper=0.94), (cx - 50, cy - 40), shadow=(8, 10, 12, 0.5))
-item("pencils", L, 0.95, (520, 1362))
+item("pencils", L, 0.95, (1590, 1362))
 
 # mug
 mug = rgba(150, 110)
@@ -201,14 +201,14 @@ md.ellipse((98, 18, 142, 78), outline=(206, 150, 140, 255), width=11)
 mug.alpha_composite(pot(96, 88, (218, 168, 158), taper=0.97), (0, 10))
 L = sheet()
 put(L, mug, (830, 1300 - 78), shadow=(8, 10, 10, 0.5))
-item("mug", L, 1.0, (742, 1342))
+item("mug", L, 1.0, (1722, 1366))
 
 # books + small succulent on the right of the desk
 L = sheet()
 y = flat_books(L, 1700, 1325, rnd, n=3, w=210)
 put(L, pot(70, 58, (232, 226, 214)), (1745, y - 60), shadow=(4, 5, 6, 0.5))
 cluster(L, 1780, y - 52, 12, 70, 34, "round", rnd, tones=("mid", "fresh"))
-item("books", L, 1.0, (1800, 1358))
+item("books", L, 1.0, (1965, 1360))
 
 # notebook + pen in front
 nb = rgba(560, 170)
@@ -219,18 +219,17 @@ for i in range(11):
     nd.ellipse((8, 14 + i * 14, 24, 28 + i * 14), fill=(70, 62, 56, 255))
 for i in range(4):
     nd.line([(70, 52 + i * 26), (500, 52 + i * 26)], fill=(206, 168, 158, 255), width=2)
-nb = nb.rotate(2.0, Image.BICUBIC, expand=True)
 L = sheet()
 put(L, nb, (1030, 1218), shadow=(8, 12, 14, 0.5))
-item("notebook", L, 0.92, (1150, 1424))
+item("notebook", L, 0.92, (1080, 1436))
 pen = rgba(260, 24)
 pnd = ImageDraw.Draw(pen)
 pnd.rounded_rectangle((0, 4, 250, 18), radius=6, fill=(46, 46, 52, 255))
 pnd.line([(10, 8), (240, 8)], fill=(120, 120, 130, 255), width=2)
 pnd.polygon([(250, 6), (260, 11), (250, 16)], fill=(200, 200, 205, 255))
 L = sheet()
-put(L, pen.rotate(8, Image.BICUBIC, expand=True), (1620, 1280), shadow=(5, 7, 6, 0.5))
-item("pen", L, 0.85, (1150, 1448))
+put(L, pen.rotate(82, Image.BICUBIC, expand=True), (1620, 1200), shadow=(5, 7, 6, 0.5))
+item("pen", L, 0.85, (1400, 1440))
 
 # remote control for the lights
 rc = rgba(200, 330)
@@ -244,10 +243,10 @@ for i, col in enumerate([(255, 214, 140), (246, 246, 250), (232, 84, 76), (240, 
     rd.ellipse((bx, by, bx + 36, by + 36), fill=col + (255,), outline=(150, 138, 118, 255), width=3)
 rd.rounded_rectangle((40, 256, 160, 292), radius=18, fill=(214, 204, 184, 255), outline=(150, 138, 118, 255), width=3)
 rc = rc.resize((100, 165), Image.LANCZOS)
-rc = rc.resize((100, 104), Image.LANCZOS).rotate(-9, Image.BICUBIC, expand=True)      # lying on the desk
+rc = rc.resize((100, 104), Image.LANCZOS)      # lying on the desk
 L = sheet()
 put(L, rc, (1500, 1200), shadow=(4, 6, 6, 0.5))
-item("remote", L, 1.0, (1520, 1352))
+item("remote", L, 1.0, (560, 1366))
 
 # tall plant (right)
 L = sheet()

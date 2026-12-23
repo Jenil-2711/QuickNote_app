@@ -20,7 +20,7 @@ All notable changes are listed here. The longer story of each change, including 
 ### Changed
 - Deleting a note moves it to the Trash, with an Undo button.
 - Notes, switches and panels darken with the room at night, and stay easy to read. The leaf, search and Settings darken when macOS is in Dark Mode.
-- The desk is tidier: nothing stands in front of the board any more.
+- The desk is tidier: nothing stands in front of the board any more, the notebook lies straight with its pen beside it, and things that belong together stand together.
 - Buttons, small text and icons have more contrast, and windows keep their light paper look in Dark Mode.
 - The fade when ticking a note and the welcome tour respect Reduce Motion.
 - The screenshots in the repository are much smaller.

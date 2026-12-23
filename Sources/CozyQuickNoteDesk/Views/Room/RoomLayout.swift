@@ -14,12 +14,12 @@ enum RoomLayout {
     /// Where each desk item stands at first, as fractions (0...1) of the room image. Farthest back first.
     static let items: [(item: DeskItem, frame: CGRect)] = [
         (.lamp, CGRect(x: 0.00313, y: 0.69133, width: 0.15708, height: 0.18733)),
-        (.pencils, CGRect(x: 0.18750, y: 0.74600, width: 0.05833, height: 0.16200)),
-        (.mug, CGRect(x: 0.27125, y: 0.80267, width: 0.07583, height: 0.09200)),
-        (.books, CGRect(x: 0.69958, y: 0.74533, width: 0.10083, height: 0.16000)),
-        (.notebook, CGRect(x: 0.36042, y: 0.80067, width: 0.23750, height: 0.14867)),
-        (.pen, CGRect(x: 0.43021, y: 0.92533, width: 0.09792, height: 0.04000)),
-        (.remote, CGRect(x: 0.60583, y: 0.81200, width: 0.05500, height: 0.08933)),
+        (.pencils, CGRect(x: 0.63333, y: 0.74600, width: 0.05833, height: 0.16200)),
+        (.mug, CGRect(x: 0.67958, y: 0.81867, width: 0.07583, height: 0.09200)),
+        (.books, CGRect(x: 0.76833, y: 0.74667, width: 0.10083, height: 0.16000)),
+        (.notebook, CGRect(x: 0.33187, y: 0.81867, width: 0.23625, height: 0.13867)),
+        (.pen, CGRect(x: 0.57083, y: 0.80333, width: 0.02500, height: 0.15667)),
+        (.remote, CGRect(x: 0.20750, y: 0.82533, width: 0.05167, height: 0.08533)),
         (.plant, CGRect(x: 0.86687, y: 0.56733, width: 0.12125, height: 0.34733))
     ]
 
