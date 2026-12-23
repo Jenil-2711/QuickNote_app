@@ -52,6 +52,8 @@ final class RoomNSView: NSView {
 
     /// Colour flow goes round the colour wheel in this many soft steps.
     static let flowSteps = 12
+    /// Bulbs from one bright one to the next while the lights chase.
+    private static let chaseLength = 8
     private static let frameRate = CAFrameRateRange(minimum: 6, maximum: 15, preferred: 10)
 
     override init(frame: NSRect) {
@@ -109,7 +111,7 @@ final class RoomNSView: NSView {
         let renderer = renderer
         var without = look.light
         without.bulbs = 0
-        let blinks = look.mode == .blink && look.light.bulbs > 0
+        let blinks = look.mode.dimsRoom && look.light.bulbs > 0
         let flows = look.mode == .flow && look.light.bulbs > 0
 
         Self.queue.async { [weak self] in
@@ -197,6 +199,19 @@ final class RoomNSView: NSView {
         case .blink:
             room.add(pulse(from: 0.16, to: 1, period: period, phase: 0), forKey: "light")
             bulbs.forEach { $0.add(pulse(from: 0.16 * full, to: full, period: period, phase: 0), forKey: "light") }
+        case .flash:
+            // On for half the time, off for the other half, with a short soft edge.
+            let times = [0, 0.45, 0.5, 0.95, 1]
+            room.add(pattern([1, 1, 0, 0, 1], at: times, period: period), forKey: "light")
+            bulbs.forEach { $0.add(pattern([full, full, 0.05 * full, 0.05 * full, full], at: times, period: period), forKey: "light") }
+        case .chase:
+            // Every eighth bulb is bright, with a tail behind it, and the pattern runs along the string.
+            let values = [1, 0.55, 0.28, 0.14, 0.14, 1].map { $0 * full }
+            let times = [0, 0.15, 0.32, 0.5, 0.86, 1]
+            for (i, bulb) in bulbs.enumerated() {
+                bulb.add(pattern(values, at: times, period: period, phase: 1 - Double(i % Self.chaseLength) / Double(Self.chaseLength)),
+                         forKey: "light")
+            }
         case .flow:
             let step = period / Double(Self.flowSteps)
             nextFlowStep(over: step)
@@ -226,6 +241,18 @@ final class RoomNSView: NSView {
         animation.autoreverses = true
         animation.repeatCount = .infinity
         animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        animation.timeOffset = period * phase.truncatingRemainder(dividingBy: 1)
+        animation.preferredFrameRateRange = Self.frameRate
+        return animation
+    }
+
+    /// Goes through `values` for ever, each reached at its share of the period.
+    private func pattern(_ values: [Double], at times: [Double], period: Double, phase: Double = 0) -> CAAnimation {
+        let animation = CAKeyframeAnimation(keyPath: "opacity")
+        animation.values = values
+        animation.keyTimes = times.map { NSNumber(value: $0) }
+        animation.duration = period
+        animation.repeatCount = .infinity
         animation.timeOffset = period * phase.truncatingRemainder(dividingBy: 1)
         animation.preferredFrameRateRange = Self.frameRate
         return animation

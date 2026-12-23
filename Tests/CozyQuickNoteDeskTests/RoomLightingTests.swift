@@ -36,6 +36,20 @@ final class RoomLightingTests: XCTestCase {
         XCTAssertLessThan(LightMode.blink.period(speed: 1), LightMode.blink.period(speed: 0))
     }
 
+    func testNoModeFlashesMoreThanThreeTimesASecond() {
+        for mode in LightMode.allCases where mode != .steady {
+            for speed in stride(from: -1.0, through: 3, by: 0.1) {
+                XCTAssertGreaterThanOrEqual(mode.period(speed: speed), LightMode.shortestFlash, "\(mode) at \(speed)")
+            }
+        }
+    }
+
+    func testChoicesSavedByEarlierVersionsKeepTheirMeaning() {
+        XCTAssertEqual(LightMode(rawValue: "blink")?.label, "Slow blink")
+        XCTAssertEqual(LightMode(rawValue: "twinkle"), .twinkle)
+        XCTAssertEqual(LightMode(rawValue: "flow"), .flow)
+    }
+
     func testTheColourWheelGoesRoundSmoothly() {
         for step in 0..<48 {
             let a = LightColor.wheel(Double(step) / 48), b = LightColor.wheel(Double(step + 1) / 48)

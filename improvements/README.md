@@ -48,3 +48,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 32 | [Lights that save energy](32-lights-that-save-energy.md) | Performance fix |
 | 33 | [Notes darken with the room](33-notes-darken-with-the-room.md) | Polish |
 | 34 | [A white strip on every note](34-white-strip-on-notes.md) | Bug fix |
+| 35 | [Blink and chase](35-blink-and-chase.md) | Feature |

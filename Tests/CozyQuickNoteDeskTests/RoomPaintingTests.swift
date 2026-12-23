@@ -72,8 +72,10 @@ final class RoomPaintingTests: XCTestCase {
         return seconds(usage.ru_utime) + seconds(usage.ru_stime)
     }
 
-    /// How much of one processor core the app itself uses while the lights move.
+    /// How much of one processor core the app itself uses while the lights move. It has to show a window
+    /// for half a minute, so it runs only on GitHub and never pops up on your own screen.
     func testMovingLightsCostTheAppAlmostNothing() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CI"] != nil, "measured on GitHub only")
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 780), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         let view = RoomNSView(frame: NSRect(x: 0, y: 0, width: 1200, height: 780))
@@ -82,7 +84,7 @@ final class RoomPaintingTests: XCTestCase {
         window.orderFrontRegardless()
         defer { window.close() }
 
-        for mode in [LightMode.steady, .twinkle, .blink, .flow] {
+        for mode in LightMode.allCases {
             view.look = RoomLook(light: light(Daylight.night, lamp: 0.6, bulbs: 0.6), lampGlow: 0.8, bulbsGlow: 0.8,
                                  mode: mode, speed: 0.4, blurred: false)
             try await Task.sleep(nanoseconds: 2_000_000_000)                    // let the first picture appear

@@ -15,7 +15,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
 - **Day and night**: the light in the room follows the time, stays at day or night, or matches macOS.
-- **Lights**: a lamp you can click and dim, switches on the wall, and a remote for the string of lights: colours, modes, speed and brightness.
+- **Lights**: a lamp you can click and dim, switches on the wall, and a remote for the string of lights: colours, six modes (twinkle, steady, slow blink, blink, chase and colour flow), speed and brightness.
 
 ### Changed
 - Deleting a note moves it to the Trash, with an Undo button.

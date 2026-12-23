@@ -137,7 +137,8 @@ enum RoomTime: String, CaseIterable, Identifiable {
 
 /// How the string of lights behaves.
 enum LightMode: String, CaseIterable, Identifiable {
-    case twinkle, steady, blink, flow
+    /// `blink` is the soft one, named before `flash` existed; the names are saved, so they stay.
+    case twinkle, steady, blink, flash, chase, flow
     var id: String { rawValue }
 
     var label: String {
@@ -145,20 +146,30 @@ enum LightMode: String, CaseIterable, Identifiable {
         case .twinkle: return "Twinkle"
         case .steady:  return "Steady"
         case .blink:   return "Slow blink"
+        case .flash:   return "Blink"
+        case .chase:   return "Chase"
         case .flow:    return "Colour flow"
         }
     }
 
     var usesSpeed: Bool { self != .steady }
 
-    /// Seconds for one round, from slow (speed 0) to quick (speed 1). A blink never takes less than
-    /// 2.5 seconds: slow enough to be restful, and far from anything that flashes.
+    /// The light in the whole room goes up and down, not only the bulbs.
+    var dimsRoom: Bool { self == .blink || self == .flash }
+
+    /// Never more than three flashes a second: faster can harm people who are sensitive to it.
+    static let shortestFlash = 1.0 / 3
+
+    /// Seconds for one round, from slow (speed 0) to quick (speed 1). A slow blink takes at least
+    /// 2.5 seconds; even the quickest blink stays well below three flashes a second.
     func period(speed: Double) -> Double {
         let s = min(max(speed, 0), 1)
         switch self {
         case .twinkle: return 7 - 4.5 * s
         case .steady:  return 1
         case .blink:   return 9 - 6.5 * s
+        case .flash:   return max(3 - 2.3 * s, Self.shortestFlash)
+        case .chase:   return 4 - 2.8 * s
         case .flow:    return 90 - 75 * s
         }
     }
