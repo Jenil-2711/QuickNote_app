@@ -36,6 +36,7 @@ struct LightColor: Codable, Equatable {
     static let terracotta = LightColor(red: 0.62, green: 0.29, blue: 0.19)
     static let cream = LightColor(red: 0.96, green: 0.92, blue: 0.84)
     static let ink = LightColor(red: 0.23, green: 0.15, blue: 0.09)
+    static let link = LightColor(red: 0.05, green: 0.20, blue: 0.52)
     static let white = LightColor(red: 1, green: 1, blue: 1)
     static let warmWhite = LightColor(red: 1.00, green: 0.86, blue: 0.58)
     static let lampGlow = LightColor(red: 1.00, green: 0.80, blue: 0.52)
@@ -97,6 +98,11 @@ enum Daylight {
     /// The ink on the notes in that light: it darkens faster than the paper, so words stay clear.
     static func ink(in tone: LightColor) -> LightColor {
         LightColor.ink.lit(by: tone).lit(by: tone).lit(by: tone)
+    }
+
+    /// A link on a note, darkening the same way.
+    static func link(in tone: LightColor) -> LightColor {
+        LightColor.link.lit(by: tone).lit(by: tone).lit(by: tone)
     }
 
     /// How much a panel or window is shaded, 0 to 0.3. More would make small text faint.

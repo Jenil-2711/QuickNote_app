@@ -94,7 +94,7 @@ struct SearchView: View {
                 .frame(width: 10, height: 34)
                 .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
 
-            Text(snippet(of: note.text))
+            Text(snippet(of: note.plainText))
                 .font(Theme.hand(16))
                 .foregroundColor(Theme.ink)
                 .lineLimit(2)

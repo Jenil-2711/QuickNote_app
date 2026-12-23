@@ -79,6 +79,7 @@ struct StickyNoteView: View {
                 text: note.text,
                 fontSize: CGFloat(fontSize),
                 ink: Daylight.ink(in: tone),
+                linkInk: Daylight.link(in: tone),
                 onChange: {
                     manager.updateText(id: note.id, text: $0)
                     if side > restingSide { manager.bringToFront(id: note.id) }   // a grown note stays on top while you write

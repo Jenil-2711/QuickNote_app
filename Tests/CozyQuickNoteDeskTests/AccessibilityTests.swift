@@ -18,6 +18,10 @@ final class AccessibilityTests: XCTestCase {
         XCTAssertEqual(note("☐ milk\n☑ bread").accessibilitySummary, "to do: milk done: bread, Sage colour")
     }
 
+    func testFormattingMarksAreNotReadOut() {
+        XCTAssertEqual(note("**Pay** the _rent_").accessibilitySummary, "Pay the rent, Sage colour")
+    }
+
     func testAnEmptyNoteSaysSo() {
         XCTAssertEqual(note("   ").accessibilitySummary, "empty note, Sage colour")
     }

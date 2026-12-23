@@ -68,6 +68,7 @@ Prefer to build it yourself? Clone the repo and run `./scripts/build_app.sh --in
 - 🔔 **Reminders**: a bell on each note sets a countdown or an exact time; macOS notifies you, and clicking the notification opens the note.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
+- ✍️ **Formatting and links**: `⌘B` bold, `⌘I` italic, `- ` for bullet points, and `⌘`-click to open a web address.
 - 📝 **Notes grow with their text**, up to about twice their size.
 - 👋 **Welcome tour** for first-time users.
 - ⌨️ **Keyboard and VoiceOver**: a Notes menu with shortcuts, `⌘]` / `⌘[` to switch notes and `⌥⌘` with an arrow key to move one.

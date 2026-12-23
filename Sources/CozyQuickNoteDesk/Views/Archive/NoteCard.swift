@@ -18,7 +18,7 @@ struct NoteCard: View {
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
 
             VStack(alignment: .leading, spacing: 5) {
-                Text(note.text.isEmpty ? "(empty note)" : note.text)
+                Text(note.text.isEmpty ? "(empty note)" : note.plainText)
                     .font(Theme.hand(17))
                     .foregroundColor(Theme.ink)
                     .lineLimit(4)

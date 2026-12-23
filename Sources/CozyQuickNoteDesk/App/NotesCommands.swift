@@ -45,6 +45,10 @@ struct NotesCommands: Commands {
                 .keyboardShortcut("]", modifiers: .command)
             Button("Previous Note") { AppNavigation.shared.focusNote(step: -1) }
                 .keyboardShortcut("[", modifiers: .command)
+            Button("Bold") { AppNavigation.shared.focusedTextBox?.toggle(.bold) }
+                .keyboardShortcut("b", modifiers: .command)
+            Button("Italic") { AppNavigation.shared.focusedTextBox?.toggle(.italic) }
+                .keyboardShortcut("i", modifiers: .command)
             Button("Tick Box on This Line") { AppNavigation.shared.focusedTextBox?.toggleBoxOnThisLine() }
                 .keyboardShortcut("k", modifiers: [.command, .shift])
             Button("Tick or Untick This Line") { AppNavigation.shared.focusedTextBox?.tickThisLine() }

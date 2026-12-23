@@ -83,7 +83,7 @@ final class SystemReminders: ReminderScheduling, @unchecked Sendable {
     }
 
     static func preview(of text: String) -> String {
-        let flat = text.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
+        let flat = NoteMarkup.plain(text).replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
         if flat.isEmpty { return "You have a note to look at." }
         return flat.count > 120 ? String(flat.prefix(120)) + "…" : flat
     }

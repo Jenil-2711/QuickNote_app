@@ -47,6 +47,10 @@ enum NoteGrowth {
             ?? NSFont.systemFont(ofSize: size)
     }
 
+    static func boldFont(size: CGFloat) -> NSFont {
+        NSFont(name: "Noteworthy-Bold", size: size) ?? NSFont.boldSystemFont(ofSize: size)
+    }
+
     private static func textHeight(_ text: String, font: NSFont, width: CGFloat) -> CGFloat {
         // A trailing new line still takes a line of space.
         let measured = text.hasSuffix("\n") ? text + " " : text

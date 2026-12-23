@@ -63,8 +63,37 @@ final class NoteTextBoxTests: XCTestCase {
         XCTAssertEqual(view.string, "☐ milk\n")
     }
 
+    func testBoldKeepsTheWordsSelectedAndUndoTakesItBack() throws {
+        let view = try makeBox("buy milk now")
+        view.setSelectedRange(NSRange(location: 4, length: 4))
+        view.toggle(.bold)
+        XCTAssertEqual(view.string, "buy **milk** now")
+        XCTAssertEqual((view.string as NSString).substring(with: view.selectedRange()), "milk")
+        XCTAssertEqual(changes.last, "buy **milk** now")
+        view.undoManager?.undo()
+        XCTAssertEqual(view.string, "buy milk now")
+    }
+
+    func testMarksTakeNoRoomUntilTheCursorIsOnThem() throws {
+        let view = try makeBox("buy **milk** now")
+        func markSize() -> CGFloat { (view.textStorage?.attribute(.font, at: 4, effectiveRange: nil) as? NSFont)?.pointSize ?? 0 }
+        view.setSelectedRange(NSRange(location: 0, length: 0))
+        XCTAssertLessThan(markSize(), 1)
+        view.setSelectedRange(NSRange(location: 8, length: 0))
+        XCTAssertGreaterThan(markSize(), 10)
+    }
+
+    func testALinkIsFoundOnlyUnderThePointer() throws {
+        let view = try makeBox("www.apple.com")
+        let layout = try XCTUnwrap(view.layoutManager), container = try XCTUnwrap(view.textContainer)
+        layout.ensureLayout(for: container)
+        let letter = layout.boundingRect(forGlyphRange: NSRange(location: 2, length: 1), in: container)
+        XCTAssertEqual(view.link(at: NSPoint(x: view.textContainerOrigin.x + letter.midX, y: view.textContainerOrigin.y + letter.midY))?.host, "www.apple.com")
+        XCTAssertNil(view.link(at: NSPoint(x: 200, y: 200)))
+    }
+
     func testStylingNeverChangesTheText() throws {
-        let text = "Shopping 🛒\n☑ milk\n☐ bread\n\nplain"
+        let text = "Shopping 🛒\n☑ **milk**\n☐ _bread_\n\n- plain https://a.com/_b_"
         let view = try makeBox(text)
         view.applyLook()
         view.look = .init(fontSize: 20, ink: .cream)

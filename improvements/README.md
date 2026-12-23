@@ -52,3 +52,5 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 36 | [A tidier desk](36-tidier-desk.md) | Polish |
 | 37 | [Checklist notes](37-checklist-notes.md) | Feature |
 | 38 | [A chase you can see](38-a-chase-you-can-see.md) | Polish |
+| 39 | [Lights that change smoothly](39-lights-that-change-smoothly.md) | Polish |
+| 40 | [Formatting and links](40-formatting-and-links.md) | Feature |

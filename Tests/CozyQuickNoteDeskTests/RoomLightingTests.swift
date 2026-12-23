@@ -122,6 +122,8 @@ final class RoomLightingTests: XCTestCase {
                     for color in NoteColor.allCases {
                         XCTAssertGreaterThanOrEqual(contrast(color.light.lit(by: tone), Daylight.ink(in: tone)), 4.5,
                                                     "\(color) at \(hour)")
+                        XCTAssertGreaterThanOrEqual(contrast(color.light.lit(by: tone), Daylight.link(in: tone)), 4.5,
+                                                    "link on \(color) at \(hour)")
                     }
                 }
             }

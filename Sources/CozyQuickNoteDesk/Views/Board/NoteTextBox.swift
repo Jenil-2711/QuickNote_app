@@ -1,13 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// The writing area of a note. A plain text box, except that the box symbols of a checklist are drawn
-/// as real tick boxes that you can click.
+/// The writing area of a note. The text itself is plain; tick boxes, bullets, bold, italic and links are
+/// only drawn that way.
 struct NoteTextBox: NSViewRepresentable {
     let noteID: UUID
     let text: String
     let fontSize: CGFloat
     let ink: LightColor
+    var linkInk = LightColor.link
     let onChange: (String) -> Void
     let onFocus: (Bool) -> Void
 
@@ -62,7 +63,7 @@ struct NoteTextBox: NSViewRepresentable {
         context.coordinator.box = self
         NoteTextView.register(view, for: noteID)
         view.onFocus = { [weak coordinator = context.coordinator] in coordinator?.box.onFocus($0) }
-        view.look = NoteTextView.Look(fontSize: fontSize, ink: ink)
+        view.look = NoteTextView.Look(fontSize: fontSize, ink: ink, linkInk: linkInk)
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
@@ -79,6 +80,21 @@ struct NoteTextBox: NSViewRepresentable {
         }
 
         func undoManager(for view: NSTextView) -> UndoManager? { undo }
+    }
+}
+
+/// A menu item that runs a closure. The item keeps its action alive.
+private final class MenuAction: NSObject {
+    private let run: () -> Void
+    private init(_ run: @escaping () -> Void) { self.run = run }
+    @objc private func runAction(_ sender: Any?) { run() }
+
+    static func item(_ title: String, _ run: @escaping () -> Void) -> NSMenuItem {
+        let action = MenuAction(run)
+        let item = NSMenuItem(title: title, action: #selector(runAction(_:)), keyEquivalent: "")
+        item.target = action
+        item.representedObject = action
+        return item
     }
 }
 
@@ -99,6 +115,7 @@ final class NoteTextView: NSTextView {
     struct Look: Equatable {
         var fontSize: CGFloat
         var ink: LightColor
+        var linkInk = LightColor.link
     }
 
     var look = Look(fontSize: 15, ink: .ink) {
@@ -106,6 +123,9 @@ final class NoteTextView: NSTextView {
     }
     var onFocus: (Bool) -> Void = { _ in }
     private var hasLook = false
+    private var isStyling = false
+    /// The formatted words the cursor is in: their marks are shown, so that they can be edited.
+    private var opened: [NSRange] = []
     var ownStorage: NSTextStorage?
 
     // MARK: - Finding the text view of a note
@@ -122,10 +142,12 @@ final class NoteTextView: NSTextView {
 
     // MARK: - Look
 
-    /// Colours the words, strikes through what is done and hides the box symbols (they are drawn below).
+    /// Formats the words, strikes through what is done and hides boxes and bullets (they are drawn below).
     /// This changes only how the text looks, never the text.
     func applyLook() {
-        guard let storage = textStorage, !hasMarkedText() else { return }
+        guard let storage = textStorage, !hasMarkedText(), !isStyling else { return }
+        isStyling = true
+        defer { isStyling = false }
         hasLook = true
         let font = NoteGrowth.font(size: look.fontSize)
         let ink = NSColor(cgColor: look.ink.cgColor) ?? .black
@@ -133,6 +155,13 @@ final class NoteTextView: NSTextView {
 
         storage.beginEditing()
         storage.setAttributes(plain, range: NSRange(location: 0, length: storage.length))
+        for bullet in NoteMarkup.bullets(in: string) {
+            let lineStyle = NSMutableParagraphStyle()
+            lineStyle.headIndent = (NoteMarkup.bulletMark as NSString).size(withAttributes: [.font: font]).width
+            storage.addAttribute(.paragraphStyle, value: lineStyle, range: bullet.line)
+            storage.addAttribute(.foregroundColor, value: NSColor.clear, range: bullet.mark)
+        }
+        applyFormatting(to: storage, ink: ink)
         for item in Checklist.items(in: string) {
             let lineStyle = NSMutableParagraphStyle()
             lineStyle.headIndent = markWidth(font)            // wrapped words line up after the box
@@ -149,6 +178,50 @@ final class NoteTextView: NSTextView {
         needsDisplay = true
     }
 
+    private func applyFormatting(to storage: NSTextStorage, ink: NSColor) {
+        let spans = NoteMarkup.spans(in: string)
+        opened = openSpans(spans)
+        let hidden: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 0.1), .foregroundColor: NSColor.clear]
+        for span in spans {
+            switch span.style {
+            case .bold:   storage.addAttribute(.font, value: NoteGrowth.boldFont(size: look.fontSize), range: span.words)
+            case .italic: storage.addAttribute(.obliqueness, value: 0.22, range: span.words)      // the handwriting has no italic
+            }
+        }
+        // After all words have their style, so that a mark inside other formatted words is hidden too.
+        for span in spans {
+            for mark in [span.opening, span.closing] {
+                if opened.contains(span.whole) {
+                    storage.addAttribute(.foregroundColor, value: ink.withAlphaComponent(0.55), range: mark)
+                } else {
+                    storage.addAttributes(hidden, range: mark)
+                }
+            }
+        }
+        let linkInk = NSColor(cgColor: look.linkInk.cgColor) ?? .blue
+        for link in NoteMarkup.links(in: string) {
+            storage.addAttributes([.foregroundColor: linkInk, .underlineStyle: NSUnderlineStyle.single.rawValue,
+                                   .underlineColor: linkInk, .toolTip: "⌘-click to open"], range: link.range)
+        }
+    }
+
+    private func openSpans(_ spans: [NoteMarkup.Span]) -> [NSRange] {
+        guard isFocused else { return [] }
+        let cursor = selectedRange()
+        return spans.map(\.whole).filter { cursor.location <= NSMaxRange($0) && NSMaxRange(cursor) >= $0.location }
+    }
+
+    /// Shows or hides the marks when the cursor enters or leaves formatted words.
+    private func updateOpenSpans() {
+        guard hasLook, !hasMarkedText(), openSpans(NoteMarkup.spans(in: string)) != opened else { return }
+        applyLook()
+    }
+
+    override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        if !stillSelecting { updateOpenSpans() }
+    }
+
     private var markFont: NSFont {
         NSFont(name: "Apple Symbols", size: look.fontSize * 1.15) ?? .systemFont(ofSize: look.fontSize)
     }
@@ -162,6 +235,12 @@ final class NoteTextView: NSTextView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         let ink = NSColor(cgColor: look.ink.cgColor) ?? .black
+        for bullet in NoteMarkup.bullets(in: string) {
+            guard let sign = signRect(at: bullet.mark.location) else { continue }
+            let size = max(4, look.fontSize * 0.32)
+            ink.setFill()
+            NSBezierPath(ovalIn: NSRect(x: sign.midX - size / 2, y: sign.midY - size / 2, width: size, height: size)).fill()
+        }
         for item in Checklist.items(in: string) {
             guard let box = boxRect(of: item), box.intersects(dirtyRect.insetBy(dx: -4, dy: -4)) else { continue }
             let path = NSBezierPath(roundedRect: box, xRadius: box.width * 0.22, yRadius: box.width * 0.22)
@@ -186,13 +265,28 @@ final class NoteTextView: NSTextView {
 
     /// Where the box of a line is drawn, in this view.
     private func boxRect(of item: Checklist.Item) -> NSRect? {
-        guard let layoutManager, let textContainer, NSMaxRange(item.mark) <= (string as NSString).length else { return nil }
-        let glyphs = layoutManager.glyphRange(forCharacterRange: NSRange(location: item.mark.location, length: 1), actualCharacterRange: nil)
-        let symbol = layoutManager.boundingRect(forGlyphRange: glyphs, in: textContainer)
+        guard let sign = signRect(at: item.mark.location) else { return nil }
+        let side = min(look.fontSize * 0.85, max(8, sign.width))
+        return NSRect(x: sign.minX + 1, y: sign.midY - side / 2, width: side, height: side)
+    }
+
+    /// The place of one character: its own width, and the full height of its line.
+    private func signRect(at place: Int) -> NSRect? {
+        guard let layoutManager, let textContainer, place < (string as NSString).length else { return nil }
+        let glyphs = layoutManager.glyphRange(forCharacterRange: NSRange(location: place, length: 1), actualCharacterRange: nil)
+        let sign = layoutManager.boundingRect(forGlyphRange: glyphs, in: textContainer)
         let line = layoutManager.lineFragmentUsedRect(forGlyphAt: glyphs.location, effectiveRange: nil)
-        let side = min(look.fontSize * 0.85, max(8, symbol.width))
-        return NSRect(x: textContainerOrigin.x + symbol.minX + 1,
-                      y: textContainerOrigin.y + line.midY - side / 2, width: side, height: side)
+        return NSRect(x: textContainerOrigin.x + sign.minX, y: textContainerOrigin.y + line.minY, width: sign.width, height: line.height)
+    }
+
+    /// The web address under a point, if any.
+    func link(at point: NSPoint) -> URL? {
+        guard let layoutManager, let textContainer, layoutManager.numberOfGlyphs > 0 else { return nil }
+        let inside = NSPoint(x: point.x - textContainerOrigin.x, y: point.y - textContainerOrigin.y)
+        let glyph = layoutManager.glyphIndex(for: inside, in: textContainer)
+        // The nearest letter is found even far away from the text, so check that the point is really on it.
+        guard layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: textContainer).contains(inside) else { return nil }
+        return NoteMarkup.link(in: string, at: layoutManager.characterIndexForGlyph(at: glyph))
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -203,18 +297,28 @@ final class NoteTextView: NSTextView {
                 return
             }
         }
+        if event.modifierFlags.contains(.command), let url = link(at: point) {
+            NSWorkspace.shared.open(url)
+            return
+        }
         super.mouseDown(with: event)
     }
 
     // MARK: - Editing
 
     /// Makes a change the way typing does, so that it is saved and can be undone.
-    private func apply(_ edit: Checklist.Edit, keepCursor: Bool = false) {
+    private func apply(_ edit: Checklist.Edit, keepCursor: Bool = false, selecting selection: NSRange? = nil) {
         let cursor = selectedRange()
         guard shouldChangeText(in: edit.range, replacementString: edit.text) else { return }
         textStorage?.replaceCharacters(in: edit.range, with: edit.text)
         didChangeText()
         let length = (string as NSString).length
+        if let selection {
+            setSelectedRange(NSIntersectionRange(selection, NSRange(location: 0, length: length)).length > 0
+                ? NSIntersectionRange(selection, NSRange(location: 0, length: length))
+                : NSRange(location: min(selection.location, length), length: 0))
+            return
+        }
         setSelectedRange(keepCursor
             ? NSRange(location: min(cursor.location, length), length: min(cursor.length, max(0, length - cursor.location)))
             : NSRange(location: min(edit.range.location + (edit.text as NSString).length, length), length: 0))
@@ -233,8 +337,27 @@ final class NoteTextView: NSTextView {
         if let edit = Checklist.toggleTick(in: string, at: selectedRange().location) { apply(edit, keepCursor: true) }
     }
 
+    func toggle(_ style: NoteMarkup.Style) {
+        let change = NoteMarkup.toggle(style, in: string, selection: selectedRange())
+        apply(change.edit, selecting: change.selection)
+    }
+
+    /// Right-click: formatting, and opening a link without the keyboard.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event) ?? NSMenu()
+        var items = [MenuAction.item("Bold") { [weak self] in self?.toggle(.bold) },
+                     MenuAction.item("Italic") { [weak self] in self?.toggle(.italic) },
+                     NSMenuItem.separator()]
+        if let url = link(at: convert(event.locationInWindow, from: nil)) {
+            items.insert(MenuAction.item("Open \(url.host ?? "Link")") { NSWorkspace.shared.open(url) }, at: 0)
+        }
+        for item in items.reversed() { menu.insertItem(item, at: 0) }
+        return menu
+    }
+
     override func insertNewline(_ sender: Any?) {
-        if selectedRange().length == 0, let edit = Checklist.newLine(in: string, at: selectedRange().location) {
+        if selectedRange().length == 0, let edit = Checklist.newLine(in: string, at: selectedRange().location)
+            ?? NoteMarkup.newLine(in: string, at: selectedRange().location) {
             apply(edit)
         } else {
             super.insertNewline(sender)
@@ -253,15 +376,23 @@ final class NoteTextView: NSTextView {
 
     var isFocused: Bool { window?.firstResponder === self }
 
+    /// A moment later, when the window knows who has the cursor.
+    private func focusChanged(_ focused: Bool) {
+        DispatchQueue.main.async { [weak self] in
+            self?.updateOpenSpans()
+            self?.onFocus(focused)
+        }
+    }
+
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
-        if accepted { DispatchQueue.main.async { [weak self] in self?.onFocus(true) } }
+        if accepted { focusChanged(true) }
         return accepted
     }
 
     override func resignFirstResponder() -> Bool {
         let accepted = super.resignFirstResponder()
-        if accepted { DispatchQueue.main.async { [weak self] in self?.onFocus(false) } }
+        if accepted { focusChanged(false) }
         return accepted
     }
 }
