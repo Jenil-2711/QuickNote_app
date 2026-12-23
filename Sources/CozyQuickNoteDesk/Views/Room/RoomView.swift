@@ -32,6 +32,21 @@ final class RoomNSView: NSView {
     var movesEvenInBackground = false { didSet { updateMovement() } }
     private(set) var isMoving = false
 
+    /// What the running movement was made for. While these stay the same, a new colour or a new light
+    /// in the room fades in without touching the movement.
+    private struct Movement: Equatable {
+        var mode: LightMode
+        var speed: Double
+        var level: Double
+    }
+    private var movement: Movement?
+    /// How many rounds the movement had made at `roundsAt`. It carries on from there when the speed or the
+    /// brightness changes, instead of starting again.
+    private(set) var rounds = 0.0
+    private var roundsAt = CACurrentMediaTime()
+    /// Seconds a change of light takes.
+    private static let changeTime = 0.6
+
     /// The room without the string of lights; seen only while the lights blink.
     private let dark = CALayer()
     private let room = CALayer()
@@ -113,9 +128,12 @@ final class RoomNSView: NSView {
         without.bulbs = 0
         let blinks = look.mode.dimsRoom && look.light.bulbs > 0
         let flows = look.mode == .flow && look.light.bulbs > 0
+        let step = flowStep
+        var light = look.light
+        if flows { light.bulbsColor = .wheel(Double(step) / Double(Self.flowSteps)) }      // stay at the colour of the moment
 
         Self.queue.async { [weak self] in
-            let picture = renderer.picture(look.light, blurred: look.blurred)
+            let picture = renderer.picture(light, blurred: look.blurred)
             let unlit = blinks ? renderer.picture(without, blurred: look.blurred) : nil
             let lampGlow = renderer.glow(.lampGlow)
             let bulbGlow = renderer.glow(look.light.bulbsColor)
@@ -125,23 +143,40 @@ final class RoomNSView: NSView {
                 self.isPainting = false
                 if self.paintAgain { self.paintAgain = false; self.refresh() }
                 self.flowGlows = flowGlows
+                self.show(picture, on: self.room)
+                self.show(unlit, on: self.dark)
                 self.withoutAnimation {
-                    self.room.contents = picture
-                    self.dark.contents = unlit
                     self.dark.isHidden = unlit == nil
                     self.lamp.contents = lampGlow
-                    self.lamp.opacity = Float(0.7 * look.lampGlow)
-                    self.lamp.isHidden = look.lampGlow == 0 || look.blurred
-                    for bulb in self.bulbs {
-                        bulb.contents = bulbGlow
-                        bulb.opacity = Float(0.85 * look.bulbsGlow)
-                        bulb.isHidden = look.bulbsGlow == 0 || look.blurred
-                    }
+                    self.lamp.isHidden = look.blurred
+                    self.bulbs.forEach { $0.isHidden = look.blurred }
                 }
-                self.stopMoving()
+                for (i, bulb) in self.bulbs.enumerated() {
+                    self.show(flows ? self.flowGlow(step, for: i) : bulbGlow, on: bulb)
+                }
+                CATransaction.begin()
+                CATransaction.setAnimationDuration(Self.changeTime)
+                self.lamp.opacity = Float(0.7 * look.lampGlow)
+                self.bulbs.forEach { $0.opacity = Float(0.85 * look.bulbsGlow) }
+                CATransaction.commit()
                 if wanted == self.request { self.updateMovement() }
             }
         }
+    }
+
+    /// Fades a layer over to a new picture; the very first one appears at once.
+    private func show(_ image: CGImage?, on layer: CALayer) {
+        if let image, layer.contents != nil {
+            fade(layer, to: image, over: Self.changeTime)
+        } else {
+            withoutAnimation { layer.contents = image }
+        }
+    }
+
+    private func flowGlow(_ step: Int, for bulb: Int) -> CGImage? {
+        guard flowGlows.count == Self.flowSteps else { return nil }
+        let ahead = Int(FairyLightPoints.all[bulb].x * 4)            // neighbours run a little ahead
+        return flowGlows[(step + ahead) % Self.flowSteps]
     }
 
     private func withoutAnimation(_ change: () -> Void) {
@@ -180,13 +215,19 @@ final class RoomNSView: NSView {
     private func updateMovement() {
         guard let look else { return }
         let wanted = look.mode != .steady && !look.blurred && look.bulbsGlow > 0 && room.contents != nil && someoneIsLooking
-        guard wanted != isMoving else { return }
-        if wanted { startMoving(look) } else { stopMoving() }
+        let next = wanted ? Movement(mode: look.mode, speed: look.speed, level: look.bulbsGlow) : nil
+        guard next != movement else { return }
+        stopMoving()
+        if let next {
+            movement = next
+            startMoving(look)
+        }
     }
 
     private func startMoving(_ look: RoomLook) {
         isMoving = true
         let period = look.mode.period(speed: look.speed)
+        roundsAt = CACurrentMediaTime()
         let full = 0.85 * look.bulbsGlow
         switch look.mode {
         case .steady:
@@ -194,16 +235,16 @@ final class RoomNSView: NSView {
         case .twinkle:
             for (i, bulb) in bulbs.enumerated() {
                 let pace = 1 + Double(i % 5) * 0.2
-                bulb.add(pulse(from: 0.2 * full, to: full, period: period / pace, phase: Double(i) * 0.27), forKey: "light")
+                bulb.add(pulse(from: 0.2 * full, to: full, period: period / pace, phase: rounds * pace + Double(i) * 0.27), forKey: "light")
             }
         case .blink:
-            room.add(pulse(from: 0.16, to: 1, period: period, phase: 0), forKey: "light")
-            bulbs.forEach { $0.add(pulse(from: 0.16 * full, to: full, period: period, phase: 0), forKey: "light") }
+            room.add(pulse(from: 0.16, to: 1, period: period, phase: rounds), forKey: "light")
+            bulbs.forEach { $0.add(pulse(from: 0.16 * full, to: full, period: period, phase: rounds), forKey: "light") }
         case .flash:
             // On for half the time, off for the other half, with a short soft edge.
             let times = [0, 0.45, 0.5, 0.95, 1]
-            room.add(pattern([1, 1, 0, 0, 1], at: times, period: period), forKey: "light")
-            bulbs.forEach { $0.add(pattern([full, full, 0.05 * full, 0.05 * full, full], at: times, period: period), forKey: "light") }
+            room.add(pattern([1, 1, 0, 0, 1], at: times, period: period, phase: rounds), forKey: "light")
+            bulbs.forEach { $0.add(pattern([full, full, 0.05 * full, 0.05 * full, full], at: times, period: period, phase: rounds), forKey: "light") }
         case .chase:
             // Every eighth bulb shines brighter and larger than usual, with a short tail behind it; the
             // rest are almost out, so the light is clearly seen running along the string.
@@ -212,7 +253,7 @@ final class RoomNSView: NSView {
             let sizes = [1.6, 1.5, 1.1, 0.9, 0.8, 0.8, 1.6]
             let times = [0, 0.10, 0.24, 0.38, 0.50, 0.90, 1]
             for (i, bulb) in bulbs.enumerated() {
-                let phase = 1 - Double(i % Self.chaseLength) / Double(Self.chaseLength)
+                let phase = rounds + 1 - Double(i % Self.chaseLength) / Double(Self.chaseLength)
                 bulb.add(pattern(values, at: times, period: period, phase: phase), forKey: "light")
                 bulb.add(pattern(sizes, of: "transform.scale", at: times, period: period, phase: phase), forKey: "size")
             }
@@ -229,6 +270,10 @@ final class RoomNSView: NSView {
     }
 
     private func stopMoving() {
+        if let movement {
+            rounds += (CACurrentMediaTime() - roundsAt) / movement.mode.period(speed: movement.speed)
+        }
+        movement = nil
         isMoving = false
         flowTimer?.invalidate()
         flowTimer = nil
@@ -281,8 +326,7 @@ final class RoomNSView: NSView {
                 guard let self, wanted == self.request, self.isMoving, let picture else { return }
                 self.fade(self.room, to: picture, over: seconds)
                 for (i, bulb) in self.bulbs.enumerated() {
-                    let ahead = Int(FairyLightPoints.all[i].x * 4)            // neighbours run a little ahead
-                    self.fade(bulb, to: self.flowGlows[(step + ahead) % Self.flowSteps], over: seconds)
+                    if let glow = self.flowGlow(step, for: i) { self.fade(bulb, to: glow, over: seconds) }
                 }
             }
         }
@@ -295,6 +339,6 @@ final class RoomNSView: NSView {
         animation.duration = seconds
         animation.preferredFrameRateRange = Self.frameRate
         withoutAnimation { layer.contents = image }
-        layer.add(animation, forKey: "light")
+        layer.add(animation, forKey: "picture")
     }
 }

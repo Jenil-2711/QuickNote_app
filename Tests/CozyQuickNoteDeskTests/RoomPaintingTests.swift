@@ -97,6 +97,32 @@ final class RoomPaintingTests: XCTestCase {
         }
     }
 
+    func testANewColourDoesNotRestartTheMovement() async throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false                     // never shown on screen
+        let view = RoomNSView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
+        view.movesEvenInBackground = true
+        window.contentView = view
+        defer { window.close() }
+        func look(_ color: LightColor, speed: Double = 0.4) -> RoomLook {
+            RoomLook(light: light(Daylight.night, bulbs: 0.6, color), lampGlow: 0, bulbsGlow: 0.8, mode: .chase, speed: speed, blurred: false)
+        }
+        view.look = look(.warmWhite)
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertTrue(view.isMoving)
+        XCTAssertEqual(view.rounds, 0)
+
+        view.look = look(LightColor(red: 0.3, green: 0.4, blue: 1))
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertTrue(view.isMoving)
+        XCTAssertEqual(view.rounds, 0)                          // still the first, unbroken movement
+
+        view.look = look(.warmWhite, speed: 0.9)
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertTrue(view.isMoving)
+        XCTAssertGreaterThan(view.rounds, 0)                    // a new speed carries on from where it was
+    }
+
     func testNothingMovesWhenNobodyIsLooking() async throws {
         let view = RoomNSView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))      // not in any window
         view.look = RoomLook(light: light(Daylight.night, bulbs: 0.6), lampGlow: 0, bulbsGlow: 0.8, mode: .twinkle, speed: 0.4, blurred: false)

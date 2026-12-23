@@ -23,6 +23,7 @@ struct InRoomLight: ViewModifier {
     @ObservedObject private var lighting = RoomLighting.shared
     @State private var systemIsDark = Self.isDark(NSApp.effectiveAppearance)
     @State private var now = Date()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Every five minutes: each step of dawn and dusk is too small to notice, and the room is painted
     /// again only when the light really changed.
     private let clock = Timer.publish(every: 300, tolerance: 60, on: .main, in: .common).autoconnect()
@@ -31,10 +32,12 @@ struct InRoomLight: ViewModifier {
         let daylight = lighting.time.light(at: now, systemIsDark: systemIsDark)
         // Notes keep one calm tone while the lights change colour, so nothing you read flickers.
         let bulbs = lighting.lightsOn && lighting.lightsMode != .flow ? lighting.lightsLevel : 0
+        let tone = Daylight.tone(in: daylight, lamp: lighting.lampOn ? lighting.lampLevel : 0,
+                                 bulbs: bulbs, bulbsColor: lighting.lightsColor)
         content
             .environment(\.daylight, daylight)
-            .environment(\.roomTone, Daylight.tone(in: daylight, lamp: lighting.lampOn ? lighting.lampLevel : 0,
-                                                   bulbs: bulbs, bulbsColor: lighting.lightsColor))
+            .environment(\.roomTone, tone)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: tone)      // together with the room
             .onReceive(clock) { now = $0 }
             .onReceive(NSApp.publisher(for: \.effectiveAppearance)) { systemIsDark = Self.isDark($0) }
     }
