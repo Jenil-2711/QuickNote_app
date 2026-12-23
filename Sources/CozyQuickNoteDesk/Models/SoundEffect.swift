@@ -1,0 +1,6 @@
+/// The soft sounds of the room. The files are Resources/sound_<name>.wav, made by scripts/generate_sounds.py.
+enum SoundEffect: String, CaseIterable {
+    case pin        // a note is pinned on the board
+    case tick       // something is ticked off
+    case rustle     // paper goes to the Trash
+}

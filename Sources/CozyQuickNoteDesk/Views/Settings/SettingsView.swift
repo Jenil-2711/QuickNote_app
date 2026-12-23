@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage("noteFontSize") private var noteFontSize = 15.0
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
+    @ObservedObject private var sounds = SoundEffects.shared
     @State private var openAtLogin = LoginItem.isEnabled
     @State private var startupMessage: String?
 
@@ -53,6 +54,25 @@ struct SettingsView: View {
                         .toggleStyle(.switch)
                         .tint(Theme.sage)
                     Stepper("Note text size: \(Int(noteFontSize))", value: $noteFontSize, in: 12...22)
+                }
+
+                section("Sounds") {
+                    Toggle("Soft sounds", isOn: Binding(get: { sounds.isOn }, set: { sounds.isOn = $0; sounds.play(.pin) }))
+                        .toggleStyle(.switch)
+                        .tint(Theme.sage)
+                    HStack(spacing: 10) {
+                        Image(systemName: "speaker.fill").accessibilityHidden(true)
+                        Slider(value: $sounds.volume, in: 0.05...1) { editing in
+                            if !editing { sounds.play(.pin) }          // hear the new volume once you let go
+                        }
+                        .accessibilityLabel("Volume of the sounds")
+                        Image(systemName: "speaker.wave.2.fill").accessibilityHidden(true)
+                    }
+                    .disabled(!sounds.isOn)
+                    .opacity(sounds.isOn ? 1 : 0.5)
+                    Text("A pin, a pencil tick and a rustle of paper when you pin, finish or delete a note.")
+                        .font(Theme.hand(13))
+                        .foregroundColor(Theme.ink.opacity(0.9))
                 }
 
                 section("Backups") { BackupSettings() }
