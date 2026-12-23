@@ -17,6 +17,8 @@ struct NotesCommands: Commands {
             }
             .keyboardShortcut("n", modifiers: .command)
 
+            TemplateMenu()
+
             Button("Show Board") {
                 AppNavigation.shared.tab = .board
                 MainWindowController.shared.show()
@@ -78,6 +80,31 @@ struct NotesCommands: Commands {
 
             Button("Welcome Tour") {
                 AppNavigation.shared.replayWelcome()
+                MainWindowController.shared.show()
+            }
+        }
+    }
+}
+
+/// "New from Template" in the Notes menu, for the keyboard.
+private struct TemplateMenu: View {
+    @ObservedObject private var library = TemplateLibrary.shared
+
+    var body: some View {
+        Menu("New from Template") {
+            ForEach(NoteTemplate.groups) { group in
+                Menu(group.name) { buttons(group.templates) }
+            }
+            if !library.saved.isEmpty {
+                Menu("My Templates") { buttons(library.saved) }
+            }
+        }
+    }
+
+    private func buttons(_ templates: [NoteTemplate]) -> some View {
+        ForEach(templates) { template in
+            Button(template.name) {
+                AppNavigation.shared.addNote(from: template)
                 MainWindowController.shared.show()
             }
         }

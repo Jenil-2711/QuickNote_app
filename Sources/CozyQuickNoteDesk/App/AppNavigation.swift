@@ -19,6 +19,27 @@ final class AppNavigation: ObservableObject {
     @Published var focusedNoteID: UUID?
     /// Asks a board note to take the cursor.
     @Published var focusRequest: UUID?
+    /// Where in that note the cursor goes; nil leaves it where it was.
+    var focusPlace: Int?
+
+    struct Message: Identifiable {
+        let id = UUID()
+        let text: String
+    }
+    /// Shown at the bottom of the room for a few seconds.
+    @Published var message: Message?
+
+    func tell(_ text: String) {
+        message = text.isEmpty ? nil : Message(text: text)
+    }
+
+    /// Pins a ready-made note on the board and puts the cursor where the first words are missing.
+    func addNote(from template: NoteTemplate) {
+        let note = NoteManager.shared.addNote(text: template.text, color: template.color, design: template.design)
+        tab = .board
+        focusPlace = NoteTemplate.writingPlace(in: template.text)
+        focusRequest = note.id
+    }
     /// The welcome tour shows the first time the room opens, and again on request.
     @Published var showWelcome = !Onboarding.isDone()
 

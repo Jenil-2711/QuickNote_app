@@ -9,6 +9,7 @@ struct NoteTextBox: NSViewRepresentable {
     let fontSize: CGFloat
     let ink: LightColor
     var linkInk = LightColor.link
+    var onSaveAsTemplate: () -> Void = {}
     let onChange: (String) -> Void
     let onFocus: (Bool) -> Void
 
@@ -63,6 +64,7 @@ struct NoteTextBox: NSViewRepresentable {
         context.coordinator.box = self
         NoteTextView.register(view, for: noteID)
         view.onFocus = { [weak coordinator = context.coordinator] in coordinator?.box.onFocus($0) }
+        view.onSaveAsTemplate = { [weak coordinator = context.coordinator] in coordinator?.box.onSaveAsTemplate() }
         view.look = NoteTextView.Look(fontSize: fontSize, ink: ink, linkInk: linkInk)
     }
 
@@ -122,6 +124,7 @@ final class NoteTextView: NSTextView {
         didSet { if look != oldValue || !hasLook { applyLook() } }
     }
     var onFocus: (Bool) -> Void = { _ in }
+    var onSaveAsTemplate: () -> Void = {}
     private var hasLook = false
     private var isStyling = false
     /// The formatted words the cursor is in: their marks are shown, so that they can be edited.
@@ -347,6 +350,7 @@ final class NoteTextView: NSTextView {
         let menu = super.menu(for: event) ?? NSMenu()
         var items = [MenuAction.item("Bold") { [weak self] in self?.toggle(.bold) },
                      MenuAction.item("Italic") { [weak self] in self?.toggle(.italic) },
+                     MenuAction.item("Save as Template") { [weak self] in self?.onSaveAsTemplate() },
                      NSMenuItem.separator()]
         if let url = link(at: convert(event.locationInWindow, from: nil)) {
             items.insert(MenuAction.item("Open \(url.host ?? "Link")") { NSWorkspace.shared.open(url) }, at: 0)

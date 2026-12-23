@@ -80,6 +80,7 @@ struct StickyNoteView: View {
                 fontSize: CGFloat(fontSize),
                 ink: Daylight.ink(in: tone),
                 linkInk: Daylight.link(in: tone),
+                onSaveAsTemplate: saveAsTemplate,
                 onChange: {
                     manager.updateText(id: note.id, text: $0)
                     if side > restingSide { manager.bringToFront(id: note.id) }   // a grown note stays on top while you write
@@ -134,6 +135,7 @@ struct StickyNoteView: View {
         // so dragging never fights with text selection.
         .contentShape(Rectangle())
         .gesture(dragGesture)
+        .contextMenu { Button("Save as Template") { saveAsTemplate() } }
         .onTapGesture { manager.bringToFront(id: note.id) }   // clicking a note lifts it above its neighbours
     }
 
@@ -263,10 +265,22 @@ struct StickyNoteView: View {
         return permission.allowed ? when : when + ". It will not ring: notifications are switched off for this app"
     }
 
+    /// Reads the note again, so that words typed a moment ago are included.
+    private func saveAsTemplate() {
+        guard let current = manager.notes.first(where: { $0.id == note.id }) else { return }
+        navigation.tell(TemplateLibrary.shared.add(from: current))
+    }
+
     private func takeFocusIfAsked() {
         guard navigation.focusRequest == note.id else { return }
         DispatchQueue.main.async {
-            if let box = NoteTextView.view(for: note.id) { box.window?.makeFirstResponder(box) }
+            if let box = NoteTextView.view(for: note.id) {
+                box.window?.makeFirstResponder(box)
+                if let place = navigation.focusPlace {
+                    box.setSelectedRange(NSRange(location: min(place, (box.string as NSString).length), length: 0))
+                }
+            }
+            navigation.focusPlace = nil
             navigation.focusRequest = nil
         }
     }

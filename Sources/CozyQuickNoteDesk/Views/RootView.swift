@@ -17,6 +17,7 @@ struct RootView: View {
             }
         }
         .overlay(alignment: .bottom) { UndoToast() }
+        .overlay(alignment: .bottom) { MessageToast() }
         .frame(minWidth: 900, minHeight: 620)
         .background(Theme.walnut)
         .overlay {
@@ -34,6 +35,7 @@ struct RootView: View {
 struct TopBar: View {
     @Binding var tab: RoomTab
     @EnvironmentObject private var manager: NoteManager
+    @State private var showTemplates = false
     @Environment(\.roomTone) private var tone
 
     var body: some View {
@@ -60,6 +62,19 @@ struct TopBar: View {
             .buttonStyle(CozyButtonStyle(kind: .plain))
             .help("Pin a blank sticky note")
             .accessibilityLabel("New note")
+
+            Button { showTemplates = true } label: {
+                Image(systemName: "chevron.down").frame(height: 16)
+            }
+            .buttonStyle(CozyButtonStyle(kind: .plain))
+            .help("New note from a template")
+            .accessibilityLabel("New note from a template")
+            .popover(isPresented: $showTemplates, arrowEdge: .bottom) {
+                TemplatePicker { template in
+                    showTemplates = false
+                    AppNavigation.shared.addNote(from: template)
+                }
+            }
         }
         .padding(.horizontal, 16)
         .frame(height: 52)

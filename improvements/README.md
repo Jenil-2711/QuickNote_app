@@ -54,3 +54,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 38 | [A chase you can see](38-a-chase-you-can-see.md) | Polish |
 | 39 | [Lights that change smoothly](39-lights-that-change-smoothly.md) | Polish |
 | 40 | [Formatting and links](40-formatting-and-links.md) | Feature |
+| 41 | [Note templates](41-note-templates.md) | Feature |
