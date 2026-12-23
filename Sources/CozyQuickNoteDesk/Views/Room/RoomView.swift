@@ -10,6 +10,9 @@ struct RoomLook: Equatable {
     var mode: LightMode
     var speed: Double
     var blurred: Bool
+    /// Where things stand on the desk; nil while they are being arranged.
+    var desk: DeskLayout? = .standard
+    var lampFrame = RoomLayout.frame(of: .lamp)
 }
 
 /// Shows the finished picture of the room, with a small glow over each bulb.
@@ -103,12 +106,21 @@ final class RoomNSView: NSView {
             dark.frame = bounds
             room.frame = bounds
             let geometry = RoomGeometry(size: bounds.size)
-            place(lamp, at: geometry.point(fx: RoomLayout.lampShade.x, fy: RoomLayout.lampShade.y), radius: 90 * geometry.scale)
             for (i, bulb) in bulbs.enumerated() {
                 let p = FairyLightPoints.all[i]
                 place(bulb, at: geometry.point(fx: p.x, fy: p.y), radius: (20 + CGFloat(i % 3) * 5) * max(0.4, geometry.scale))
             }
         }
+        if let look { placeLampGlow(for: look) }
+    }
+
+    /// The glow under the shade, wherever the lamp stands.
+    private func placeLampGlow(for look: RoomLook) {
+        let geometry = RoomGeometry(size: bounds.size)
+        let frame = look.lampFrame
+        let shade = geometry.point(fx: Double(frame.minX + RoomLayout.lampShade.x * frame.width),
+                                   fy: Double(frame.minY + RoomLayout.lampShade.y * frame.height))
+        withoutAnimation { place(lamp, at: shade, radius: 90 * geometry.scale) }
     }
 
     private func place(_ layer: CALayer, at center: CGPoint, radius: CGFloat) {
@@ -133,8 +145,8 @@ final class RoomNSView: NSView {
         if flows { light.bulbsColor = .wheel(Double(step) / Double(Self.flowSteps)) }      // stay at the colour of the moment
 
         Self.queue.async { [weak self] in
-            let picture = renderer.picture(light, blurred: look.blurred)
-            let unlit = blinks ? renderer.picture(without, blurred: look.blurred) : nil
+            let picture = renderer.picture(light, desk: look.desk, lamp: look.lampFrame, blurred: look.blurred)
+            let unlit = blinks ? renderer.picture(without, desk: look.desk, lamp: look.lampFrame, blurred: look.blurred) : nil
             let lampGlow = renderer.glow(.lampGlow)
             let bulbGlow = renderer.glow(look.light.bulbsColor)
             let flowGlows = flows ? (0..<Self.flowSteps).compactMap { renderer.glow(.wheel(Double($0) / Double(Self.flowSteps))) } : []
@@ -145,6 +157,7 @@ final class RoomNSView: NSView {
                 self.flowGlows = flowGlows
                 self.show(picture, on: self.room)
                 self.show(unlit, on: self.dark)
+                self.placeLampGlow(for: look)
                 self.withoutAnimation {
                     self.dark.isHidden = unlit == nil
                     self.lamp.contents = lampGlow
@@ -321,7 +334,7 @@ final class RoomNSView: NSView {
         light.bulbsColor = .wheel(Double(step) / Double(Self.flowSteps))
 
         Self.queue.async { [weak self] in
-            let picture = renderer.picture(light, blurred: false)
+            let picture = renderer.picture(light, desk: look.desk, lamp: look.lampFrame, blurred: false)
             DispatchQueue.main.async {
                 guard let self, wanted == self.request, self.isMoving, let picture else { return }
                 self.fade(self.room, to: picture, over: seconds)

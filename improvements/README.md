@@ -58,3 +58,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 42 | [Tidy the board](42-tidy-the-board.md) | Feature |
 | 43 | [Select many notes](43-select-many-notes.md) | Feature |
 | 44 | [Soft sounds](44-soft-sounds.md) | Feature |
+| 45 | [Arrange the desk](45-arrange-the-desk.md) | Feature |

@@ -41,6 +41,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window = nil
         AppNavigation.shared.focusedNoteID = nil
         BoardSelection.shared.clear()
+        DeskArrangement.shared.stop()
         AppResources.clearCache()                // frees the decoded room picture and textures
         NSApp.setActivationPolicy(.accessory)    // Dock icon disappears, shortcut keeps working
     }

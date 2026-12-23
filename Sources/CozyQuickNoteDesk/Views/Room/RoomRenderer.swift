@@ -18,14 +18,17 @@ final class RoomRenderer: @unchecked Sendable {
     static let size = RoomLayout.imageSize
 
     private let space = CGColorSpace(name: CGColorSpace.sRGB)!
-    /// The evenly lit room with everything on the desk, painted once.
-    private lazy var unlit: CGImage? = paintUnlit()
+    /// The evenly lit room with the things on the desk, painted once for each arrangement of the desk.
+    private var unlit: (desk: DeskLayout?, image: CGImage)?
     private lazy var maps: [String: CGImage] = ["ambient", "lamp", "bulbs"].reduce(into: [:]) {
         $0[$1] = AppResources.cgImage("light_\($1)")
     }
 
-    func picture(_ light: RoomLight, blurred: Bool) -> CGImage? {
-        guard let unlit, let shine = paintLight(light) else { return nil }
+    /// - Parameters:
+    ///   - desk: where things stand, or nil for an empty desk (while it is being arranged)
+    ///   - lamp: where the lamp gives its light, as fractions of the room
+    func picture(_ light: RoomLight, desk: DeskLayout? = .standard, lamp: CGRect = RoomLayout.frame(of: .lamp), blurred: Bool) -> CGImage? {
+        guard let unlit = unlitRoom(desk), let shine = paintLight(light, lamp: lamp) else { return nil }
         // Behind a panel the room is blurred, so a small picture is enough.
         let size = blurred ? CGSize(width: Self.size.width / 4, height: Self.size.height / 4) : Self.size
         guard let context = context(size) else { return nil }
@@ -56,13 +59,20 @@ final class RoomRenderer: @unchecked Sendable {
                   space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     }
 
-    private func paintUnlit() -> CGImage? {
+    private func unlitRoom(_ desk: DeskLayout?) -> CGImage? {
+        if let unlit, unlit.desk == desk { return unlit.image }
+        guard let image = paintUnlit(desk) else { return nil }
+        unlit = (desk, image)
+        return image
+    }
+
+    private func paintUnlit(_ desk: DeskLayout?) -> CGImage? {
         guard let context = context(Self.size) else { return nil }
         let all = CGRect(origin: .zero, size: Self.size)
         context.setFillColor(CGColor(srgbRed: 0.80, green: 0.66, blue: 0.50, alpha: 1))      // if the picture is missing
         context.fill(all)
         if let room = AppResources.cgImage("room") { context.draw(room, in: all) }
-        for entry in RoomLayout.items {
+        for entry in desk?.visible ?? [] {
             guard let image = AppResources.cgImage("item_\(entry.item.rawValue)") else { continue }
             let f = entry.frame
             context.draw(image, in: CGRect(x: f.minX * all.width, y: (1 - f.maxY) * all.height,      // y runs upward here
@@ -72,7 +82,7 @@ final class RoomRenderer: @unchecked Sendable {
     }
 
     /// Daylight, plus the lamp, plus the string of lights. Light is soft, so this is a small picture.
-    private func paintLight(_ light: RoomLight) -> CGImage? {
+    private func paintLight(_ light: RoomLight, lamp: CGRect) -> CGImage? {
         let size = CGSize(width: Self.size.width / 4, height: Self.size.height / 4)
         let all = CGRect(origin: .zero, size: size)
         guard let sum = context(size) else { return nil }
@@ -86,7 +96,14 @@ final class RoomRenderer: @unchecked Sendable {
         for (name, level, color) in [("lamp", light.lamp, LightColor.lampGlow), ("bulbs", light.bulbs, light.bulbsColor)]
         where level > 0 {
             guard let map = maps[name], let tinted = context(size) else { continue }
-            tinted.draw(map, in: all)
+            if name == "lamp" {
+                // This map is twice the size of the room; its middle follows the lamp.
+                let middle = CGPoint(x: (lamp.minX + RoomLayout.lampLight.x * lamp.width) * size.width,
+                                     y: (1 - lamp.minY - RoomLayout.lampLight.y * lamp.height) * size.height)      // y runs upward here
+                tinted.draw(map, in: CGRect(x: middle.x - size.width, y: middle.y - size.height, width: size.width * 2, height: size.height * 2))
+            } else {
+                tinted.draw(map, in: all)
+            }
             tinted.setBlendMode(.multiply)
             tinted.setFillColor(color.cgColor)
             tinted.fill(all)

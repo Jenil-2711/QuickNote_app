@@ -27,8 +27,13 @@ enum RoomLayout {
         items.first { $0.item == item }?.frame ?? .zero
     }
 
-    /// The middle of the lamp's shade, where its light comes from.
-    static let lampShade = CGPoint(x: 0.13417, y: 0.75733)
+    /// Points on the lamp, as fractions (0...1) of its own frame: the middle of its shade, and the middle
+    /// of light_lamp.jpg, which is twice as wide and high as the room.
+    static let lampShade = CGPoint(x: 0.83422, y: 0.35231)
+    static let lampLight = CGPoint(x: 0.96684, y: 0.40214)
+
+    /// The desk begins here, from the top of the room image.
+    static let deskTop = 0.77667
 
     /// The free spot on the wall where the app draws the light switches.
     static let switchboard = CGRect(x: 0.06667, y: 0.58133, width: 0.07917, height: 0.07733)

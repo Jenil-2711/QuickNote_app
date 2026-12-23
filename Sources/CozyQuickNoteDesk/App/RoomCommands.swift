@@ -15,11 +15,35 @@ struct RoomCommands: Commands {
             }
             .keyboardShortcut("l", modifiers: [.command, .option])
 
+            EditRoomItems()
+
             Divider()
 
             ForEach(RoomTime.allCases) { time in
                 Button(time.label) { RoomLighting.shared.time = time }
             }
         }
+    }
+}
+
+/// The same as the buttons in the top bar while you arrange the desk.
+private struct EditRoomItems: View {
+    @ObservedObject private var desk = DeskArrangement.shared
+
+    var body: some View {
+        Button(desk.isEditing ? "Finish Arranging the Desk" : "Edit Room") {
+            if desk.isEditing {
+                desk.finish()
+            } else {
+                AppNavigation.shared.tab = .board
+                MainWindowController.shared.show()
+                desk.begin()
+            }
+        }
+        .keyboardShortcut("e", modifiers: [.command, .option])
+        Button("Cancel Arranging") { desk.cancel() }
+            .disabled(!desk.isEditing)
+        Button("Reset the Desk") { desk.reset() }
+            .disabled(desk.layout == .standard)
     }
 }

@@ -41,6 +41,7 @@ struct RoomBackground: View {
     var isBlurred = false
 
     @ObservedObject private var lighting = RoomLighting.shared
+    @ObservedObject private var desk = DeskArrangement.shared
     /// With "Reduce Motion" switched on in System Settings, the lights stay still.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.daylight) private var daylight
@@ -54,7 +55,7 @@ struct RoomBackground: View {
 
     private var look: RoomLook {
         let strength = Daylight.lampStrength(in: daylight)
-        let lamp = lighting.lampOn ? lighting.lampLevel : 0
+        let lamp = lighting.lampOn && !desk.layout.isPutAway(.lamp) ? lighting.lampLevel : 0
         let bulbs = lighting.lightsOn ? lighting.lightsLevel : 0
         let mode = reduceMotion ? LightMode.steady : lighting.lightsMode
         return RoomLook(
@@ -62,7 +63,9 @@ struct RoomBackground: View {
                              bulbsColor: lighting.lightsColor),
             lampGlow: lamp, bulbsGlow: bulbs,
             mode: mode,
-            speed: lighting.lightsSpeed, blurred: isBlurred
+            speed: lighting.lightsSpeed, blurred: isBlurred,
+            desk: desk.isEditing && !isBlurred ? nil : desk.layout,
+            lampFrame: desk.layout.frame(of: .lamp)
         )
     }
 }

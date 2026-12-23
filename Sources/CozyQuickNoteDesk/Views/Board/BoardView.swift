@@ -4,6 +4,7 @@ import SwiftUI
 struct BoardView: View {
     @EnvironmentObject private var manager: NoteManager
     @ObservedObject private var navigation = AppNavigation.shared
+    @ObservedObject private var desk = DeskArrangement.shared
     /// The box you draw on the empty board to select notes, and what was selected before it.
     @State private var marquee: CGRect?
     @State private var selectedBefore: Set<UUID> = []
@@ -26,8 +27,10 @@ struct BoardView: View {
                         BoardSelection.shared.clear()
                     }
                     .gesture(marqueeGesture(on: room.boardRect))
+                    .allowsHitTesting(!desk.isEditing)
 
                 RoomControls(room: room)
+                    .allowsHitTesting(!desk.isEditing)
 
                 // Notes are laid out from the top-left corner and moved with .offset,
                 // so each note only occupies (and only catches clicks on) its own area.
@@ -38,6 +41,10 @@ struct BoardView: View {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                .allowsHitTesting(!desk.isEditing)
+                .opacity(desk.isEditing ? 0.35 : 1)          // the notes step back while you arrange the desk
+
+                if desk.mode != .off { DeskPieces(room: room) }
 
                 if let marquee {
                     Rectangle()
@@ -62,7 +69,10 @@ struct BoardView: View {
                     SelectionBar()
                 }
             }
-            .onDisappear { BoardSelection.shared.clear() }
+            .onDisappear {
+                BoardSelection.shared.clear()
+                desk.finish()
+            }
             .onAppear { tidyIfAsked(on: room.boardRect.size) }
             .onChange(of: navigation.tidyRequest) { _ in tidyIfAsked(on: room.boardRect.size) }
         }

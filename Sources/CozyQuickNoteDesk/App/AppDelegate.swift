@@ -143,6 +143,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 selection.clear()
                 return nil
             }
+            if DeskArrangement.shared.isEditing, MainWindowController.shared.owns(window) {
+                DeskArrangement.shared.finish()
+                return nil
+            }
             if window is LeafPanel {
                 LeafCaptureController.shared.hide()
                 return nil

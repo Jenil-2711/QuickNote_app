@@ -21,6 +21,7 @@ extension EnvironmentValues {
 /// Works out the light once for the whole window, so the room and everything in it always agree.
 struct InRoomLight: ViewModifier {
     @ObservedObject private var lighting = RoomLighting.shared
+    @ObservedObject private var desk = DeskArrangement.shared
     @State private var systemIsDark = Self.isDark(NSApp.effectiveAppearance)
     @State private var now = Date()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -32,7 +33,7 @@ struct InRoomLight: ViewModifier {
         let daylight = lighting.time.light(at: now, systemIsDark: systemIsDark)
         // Notes keep one calm tone while the lights change colour, so nothing you read flickers.
         let bulbs = lighting.lightsOn && lighting.lightsMode != .flow ? lighting.lightsLevel : 0
-        let tone = Daylight.tone(in: daylight, lamp: lighting.lampOn ? lighting.lampLevel : 0,
+        let tone = Daylight.tone(in: daylight, lamp: lighting.lampOn && !desk.layout.isPutAway(.lamp) ? lighting.lampLevel : 0,
                                  bulbs: bulbs, bulbsColor: lighting.lightsColor)
         content
             .environment(\.daylight, daylight)

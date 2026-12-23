@@ -56,6 +56,28 @@ final class RoomPaintingTests: XCTestCase {
         XCTAssertGreaterThan(body.brightness, desk.brightness + 0.15)
     }
 
+    func testTheLightMovesWithTheLamp() throws {
+        let right = CGRect(x: 0.72, y: 0.93, width: 0.1, height: 0.05)
+        var desk = DeskLayout()
+        desk.move(.lamp, dx: 0.62, dy: 0.1)
+        let night = light(Daylight.night, lamp: 0.8)
+        let usual = try average(renderer.picture(night, blurred: false), right).brightness
+        let moved = try average(renderer.picture(night, desk: desk, lamp: desk.frame(of: .lamp), blurred: false), right).brightness
+        XCTAssertGreaterThan(moved, usual * 1.2)
+    }
+
+    func testAnItemPutAwayIsNotPainted() throws {
+        var desk = DeskLayout()
+        desk.putAway(.notebook)
+        let day = light(LightColor(red: 1, green: 1, blue: 1))
+        let place = RoomLayout.frame(of: .notebook).insetBy(dx: 0.03, dy: 0.02)
+        let with = try average(renderer.picture(day, blurred: false), place).brightness
+        let without = try average(renderer.picture(day, desk: desk, blurred: false), place).brightness
+        let empty = try average(renderer.picture(day, desk: nil, blurred: false), place).brightness
+        XCTAssertGreaterThan(with, without + 0.15)              // the pink notebook is lighter than the wood
+        XCTAssertEqual(without, empty, accuracy: 0.01)
+    }
+
     func testPaintingIsQuick() {
         _ = renderer.picture(light(Daylight.day), blurred: false)               // the first one also loads the pictures
         let start = Date()

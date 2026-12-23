@@ -37,6 +37,7 @@ struct TopBar: View {
     @EnvironmentObject private var manager: NoteManager
     @State private var showTemplates = false
     @State private var showTidy = false
+    @ObservedObject private var desk = DeskArrangement.shared
     @Environment(\.roomTone) private var tone
 
     var body: some View {
@@ -47,6 +48,25 @@ struct TopBar: View {
             Text(AppConstants.appName)
                 .font(Theme.serif(15))
                 .foregroundColor(Theme.cream)
+            if desk.isEditing {
+                DeskEditControls()
+            } else {
+                usualControls
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 52)
+        .background(WoodSurface())
+        .colorMultiply(tone.color)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Color.black.opacity(0.45)).frame(height: 1)
+        }
+        .shadow(color: .black.opacity(0.45), radius: 6, x: 0, y: 3)
+        .zIndex(1)
+    }
+
+    @ViewBuilder
+    private var usualControls: some View {
             Spacer()
             HStack(spacing: 6) {
                 ForEach(RoomTab.allCases) { item in
@@ -54,6 +74,17 @@ struct TopBar: View {
                 }
             }
             Spacer()
+            Button {
+                tab = .board
+                BoardSelection.shared.clear()
+                desk.begin()
+            } label: {
+                Image(systemName: "chair.lounge").frame(height: 16)
+            }
+            .buttonStyle(CozyButtonStyle(kind: .plain))
+            .help("Edit room: arrange the things on the desk")
+            .accessibilityLabel("Edit room")
+
             Button { showTidy = true } label: {
                 Label("Tidy", systemImage: "square.grid.2x2")
             }
@@ -102,16 +133,6 @@ struct TopBar: View {
                     AppNavigation.shared.addNote(from: template)
                 }
             }
-        }
-        .padding(.horizontal, 16)
-        .frame(height: 52)
-        .background(WoodSurface())
-        .colorMultiply(tone.color)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Color.black.opacity(0.45)).frame(height: 1)
-        }
-        .shadow(color: .black.opacity(0.45), radius: 6, x: 0, y: 3)
-        .zIndex(1)
     }
 
     private func tabButton(_ item: RoomTab) -> some View {

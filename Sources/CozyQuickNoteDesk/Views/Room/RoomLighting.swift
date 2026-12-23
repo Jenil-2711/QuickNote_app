@@ -97,6 +97,16 @@ enum Daylight {
         return LightColor(red: channel(\.red), green: channel(\.green), blue: channel(\.blue))
     }
 
+    /// About how light it is on the desk, for its things while they are separate pieces.
+    static func onDesk(in light: LightColor, lamp: Double, bulbs: Double, bulbsColor: LightColor) -> LightColor {
+        let strength = lampStrength(in: light)
+        func channel(_ part: KeyPath<LightColor, Double>) -> Double {
+            let added = 0.25 * lamp * LightColor.lampGlow[keyPath: part] + 0.22 * bulbs * bulbsColor[keyPath: part]
+            return min(0.92 * light[keyPath: part] + strength * added, 1)
+        }
+        return LightColor(red: channel(\.red), green: channel(\.green), blue: channel(\.blue))
+    }
+
     /// The ink on the notes in that light: it darkens faster than the paper, so words stay clear.
     static func ink(in tone: LightColor) -> LightColor {
         LightColor.ink.lit(by: tone).lit(by: tone).lit(by: tone)

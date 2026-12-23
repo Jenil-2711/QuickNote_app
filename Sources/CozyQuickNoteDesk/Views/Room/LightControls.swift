@@ -5,37 +5,47 @@ import SwiftUI
 struct RoomControls: View {
     let room: RoomGeometry
     @ObservedObject private var lighting = RoomLighting.shared
+    @ObservedObject private var desk = DeskArrangement.shared
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            place(RoomLayout.frame(of: .lamp)) {
-                Button { lighting.lampOn.toggle() } label: {
-                    Color.clear.contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    ForEach([1.0, 0.75, 0.5, 0.25], id: \.self) { level in
-                        Button("\(Int(level * 100))% bright") {
-                            lighting.lampLevel = level
-                            lighting.lampOn = true
+            if !desk.layout.isPutAway(.lamp) {
+                place(desk.layout.frame(of: .lamp)) {
+                    Button { lighting.lampOn.toggle() } label: {
+                        Color.clear.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        ForEach([1.0, 0.75, 0.5, 0.25], id: \.self) { level in
+                            Button("\(Int(level * 100))% bright") {
+                                lighting.lampLevel = level
+                                lighting.lampOn = true
+                            }
                         }
                     }
+                    .help(lighting.lampOn ? "Switch the lamp off (right-click to dim)" : "Switch the lamp on")
+                    .accessibilityLabel("Desk lamp")
+                    .accessibilityValue(lighting.lampOn ? "On" : "Off")
                 }
-                .help(lighting.lampOn ? "Switch the lamp off (right-click to dim)" : "Switch the lamp on")
-                .accessibilityLabel("Desk lamp")
-                .accessibilityValue(lighting.lampOn ? "On" : "Off")
             }
 
-            place(RoomLayout.switchboard) { Switchboard() }
+            // With the remote put away, its panel (Room menu) opens from the switches.
+            place(RoomLayout.switchboard) {
+                Switchboard()
+                    .popover(isPresented: Binding(get: { lighting.showRemote && desk.layout.isPutAway(.remote) },
+                                                  set: { lighting.showRemote = $0 }), arrowEdge: .trailing) { LightRemote() }
+            }
 
-            place(RoomLayout.frame(of: .remote)) {
-                Button { lighting.showRemote = true } label: {
-                    Color.clear.contentShape(Rectangle())
+            if !desk.layout.isPutAway(.remote) {
+                place(desk.layout.frame(of: .remote)) {
+                    Button { lighting.showRemote = true } label: {
+                        Color.clear.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Open the light remote")
+                    .accessibilityLabel("Light remote")
+                    .popover(isPresented: $lighting.showRemote, arrowEdge: .top) { LightRemote() }
                 }
-                .buttonStyle(.plain)
-                .help("Open the light remote")
-                .accessibilityLabel("Light remote")
-                .popover(isPresented: $lighting.showRemote, arrowEdge: .top) { LightRemote() }
             }
         }
         .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)

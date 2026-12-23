@@ -68,6 +68,7 @@ Prefer to build it yourself? Clone the repo and run `./scripts/build_app.sh --in
 - 🔔 **Reminders**: a bell on each note sets a countdown or an exact time; macOS notifies you, and clicking the notification opens the note.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
+- 🪴 **Edit room**: arrange the lamp, the plant and everything else on the desk, or put things away.
 - 🖱️ **Select many notes**: `⇧`-click or draw a box around them, then move, colour, star, archive or delete them together.
 - 🔈 **Soft sounds**, off until you want them: a pin, a pencil tick and a rustle of paper.
 - 🧹 **Tidy**: one button puts the board in order, by colour, date or importance, so that no note covers another, and Undo brings your own arrangement back.

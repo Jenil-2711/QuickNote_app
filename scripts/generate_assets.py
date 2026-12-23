@@ -307,10 +307,13 @@ dd = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H * 0.46) / (H / 2)) ** 2)
 save_light("ambient", 1.0 - 0.36 * np.clip(dd - 0.35, 0, 1.2) ** 1.5)
 
 # the lamp: a pool on the desk under the shade, and a wide soft reach into the room
+# The lamp can be moved, so its map is twice the size of the room, with the light in the middle.
 lx, ly = 372, 1150
-pool = np.exp(-(((xx - lx - 40) / 330) ** 2 + ((yy - ly - 110) / 150) ** 2))
-near = np.exp(-(((xx - lx) / 300) ** 2 + ((yy - ly) / 260) ** 2))
-wide = 1 / (1 + (((xx - lx) / 900) ** 2 + ((yy - ly) / 620) ** 2)) ** 2
+dy, dx = (np.mgrid[0:LH, 0:LW].astype(np.float32) + 0.5) * 8
+dx, dy = dx - W, dy - H
+pool = np.exp(-(((dx - 40) / 330) ** 2 + ((dy - 110) / 150) ** 2))
+near = np.exp(-((dx / 300) ** 2 + (dy / 260) ** 2))
+wide = 1 / (1 + ((dx / 900) ** 2 + (dy / 620) ** 2)) ** 2
 save_light("lamp", 0.55 * pool + 0.40 * near + 0.42 * wide)
 
 # the string of bulbs: bright close to every bulb, and everything in reach of any of them is lit a little
@@ -327,6 +330,7 @@ paper_tile(512).save(RES / "paper.jpg", quality=92)
 
 # ------------------------------------------------------------ Swift constants
 (x0, y0, x1, y1) = CORK
+lamp = next(p for p in placed if p[0] == "lamp")
 item_rows = ",\n".join(
     f"        (.{n}, CGRect(x: {ix / W:.5f}, y: {iy / H:.5f}, width: {iw / W:.5f}, height: {ih / H:.5f}))"
     for n, ix, iy, iw, ih in placed)
@@ -352,8 +356,13 @@ enum RoomLayout {{
         items.first {{ $0.item == item }}?.frame ?? .zero
     }}
 
-    /// The middle of the lamp's shade, where its light comes from.
-    static let lampShade = CGPoint(x: {322 / W:.5f}, y: {1136 / H:.5f})
+    /// Points on the lamp, as fractions (0...1) of its own frame: the middle of its shade, and the middle
+    /// of light_lamp.jpg, which is twice as wide and high as the room.
+    static let lampShade = CGPoint(x: {(322 - lamp[1]) / lamp[3]:.5f}, y: {(1136 - lamp[2]) / lamp[4]:.5f})
+    static let lampLight = CGPoint(x: {(lx - lamp[1]) / lamp[3]:.5f}, y: {(ly - lamp[2]) / lamp[4]:.5f})
+
+    /// The desk begins here, from the top of the room image.
+    static let deskTop = {DESK_Y / H:.5f}
 
     /// The free spot on the wall where the app draws the light switches.
     static let switchboard = CGRect(x: {160 / W:.5f}, y: {872 / H:.5f}, width: {190 / W:.5f}, height: {116 / H:.5f})
