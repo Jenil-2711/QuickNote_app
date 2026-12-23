@@ -10,6 +10,8 @@ struct RoomLight: Equatable {
     /// 0 when the string of lights is off.
     var bulbs: Double
     var bulbsColor: LightColor
+    /// 0 when the candle is out.
+    var candle: Double = 0
 }
 
 /// Paints the room with its light into one finished picture. That takes a moment of work once, each
@@ -20,7 +22,10 @@ final class RoomRenderer: @unchecked Sendable {
 
     private let space = CGColorSpace(name: CGColorSpace.sRGB)!
     /// The evenly lit room with the things on the desk, painted once for each arrangement of the desk.
-    private var unlit: (desk: DeskLayout?, shelf: ShelfContent, image: CGImage)?
+    private var unlit: (desk: DeskLayout?, shelf: ShelfContent, hasWindow: Bool, image: CGImage)?
+    /// What is seen through the window, painted once for each view, weather and hour.
+    private var outside: (look: WindowLook, sky: Sky, desk: DeskLayout?, image: CGImage)?
+    private var glass: (desk: DeskLayout?, image: CGImage)?
     private let photos: PhotoStore
 
     init(photos: PhotoStore = PhotoStore()) { self.photos = photos }
@@ -32,8 +37,9 @@ final class RoomRenderer: @unchecked Sendable {
     /// - Parameters:
     ///   - desk: where things stand, or nil for an empty desk (while it is being arranged)
     ///   - lamp: where the lamp gives its light, as fractions of the room
-    func picture(_ light: RoomLight, desk: DeskLayout? = .standard, shelf: ShelfContent = .empty, lamp: CGRect = RoomLayout.frame(of: .lamp), blurred: Bool) -> CGImage? {
-        guard let unlit = unlitRoom(desk, shelf), let shine = paintLight(light, lamp: lamp) else { return nil }
+    func picture(_ light: RoomLight, desk: DeskLayout? = .standard, shelf: ShelfContent = .empty, window: WindowLook? = nil,
+                 lamp: CGRect = RoomLayout.frame(of: .lamp), blurred: Bool) -> CGImage? {
+        guard let unlit = unlitRoom(desk, shelf, hasWindow: window != nil), let shine = paintLight(light, lamp: lamp) else { return nil }
         // Behind a panel the room is blurred, so a small picture is enough.
         let size = blurred ? CGSize(width: Self.size.width / 4, height: Self.size.height / 4) : Self.size
         guard let context = context(size) else { return nil }
@@ -42,6 +48,12 @@ final class RoomRenderer: @unchecked Sendable {
         context.draw(unlit, in: all)
         context.setBlendMode(.multiply)
         context.draw(shine, in: all)
+        if let window, let view = paintOutside(window, Sky(in: light.daylight), desk) {
+            // The room is black where the glass is, so the view is simply added: it has its own light.
+            context.setBlendMode(.plusLighter)
+            let height = size.height * Self.wall.height / Self.size.height
+            context.draw(view, in: CGRect(x: 0, y: size.height - height, width: size.width, height: height))
+        }
         guard let sharp = context.makeImage() else { return nil }
         return blurred ? blur(sharp) : sharp
     }
@@ -104,25 +116,179 @@ final class RoomRenderer: @unchecked Sendable {
                   space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     }
 
-    private func unlitRoom(_ desk: DeskLayout?, _ shelf: ShelfContent) -> CGImage? {
-        if let unlit, unlit.desk == desk, unlit.shelf == shelf { return unlit.image }
-        guard let image = paintUnlit(desk, shelf) else { return nil }
-        unlit = (desk, shelf, image)
+    private func unlitRoom(_ desk: DeskLayout?, _ shelf: ShelfContent, hasWindow: Bool) -> CGImage? {
+        if let unlit, unlit.desk == desk, unlit.shelf == shelf, unlit.hasWindow == hasWindow { return unlit.image }
+        guard let image = paintUnlit(desk, shelf, hasWindow: hasWindow) else { return nil }
+        unlit = (desk, shelf, hasWindow, image)
         return image
     }
 
-    private func paintUnlit(_ desk: DeskLayout?, _ shelf: ShelfContent) -> CGImage? {
+    private func paintUnlit(_ desk: DeskLayout?, _ shelf: ShelfContent, hasWindow: Bool) -> CGImage? {
         guard let context = context(Self.size) else { return nil }
         let all = CGRect(origin: .zero, size: Self.size)
         context.setFillColor(CGColor(srgbRed: 0.80, green: 0.66, blue: 0.50, alpha: 1))      // if the picture is missing
         context.fill(all)
-        if let room = AppResources.cgImage("room") { context.draw(room, in: all) }
+        if let room = AppResources.cgImage(hasWindow ? "room_window" : "room") { context.draw(room, in: all) }
         paint(shelf, in: context)
         for entry in desk?.visible ?? [] {
             guard let image = AppResources.cgImage("item_\(entry.item.rawValue)") else { continue }
             let f = entry.frame
             context.draw(image, in: CGRect(x: f.minX * all.width, y: (1 - f.maxY) * all.height,      // y runs upward here
                                            width: f.width * all.width, height: f.height * all.height))
+        }
+        return context.makeImage()
+    }
+
+    // MARK: - The window
+
+    /// The part of the room above the desk, where the window is.
+    static let wall = CGSize(width: size.width, height: (size.height * CGFloat(RoomLayout.deskTop)).rounded())
+
+    /// White where the view is free: not behind posts, shelves, leaves or things on the desk.
+    func freeGlass(_ desk: DeskLayout?) -> CGImage? {
+        if let glass, glass.desk == desk { return glass.image }
+        guard let all = AppResources.cgImage("window_glass"), let context = context(Self.wall) else { return nil }
+        context.draw(all, in: CGRect(origin: .zero, size: Self.wall))
+        context.setBlendMode(.destinationOut)
+        let below = Self.size.height - Self.wall.height
+        for entry in desk?.visible ?? [] where entry.frame.minY < CGFloat(RoomLayout.deskTop) {
+            guard let image = AppResources.cgImage("item_\(entry.item.rawValue)") else { continue }
+            let f = entry.frame
+            context.draw(image, in: CGRect(x: f.minX * Self.size.width, y: (1 - f.maxY) * Self.size.height - below,
+                                           width: f.width * Self.size.width, height: f.height * Self.size.height))
+        }
+        guard let image = context.makeImage() else { return nil }
+        glass = (desk, image)
+        return image
+    }
+
+    private func paintOutside(_ look: WindowLook, _ sky: Sky, _ desk: DeskLayout?) -> CGImage? {
+        if let outside, outside.look == look, outside.sky == sky, outside.desk == desk { return outside.image }
+        guard let context = context(Self.wall), let glass = freeGlass(desk) else { return nil }
+        let all = CGRect(origin: .zero, size: Self.wall)
+        context.interpolationQuality = .high
+        if look.view == .own {
+            if let name = look.picture, let photo = photos.image(name) {
+                let place = FramePhoto(file: name).place(photo: CGSize(width: photo.width, height: photo.height), in: Self.wall)
+                context.draw(photo, in: CGRect(x: place.minX, y: Self.wall.height - place.maxY, width: place.width, height: place.height))
+            }
+            context.setBlendMode(.multiply)
+            context.setFillColor(sky.dimmed(.white).cgColor)
+            context.fill(all)
+            context.setBlendMode(.normal)
+        } else {
+            for (light, share) in [("day", 1), ("sunset", sky.sunset), ("night", sky.night)] where share > 0 {
+                guard let view = AppResources.cgImage("view_\(look.view.picture(in: look.weather))_\(light)") else { continue }
+                context.setAlpha(CGFloat(share))
+                context.draw(view, in: all)
+            }
+        }
+        let veil = look.weather.veil
+        context.setAlpha(CGFloat(veil.strength))
+        context.setFillColor(sky.dimmed(veil.color).cgColor)
+        context.fill(all)
+        if look.weather.clouds > 0, look.weather != .cloudy, let clouds = clouds(sky) {
+            context.setAlpha(CGFloat(look.weather.clouds))
+            context.draw(clouds, in: CGRect(x: 0, y: all.height - 620, width: all.width, height: 620))
+        }
+        context.setAlpha(1)
+        context.setBlendMode(.destinationIn)
+        context.draw(glass, in: all)
+        guard let image = context.makeImage() else { return nil }
+        outside = (look, sky, desk, image)
+        return image
+    }
+
+    /// One round of the clouds, in the light of the hour.
+    private func clouds(_ sky: Sky) -> CGImage? {
+        guard let shape = AppResources.cgImage("weather_clouds"),
+              let context = context(CGSize(width: shape.width, height: shape.height)) else { return nil }
+        let all = CGRect(x: 0, y: 0, width: shape.width, height: shape.height)
+        context.draw(shape, in: all)
+        context.setBlendMode(.sourceAtop)
+        context.setFillColor(sky.dimmed(LightColor(red: 0.86, green: 0.88, blue: 0.90)).cgColor)
+        context.fill(all)
+        return context.makeImage()
+    }
+
+    /// A sheet of weather, at half the size of the room picture: these are small, soft things.
+    func paint(_ sheet: WeatherSheet, _ sky: Sky) -> CGImage? {
+        if sheet.kind == .clouds {
+            // Two rounds side by side, so that it can drift by one.
+            guard let round = clouds(sky), let context = context(CGSize(width: sheet.tile.width, height: sheet.tile.height / 2)) else { return nil }
+            for x in [0, sheet.tile.width / 2] {
+                context.draw(round, in: CGRect(x: x, y: 0, width: sheet.tile.width / 2, height: sheet.tile.height / 2))
+            }
+            return context.makeImage()
+        }
+        let cover = sheet.cover(Self.wall)
+        let size = CGSize(width: cover.width, height: cover.height + sheet.tile.height)
+        guard let context = context(CGSize(width: (size.width / 2).rounded(), height: (size.height / 2).rounded())) else { return nil }
+        context.scaleBy(x: 0.5, y: 0.5)
+        context.setLineCap(.round)
+        var random = Steady(seed: UInt64(sheet.count) * 7919 + 17)
+        let leaf = [LightColor(red: 0.81, green: 0.42, blue: 0.17), LightColor(red: 0.75, green: 0.29, blue: 0.16), LightColor(red: 0.87, green: 0.65, blue: 0.27)]
+        for i in 0..<sheet.count {
+            let x = CGFloat.random(in: 0..<sheet.tile.width, using: &random), y = CGFloat.random(in: 0..<sheet.tile.height, using: &random)
+            let large = CGFloat.random(in: 0.55...1.25, using: &random) * sheet.size
+            let alpha = CGFloat.random(in: 0.45...1, using: &random), turn = CGFloat.random(in: 0...(.pi), using: &random)
+            // The same drop on every tile, and one tile further out on each side.
+            for tx in stride(from: x - sheet.tile.width, to: size.width + sheet.tile.width, by: sheet.tile.width) {
+                for ty in stride(from: y - sheet.tile.height, to: size.height + sheet.tile.height, by: sheet.tile.height) {
+                    switch sheet.kind {
+                    case .rain:
+                        context.setStrokeColor(sky.dimmed(LightColor(red: 0.86, green: 0.90, blue: 0.94)).cgColor.copy(alpha: alpha * 0.7) ?? .clear)
+                        context.setLineWidth(2)
+                        context.strokeLineSegments(between: [CGPoint(x: tx, y: ty), CGPoint(x: tx, y: ty + large)])
+                    case .snow:
+                        context.setFillColor(sky.dimmed(.white).mixed(with: .white, 0.25).cgColor.copy(alpha: alpha) ?? .clear)
+                        context.fillEllipse(in: CGRect(x: tx - large, y: ty - large, width: large * 2, height: large * 2))
+                    case .leaves:
+                        context.saveGState()
+                        context.translateBy(x: tx, y: ty)
+                        context.rotate(by: turn)
+                        context.setFillColor(sky.dimmed(leaf[i % leaf.count]).cgColor.copy(alpha: 0.92) ?? .clear)
+                        context.beginPath()
+                        context.move(to: CGPoint(x: -large * 1.6, y: 0))
+                        context.addQuadCurve(to: CGPoint(x: large * 1.6, y: 0), control: CGPoint(x: 0, y: large * 1.3))
+                        context.addQuadCurve(to: CGPoint(x: -large * 1.6, y: 0), control: CGPoint(x: 0, y: -large * 1.3))
+                        context.fillPath()
+                        context.restoreGState()
+                    case .clouds:
+                        break
+                    }
+                }
+            }
+        }
+        return context.makeImage()
+    }
+
+    /// Random numbers that are the same every time, so the weather looks the same after each change of light.
+    private struct Steady: RandomNumberGenerator {
+        var seed: UInt64
+        mutating func next() -> UInt64 {
+            seed &+= 0x9E37_79B9_7F4A_7C15
+            var z = seed
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return z ^ (z >> 31)
+        }
+    }
+
+    /// The candle in the lantern with its flame, 40 by 100 points of the room picture.
+    func candle() -> CGImage? {
+        guard let context = context(CGSize(width: 80, height: 200)) else { return nil }
+        context.scaleBy(x: 2, y: 2)
+        context.setFillColor(CGColor(srgbRed: 0.80, green: 0.72, blue: 0.58, alpha: 1))
+        context.fill(CGRect(x: 13, y: 0, width: 14, height: 34))
+        for (color, half, height) in [(CGColor(srgbRed: 0.92, green: 0.56, blue: 0.22, alpha: 0.95), CGFloat(6), CGFloat(30)),
+                                      (CGColor(srgbRed: 1, green: 0.86, blue: 0.56, alpha: 1), 3, 17)] {
+            context.setFillColor(color)
+            context.beginPath()
+            context.move(to: CGPoint(x: 20, y: 36 + height))
+            context.addCurve(to: CGPoint(x: 20, y: 36), control1: CGPoint(x: 20 + half, y: 36 + height * 0.55), control2: CGPoint(x: 20 + half * 1.7, y: 36))
+            context.addCurve(to: CGPoint(x: 20, y: 36 + height), control1: CGPoint(x: 20 - half * 1.7, y: 36), control2: CGPoint(x: 20 - half, y: 36 + height * 0.55))
+            context.fillPath()
         }
         return context.makeImage()
     }
@@ -248,6 +414,13 @@ final class RoomRenderer: @unchecked Sendable {
             guard let image = tinted.makeImage() else { continue }
             sum.setAlpha(CGFloat(level))
             sum.draw(image, in: all)
+        }
+        if light.candle > 0, let glow = glow(LightColor(red: 1, green: 0.62, blue: 0.28)) {
+            let middle = CGPoint(x: RoomLayout.candleFoot.x * size.width, y: (1 - RoomLayout.candleFoot.y + 0.03) * size.height)
+            for (radius, level) in [(size.width * 0.09, 0.24), (size.width * 0.26, 0.20)] {      // near the lantern, and far
+                sum.setAlpha(CGFloat(level * light.candle))
+                sum.draw(glow, in: CGRect(x: middle.x - radius, y: middle.y - radius, width: radius * 2, height: radius * 2))
+            }
         }
         return sum.makeImage()
     }

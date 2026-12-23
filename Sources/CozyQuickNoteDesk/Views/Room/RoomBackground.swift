@@ -23,6 +23,11 @@ struct RoomGeometry {
     /// The size of the cork for which notes are measured.
     var usualCork: CGSize { rect(RoomLayout.board).size }
 
+    /// Whether a point is on the glass of the window, and not on the desk or the piece of wall with the switches.
+    func isOnGlass(_ point: CGPoint) -> Bool {
+        point.y < self.point(fx: 0, fy: RoomLayout.deskTop).y && !rect(RoomLayout.windowWall).contains(point)
+    }
+
     /// An area given as fractions of the room image, in window coordinates.
     func rect(_ area: CGRect) -> CGRect {
         let corner = point(fx: area.minX, fy: area.minY)
@@ -55,12 +60,20 @@ struct RoomBackground: View {
     @ObservedObject private var lighting = RoomLighting.shared
     @ObservedObject private var desk = DeskArrangement.shared
     @ObservedObject private var shelf = ShelfLibrary.shared
+    @ObservedObject private var scene = RoomWindow.shared
     /// With "Reduce Motion" switched on in System Settings, the lights stay still.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.daylight) private var daylight
 
     var body: some View {
         RoomPicture(look: look, part: part)
+            .overlay {
+                if part == .room, !isBlurred, let window = scene.look, !WeatherSheet.sheets(for: window.weather).isEmpty {
+                    WeatherPicture(look: WeatherLook(weather: window.weather, sky: Sky(in: daylight),
+                                                     desk: desk.isEditing ? nil : desk.layout,
+                                                     moves: scene.weatherMoves && !reduceMotion))
+                }
+            }
             .overlay(Color.black.opacity(dim))
             .allowsHitTesting(false)
             .accessibilityHidden(true)        // a picture of a room: nothing to read out
@@ -73,14 +86,16 @@ struct RoomBackground: View {
         let mode = reduceMotion ? LightMode.steady : lighting.lightsMode
         return RoomLook(
             light: RoomLight(daylight: daylight, lamp: lamp * strength, bulbs: bulbs * strength * mode.roomShare,
-                             bulbsColor: lighting.lightsColor),
+                             bulbsColor: lighting.lightsColor, candle: scene.candleOn ? strength : 0),
             lampGlow: lamp, bulbsGlow: bulbs,
             mode: mode,
             speed: lighting.lightsSpeed, blurred: isBlurred,
             // The board looks the same whatever stands around it.
             desk: part == .board ? .standard : desk.isEditing && !isBlurred ? nil : desk.layout,
             lampFrame: desk.layout.frame(of: .lamp),
-            shelf: part == .room ? shelf.content : .empty
+            shelf: part == .room ? shelf.content : .empty,
+            window: part == .room ? scene.look : nil,
+            candleMoves: part == .room && !reduceMotion
         )
     }
 }

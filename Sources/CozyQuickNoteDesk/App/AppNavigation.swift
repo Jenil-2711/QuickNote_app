@@ -28,6 +28,9 @@ final class AppNavigation: ObservableObject {
         if isBoardLifted { isBoardLifted = false }
     }
 
+    /// The panel for the window, the weather and the light is open.
+    @Published var showWindowPanel = false
+
     /// Asks a board note to take the cursor.
     @Published var focusRequest: UUID? {
         didSet { if focusRequest != nil { liftBoard() } }

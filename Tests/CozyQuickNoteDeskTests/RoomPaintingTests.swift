@@ -72,6 +72,100 @@ final class RoomPaintingTests: XCTestCase {
         XCTAssertGreaterThan(tips.brightness, 0.02)
     }
 
+    func testTheViewIsSeenThroughTheWindowOnly() throws {
+        let day = light(LightColor(red: 1, green: 1, blue: 1))
+        let wall = renderer.picture(day, blurred: false)
+        let sky = CGRect(x: 0.395, y: 0.115, width: 0.025, height: 0.03), books = RoomLayout.books[4].frame, desk = CGRect(x: 0.36, y: 0.95, width: 0.3, height: 0.04)
+        for view in WindowView.drawn {
+            let picture = renderer.picture(day, window: WindowLook(view: view, weather: .clear), blurred: false)
+            XCTAssertGreaterThan(try average(picture, sky).blue, try average(picture, sky).red, view.rawValue)          // a blue sky, no cream wall
+            for area in [books, desk] {
+                XCTAssertEqual(try average(picture, area).brightness, try average(wall, area).brightness, accuracy: 0.03, view.rawValue)
+            }
+        }
+    }
+
+    func testTheViewIsDarkAtNight() throws {
+        let look = WindowLook(view: .sea, weather: .clear), sky = CGRect(x: 0.395, y: 0.115, width: 0.025, height: 0.03)
+        let day = try average(renderer.picture(light(Daylight.day), window: look, blurred: false), sky).brightness
+        let night = try average(renderer.picture(light(Daylight.night), window: look, blurred: false), sky).brightness
+        XCTAssertLessThan(night, day * 0.35)
+    }
+
+    func testYourOwnPictureIsSeenOutside() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("cozy-tests-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let store = PhotoStore(directory: folder)
+        let name = try store.add(makePicture(LightColor(red: 1, green: 0, blue: 0), width: 900, height: 600), longestSide: 2400)
+        let picture = RoomRenderer(photos: store).picture(light(LightColor(red: 1, green: 1, blue: 1)),
+                                                          window: WindowLook(view: .own, weather: .clear, picture: name), blurred: false)
+        let seen = try average(picture, CGRect(x: 0.395, y: 0.115, width: 0.025, height: 0.03))
+        XCTAssertGreaterThan(seen.red, seen.blue + 0.5)
+    }
+
+    func testEveryViewAndEveryWeatherCanBePainted() throws {
+        for view in WindowView.drawn {
+            for weather in [Weather.clear, .snow] {
+                for hour in ["day", "sunset", "night"] { XCTAssertNotNil(AppResources.cgImage("view_\(view.picture(in: weather))_\(hour)")) }
+            }
+        }
+        for weather in Weather.allCases {
+            for sheet in WeatherSheet.sheets(for: weather) {
+                let picture = try XCTUnwrap(renderer.paint(sheet, Sky(in: Daylight.day)), weather.rawValue)
+                XCTAssertGreaterThan(try average(picture).brightness, 0.0005, weather.rawValue)                          // not empty
+            }
+        }
+        XCTAssertNotNil(renderer.candle())
+    }
+
+    func testTheCandleLightsItsShelf() throws {
+        var lit = light(Daylight.night)
+        lit.candle = 1
+        let shelf = CGRect(x: 0.89, y: 0.46, width: 0.03, height: 0.03), far = CGRect(x: 0.05, y: 0.62, width: 0.02, height: 0.02)
+        let dark = renderer.picture(light(Daylight.night), blurred: false), bright = renderer.picture(lit, blurred: false)
+        XCTAssertGreaterThan(try average(bright, shelf).red, try average(dark, shelf).red + 0.03)
+        XCTAssertEqual(try average(bright, far).red, try average(dark, far).red, accuracy: 0.02)
+    }
+
+    func testTheWeatherRestsWhenNobodyIsLooking() async throws {
+        let look = WeatherLook(weather: .snow, sky: Sky(in: Daylight.day), desk: .standard, moves: true)
+        let view = WeatherNSView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))                                    // not in any window
+        view.look = look
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertFalse(view.isMoving)
+
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false                     // never shown on screen
+        window.contentView = view
+        defer { window.close() }
+        view.movesEvenInBackground = true
+        XCTAssertTrue(view.isMoving)
+        view.look?.moves = false
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertFalse(view.isMoving)
+    }
+
+    /// Like the lights: measured on GitHub only, because it has to show a window.
+    func testFallingRainCostsTheAppAlmostNothing() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CI"] != nil, "measured on GitHub only")
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 780), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let view = WeatherNSView(frame: NSRect(x: 0, y: 0, width: 1200, height: 780))
+        view.movesEvenInBackground = true
+        window.contentView = view
+        window.orderFrontRegardless()
+        defer { window.close() }
+        for weather in Weather.allCases where weather.canMove {
+            view.look = WeatherLook(weather: weather, sky: Sky(in: Daylight.day), desk: .standard, moves: true)
+            try await Task.sleep(nanoseconds: 2_000_000_000)
+            let start = processorTime()
+            try await Task.sleep(nanoseconds: 5_000_000_000)
+            let share = (processorTime() - start) / 5
+            print("ROOM \(weather.rawValue): \(String(format: "%.1f", share * 100))% of one core")
+            XCTAssertLessThan(share, 0.10, weather.rawValue)
+        }
+    }
+
     func testDeskItemsStandTheRightWayUpInTheRightPlace() throws {
         // The mug is pink and the wooden desk around it is not: a flipped picture would fail here.
         let picture = renderer.picture(light(LightColor(red: 1, green: 1, blue: 1)), blurred: false)

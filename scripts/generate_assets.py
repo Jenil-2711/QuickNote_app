@@ -5,6 +5,8 @@ Usage:  python3 scripts/generate_assets.py
 Needs:  pip install pillow numpy
 Output: Sources/CozyQuickNoteDesk/Resources/room.jpg      the empty room, evenly lit (shelves, ivy, desk)
         Sources/CozyQuickNoteDesk/Resources/board.jpg     the cork board in its wooden frame
+        Sources/CozyQuickNoteDesk/Resources/room_window.jpg, window_glass.png   the room with a window: black where the
+                                                          view is seen, and how much of the view is seen there
         Sources/CozyQuickNoteDesk/Resources/item_*.png    each thing on the desk, on its own, so it can be placed freely
         Sources/CozyQuickNoteDesk/Resources/light_*.jpg   how far each light reaches: white is bright, black is none.
                                                           The app colours these and lays them over the room.
@@ -45,11 +47,13 @@ DESK_Y = 1165
 # find out what is in front, this script draws the room twice more with those areas plain white and plain
 # black: whatever does not change between the two is in front.
 PROBE = os.environ.get("ROOM_PROBE")            # "255" or "0" in those two extra runs
+# Two more runs do the same with the whole wall, for the room with a window in place of the wall.
+GLASS = os.environ.get("ROOM_GLASS") is not None
 
 
 def changeable(corners):
     """Marks an area that the app will fill (only in the extra runs)."""
-    if PROBE is not None:
+    if PROBE is not None and not GLASS:
         ImageDraw.Draw(C).polygon(corners, fill=(int(PROBE),) * 3 + (255,))
 
 
@@ -70,6 +74,16 @@ C = plaster(W, H).convert("RGBA")
 
 # soft light from the middle top
 glow(C, 1200, 280, 1100, (60, 44, 20), 0.9)
+
+if GLASS:
+    # The window: glass from the ceiling to the desk, wooden posts, and a piece of wall for the light switches.
+    plain = C.crop((0, 838, 404, DESK_Y))
+    ImageDraw.Draw(C).rectangle((0, 0, W, DESK_Y), fill=(int(PROBE),) * 3 + (255,))
+    posts = wood(W, DESK_Y, seed=21, base=(112, 76, 48), ring=14).convert("RGBA")
+    for area in [(0, 0, 24, DESK_Y), (392, 0, 416, DESK_Y), (1188, 0, 1212, DESK_Y), (2008, 0, 2032, DESK_Y), (W - 24, 0, W, DESK_Y),
+                 (0, 0, W, 22), (0, DESK_Y - 34, W, DESK_Y), (0, 826, 404, 842)]:
+        C.paste(posts.crop(area), area[:2])
+    C.paste(plain, (0, 838))
 
 # Each desk item is drawn on its own clear sheet. ITEMS keeps (name, sheet, scale, where its foot stands).
 ITEMS = []
@@ -337,13 +351,25 @@ board.filter(ImageFilter.GaussianBlur(0.6)).save(RES / "board.jpg", quality=90)
 
 # ------------------------------------------------------------ what hangs in front of the photos and the books
 with tempfile.TemporaryDirectory() as folder:
-    runs = [(value, str(Path(folder) / f"{value}.npy")) for value in ("255", "0")]
-    jobs = [subprocess.Popen([sys.executable, __file__], env={**os.environ, "ROOM_PROBE": value, "ROOM_PROBE_FILE": file})
-            for value, file in runs]
+    runs = [(value, glass, str(Path(folder) / f"{value}{glass}.npy")) for glass in ("", "1") for value in ("255", "0")]
+    jobs = [subprocess.Popen([sys.executable, __file__], env={**os.environ, "ROOM_PROBE": value, "ROOM_PROBE_FILE": file,
+                                                              **({"ROOM_GLASS": glass} if glass else {})})
+            for value, glass, file in runs]
     if any(job.wait() for job in jobs):
         sys.exit("an extra run failed")
-    on_white, on_black = (np.load(file).astype(np.float32) for _, file in runs)
+    on_white, on_black, glass_white, glass_black = (np.load(file).astype(np.float32) for _, _, file in runs)
 cover = 1 - np.clip((on_white - on_black).mean(-1) / 255, 0, 1)
+
+# The room with a window: everything as it is in front of black glass, and how much of the glass is free.
+Image.fromarray(grade(glass_black, 1.2), "RGB").filter(ImageFilter.GaussianBlur(0.6)).save(RES / "room_window.jpg", quality=90)
+free = (np.clip((glass_white - glass_black).mean(-1) / 255, 0, 1) * 255).astype(np.uint8)[:DESK_Y]
+Image.merge("LA", (Image.new("L", (W, DESK_Y), 255), Image.fromarray(free))).save(RES / "window_glass.png", optimize=True)
+# Above a book there is wall or window: nothing to lay over it.
+behind = np.ones_like(cover, bool)
+for x, y, w, h, _ in BOOKS:
+    behind[y:y + h, x:x + w] = False
+top = min(b[1] for b in BOOKS)
+cover[top:436, BOOKS[0][0]:BOOKS[-1][0] + 38][behind[top:436, BOOKS[0][0]:BOOKS[-1][0] + 38]] = 0
 front = np.dstack([grade(on_black / np.maximum(cover, 0.02)[..., None], 0), (cover * 255).astype(np.uint8)])
 
 
@@ -465,6 +491,13 @@ enum RoomLayout {{
 
     /// The desk begins here, from the top of the room image.
     static let deskTop = {DESK_Y / H:.5f}
+
+    /// The candle stands in the lantern on the right shelf: the lantern, and the foot of the candle.
+    static let lantern = {area((2040, 644, 90, 130))}
+    static let candleFoot = CGPoint(x: {2085 / W:.5f}, y: {764 / H:.5f})
+
+    /// The window ends here above the desk, and leaves this piece of wall for the switches.
+    static let windowWall = CGRect(x: 0, y: {826 / H:.5f}, width: {416 / W:.5f}, height: {(DESK_Y - 826) / H:.5f})
 
     /// The free spot on the wall where the app draws the light switches.
     static let switchboard = CGRect(x: {160 / W:.5f}, y: {872 / H:.5f}, width: {190 / W:.5f}, height: {116 / H:.5f})

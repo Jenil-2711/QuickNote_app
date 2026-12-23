@@ -8,9 +8,11 @@ struct ShelfControls: View {
     @ObservedObject private var shelf = ShelfLibrary.shared
     @State private var openPhoto: Int?
     @State private var openBook: Int?
+    @ObservedObject private var scene = RoomWindow.shared
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            lantern
             ForEach(RoomLayout.photoFrames.indices, id: \.self) { i in
                 let frame = RoomLayout.photoFrames[i]
                 let area = CGRect(x: frame.middle.x - frame.size.width / 2, y: frame.middle.y - frame.size.height / 2,
@@ -25,6 +27,17 @@ struct ShelfControls: View {
             }
         }
         .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
+    }
+
+    private var lantern: some View {
+        let frame = room.rect(RoomLayout.lantern)
+        return Button { scene.candleOn.toggle() } label: { Color.clear.contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .frame(width: frame.width, height: frame.height)
+            .help(scene.candleOn ? "Put the candle out" : "Light the candle")
+            .accessibilityLabel("Candle in the lantern")
+            .accessibilityValue(scene.candleOn ? "On" : "Off")
+            .offset(x: frame.minX, y: frame.minY)
     }
 
     private func binding(_ open: Binding<Int?>, _ index: Int) -> Binding<Bool> {

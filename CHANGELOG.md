@@ -14,6 +14,8 @@ All notable changes are listed here. The longer story of each change, including 
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
+- **A window behind the board**: sea, mountains, hills, a city, or a picture of your own, by day, at sunset and at night. You choose the weather: clear, cloudy, rain, storm, snow, fog or autumn wind.
+- **Always sunset**, and a **candle** in the lantern on the shelf.
 - **A board that rests and lifts**: it stands a little smaller on the desk, so that you see more of the room. Click it and it comes forward, larger than before; click beside it or press Esc and it goes back.
 - **Sound in the room**: rain, rain on a window, fireplace, forest, sea and night, or your own music from your Mac. Silent until you switch it on; it plays on while you use other apps and stops when you close the room.
 - **Photo frames**: put your own pictures in the two frames on the shelves, filling the frame or with a border, never stretched.
@@ -43,6 +45,7 @@ All notable changes are listed here. The longer story of each change, including 
 - Notes now grow with their text (up to about twice their size), so long thoughts stay readable instead of scrolling inside a small note.
 
 ### Fixed
+- The end of a long line on a note is no longer cut off after the board was lowered.
 - Changing the colour of the lights fades smoothly and no longer restarts their movement.
 - No white strip beside the text of a note or on the leaf when the Mac always shows scroll bars.
 - The moving lights use far less energy, and rest while another app is in front, the window is hidden or Low Power Mode is on.

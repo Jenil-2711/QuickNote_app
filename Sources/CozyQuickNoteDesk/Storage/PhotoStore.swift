@@ -19,10 +19,10 @@ struct PhotoStore {
     }
 
     /// Makes a small copy and returns its name.
-    func add(_ original: URL) throws -> String {
+    func add(_ original: URL, longestSide: Int = PhotoStore.longestSide) throws -> String {
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                         kCGImageSourceCreateThumbnailWithTransform: true,        // the right way up
-                                        kCGImageSourceThumbnailMaxPixelSize: Self.longestSide]
+                                        kCGImageSourceThumbnailMaxPixelSize: longestSide]
         guard let source = CGImageSourceCreateWithURL(original as CFURL, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { throw Problem.notAPicture }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

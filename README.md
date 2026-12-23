@@ -68,6 +68,7 @@ Prefer to build it yourself? Clone the repo and run `./scripts/build_app.sh --in
 - 🔔 **Reminders**: a bell on each note sets a countdown or an exact time; macOS notifies you, and clicking the notification opens the note.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
+- 🪟 **A window with a view**: sea, mountains, hills, city or your own picture, with the weather you choose. Nothing is looked up on the internet.
 - 📋 **A board that rests and lifts**: smaller while you look at the room, large and in front when you click it (`⌥⌘B`).
 - 🎧 **Sound in the room**: rain, fireplace, forest, sea and more, or your own music from your Mac. It plays on while you work in other apps.
 - 🖼️ **Photo frames**: your own pictures on the shelves. The app keeps small copies on your Mac.
@@ -118,7 +119,7 @@ Sources/CozyQuickNoteDesk/
     Archive/      index-card archive
     Settings/     settings sheet
     Shared/       resource loading
-  Resources/      room.jpg, board.jpg, item_*.png, front_*.png, light_*.jpg, book_titles.txt, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, sound_*.wav, ambient_*.wav
+  Resources/      room.jpg, room_window.jpg, window_glass.png, view_*.jpg, weather_clouds.png, board.jpg, item_*.png, front_*.png, light_*.jpg, book_titles.txt, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, sound_*.wav, ambient_*.wav
 Tests/            XCTest suites
 scripts/          generate_assets.py, studio_lib.py, generate_notes.py, generate_leaf.py, build_app.sh
 docs/             DESIGN.md
@@ -130,6 +131,7 @@ There are **no photographs** in this repository. The room, wood, cork, paper, st
 ```bash
 pip install pillow numpy
 python3 scripts/generate_assets.py   # room.jpg, wood.jpg, paper.jpg + layout constants
+python3 scripts/generate_views.py    # what is seen through the window
 python3 scripts/generate_leaf.py     # leaf.png
 python3 scripts/generate_notes.py    # the 8 sticky-note designs
 python3 scripts/generate_sounds.py   # the soft sounds and the ambient ones

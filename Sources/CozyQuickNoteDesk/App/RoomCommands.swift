@@ -30,6 +30,20 @@ struct RoomCommands: Commands {
 
             Divider()
 
+            Menu("Behind the Board") {
+                ForEach(WindowView.allCases) { view in
+                    Button(view.label) { RoomWindow.shared.choose(view) }
+                }
+            }
+            Menu("Weather") {
+                ForEach(Weather.allCases) { weather in
+                    Button(weather.label) { RoomWindow.shared.weather = weather }
+                }
+            }
+            Button("Candle On or Off") { RoomWindow.shared.candleOn.toggle() }
+
+            Divider()
+
             Button("Play or Pause Sound") { AmbientPlayer.shared.toggle() }
                 .keyboardShortcut("p", modifiers: [.command, .option])
             Menu("Sound") {

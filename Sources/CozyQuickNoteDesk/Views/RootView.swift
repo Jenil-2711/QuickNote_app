@@ -38,6 +38,7 @@ struct TopBar: View {
     @State private var showTemplates = false
     @State private var showTidy = false
     @State private var showSound = false
+    @ObservedObject private var navigation = AppNavigation.shared
     @ObservedObject private var ambient = AmbientPlayer.shared
     @ObservedObject private var desk = DeskArrangement.shared
     @Environment(\.roomTone) private var tone
@@ -50,6 +51,8 @@ struct TopBar: View {
             Text(AppConstants.appName)
                 .font(Theme.serif(15))
                 .foregroundColor(Theme.cream)
+                .lineLimit(1)
+                .layoutPriority(-1)                 // the first to give way in a small window
             if desk.isEditing {
                 DeskEditControls()
             } else {
@@ -76,6 +79,14 @@ struct TopBar: View {
                 }
             }
             Spacer()
+            Button { navigation.showWindowPanel = true } label: {
+                Image(systemName: "cloud.sun").frame(height: 16)
+            }
+            .buttonStyle(CozyButtonStyle(kind: .plain))
+            .help("Window, weather and light")
+            .accessibilityLabel("Window, weather and light")
+            .popover(isPresented: $navigation.showWindowPanel, arrowEdge: .bottom) { WindowPanel() }
+
             Button { showSound = true } label: {
                 Image(systemName: "music.note").frame(height: 16)
             }

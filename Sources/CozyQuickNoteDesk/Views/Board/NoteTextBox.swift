@@ -109,10 +109,26 @@ private final class MenuAction: NSObject {
 private final class NoteScrollView: NSScrollView {
     override func tile() {
         super.tile()
+        fitPaper()
+    }
+
+    override func layout() {
+        super.layout()
+        fitPaper()
+    }
+
+    private func fitPaper() {
         guard let view = documentView as? NSTextView else { return }
         view.minSize = NSSize(width: 0, height: contentSize.height)
         if view.frame.height < contentSize.height || view.frame.width != contentSize.width {
             view.setFrameSize(NSSize(width: contentSize.width, height: max(view.frame.height, contentSize.height)))
+        }
+        // The lines must follow the paper too, also when the note was just made smaller: otherwise the end of
+        // a long line is cut off.
+        let line = view.frame.width - 2 * view.textContainerInset.width
+        if let container = view.textContainer, abs(container.size.width - line) > 0.1 {
+            container.size = NSSize(width: line, height: CGFloat.greatestFiniteMagnitude)
+            view.needsDisplay = true
         }
     }
 }

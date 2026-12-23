@@ -14,6 +14,10 @@ struct RoomLook: Equatable {
     var desk: DeskLayout? = .standard
     var lampFrame = RoomLayout.frame(of: .lamp)
     var shelf = ShelfContent.empty
+    /// Nil while there is a wall behind the board.
+    var window: WindowLook?
+    /// The candle may flicker.
+    var candleMoves = false
 }
 
 /// Shows the finished picture of the room, with a small glow over each bulb.
@@ -64,6 +68,11 @@ final class RoomNSView: NSView {
     private let dark = CALayer()
     private let room = CALayer()
     private let lamp = CALayer()
+    /// The candle in the lantern, and the light around its flame.
+    private let candle = CALayer()
+    private let candleGlow = CALayer()
+    /// The brightness the running flicker was made for; 0 when it is still.
+    private var flickerLevel = 0.0
     /// None on the board: the string of lights hangs in the room.
     private let bulbs: [CALayer]
 
@@ -99,6 +108,12 @@ final class RoomNSView: NSView {
         }
         dark.isHidden = true
         layer?.addSublayer(lamp)
+        if part == .room {
+            for extra in [candle, candleGlow] {
+                extra.isHidden = true
+                layer?.addSublayer(extra)
+            }
+        }
         bulbs.forEach { layer?.addSublayer($0) }
         watchForAttention()
     }
@@ -123,6 +138,9 @@ final class RoomNSView: NSView {
                 let p = FairyLightPoints.all[i]
                 place(bulb, at: geometry.point(fx: p.x, fy: p.y), radius: (20 + CGFloat(i % 3) * 5) * max(0.4, geometry.scale))
             }
+            let foot = geometry.point(fx: Double(RoomLayout.candleFoot.x), fy: Double(RoomLayout.candleFoot.y)), unit = geometry.scale
+            candle.frame = CGRect(x: foot.x - 20 * unit, y: foot.y - 100 * unit, width: 40 * unit, height: 100 * unit)
+            place(candleGlow, at: CGPoint(x: foot.x, y: foot.y - 48 * unit), radius: 70 * unit)
         }
         if let look { placeLampGlow(for: look) }
     }
@@ -145,7 +163,8 @@ final class RoomNSView: NSView {
     /// Runs on the painting queue.
     nonisolated private static func paint(_ part: RoomPart, _ light: RoomLight, _ look: RoomLook, with renderer: RoomRenderer) -> CGImage? {
         switch part {
-        case .room:  return renderer.picture(light, desk: look.desk, shelf: look.shelf, lamp: look.lampFrame, blurred: look.blurred)
+        case .room:  return renderer.picture(light, desk: look.desk, shelf: look.shelf, window: look.window,
+                                              lamp: look.lampFrame, blurred: look.blurred)
         case .board: return renderer.board(light, lamp: look.lampFrame)
         case .front: return renderer.thingsInFront(light, desk: look.desk, lamp: look.lampFrame)
         }
@@ -171,6 +190,8 @@ final class RoomNSView: NSView {
             let unlit = blinks ? Self.paint(part, without, look, with: renderer) : nil
             let lampGlow = renderer.glow(.lampGlow)
             let bulbGlow = renderer.glow(look.light.bulbsColor)
+            let candlePicture = part == .room && look.light.candle > 0 && !look.blurred ? renderer.candle() : nil
+            let candleGlow = candlePicture == nil ? nil : renderer.glow(LightColor(red: 1, green: 0.66, blue: 0.32))
             let flowGlows = flows ? (0..<Self.flowSteps).compactMap { renderer.glow(.wheel(Double($0) / Double(Self.flowSteps))) } : []
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -183,6 +204,11 @@ final class RoomNSView: NSView {
                 self.withoutAnimation {
                     self.dark.isHidden = unlit == nil
                     self.lamp.contents = lampGlow
+                    self.candle.contents = candlePicture
+                    self.candleGlow.contents = candleGlow
+                    self.candle.isHidden = candlePicture == nil
+                    self.candleGlow.isHidden = candlePicture == nil
+                    self.candleGlow.opacity = Float(Self.candleLight * look.light.candle)
                     self.lamp.isHidden = look.blurred || part != .room
                     self.bulbs.forEach { $0.isHidden = look.blurred }
                 }
@@ -247,8 +273,25 @@ final class RoomNSView: NSView {
         return window.occlusionState.contains(.visible) && NSApp.isActive && !ProcessInfo.processInfo.isLowPowerModeEnabled
     }
 
+    /// Soft enough not to glare in a dark room.
+    private static let candleLight = 0.42
+
+    /// A slow, uneven flicker, only while someone is looking.
+    private func updateCandle(_ look: RoomLook) {
+        let wanted = look.candleMoves && look.light.candle > 0 && !candle.isHidden && someoneIsLooking
+        let level = wanted ? look.light.candle : 0
+        guard level != flickerLevel else { return }
+        flickerLevel = level
+        candleGlow.removeAnimation(forKey: "flicker")
+        guard wanted else { return }
+        let full = Self.candleLight * look.light.candle
+        let values = [1, 0.86, 0.95, 0.80, 0.92, 0.84, 1].map { $0 * full }
+        candleGlow.add(pattern(values, at: [0, 0.17, 0.31, 0.50, 0.66, 0.85, 1], period: 6), forKey: "flicker")
+    }
+
     private func updateMovement() {
         guard let look else { return }
+        updateCandle(look)
         let wanted = look.mode != .steady && !look.blurred && look.bulbsGlow > 0 && room.contents != nil && someoneIsLooking
         let next = wanted ? Movement(mode: look.mode, speed: look.speed, level: look.bulbsGlow) : nil
         guard next != movement else { return }

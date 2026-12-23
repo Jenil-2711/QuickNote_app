@@ -59,6 +59,13 @@ enum RoomLayout {
     /// The desk begins here, from the top of the room image.
     static let deskTop = 0.77667
 
+    /// The candle stands in the lantern on the right shelf: the lantern, and the foot of the candle.
+    static let lantern = CGRect(x: 0.85000, y: 0.42933, width: 0.03750, height: 0.08667)
+    static let candleFoot = CGPoint(x: 0.86875, y: 0.50933)
+
+    /// The window ends here above the desk, and leaves this piece of wall for the switches.
+    static let windowWall = CGRect(x: 0, y: 0.55067, width: 0.17333, height: 0.22600)
+
     /// The free spot on the wall where the app draws the light switches.
     static let switchboard = CGRect(x: 0.06667, y: 0.58133, width: 0.07917, height: 0.07733)
 }

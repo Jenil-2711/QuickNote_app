@@ -61,13 +61,15 @@ enum Daylight {
     static let day = LightColor(red: 0.92, green: 0.90, blue: 0.86)
     static let night = LightColor(red: 0.30, green: 0.33, blue: 0.48)
 
+    static let sunset = LightColor(red: 0.85, green: 0.65, blue: 0.52)
+
     private static let hours: [(hour: Double, light: LightColor)] = [
         (0, night),
         (5, night),
         (6.5, LightColor(red: 0.74, green: 0.60, blue: 0.60)),       // dawn
         (8.5, day),
         (16.5, day),
-        (18.5, LightColor(red: 0.86, green: 0.62, blue: 0.46)),      // sunset
+        (18.5, sunset),
         (20.5, night),
         (24, night)
     ]
@@ -131,13 +133,14 @@ enum Daylight {
 
 /// What decides how light it is in the room.
 enum RoomTime: String, CaseIterable, Identifiable {
-    case clock, day, night, system
+    case clock, day, sunset, night, system
     var id: String { rawValue }
 
     var label: String {
         switch self {
         case .clock:  return "Follow the time"
         case .day:    return "Always day"
+        case .sunset: return "Always sunset"
         case .night:  return "Always night"
         case .system: return "Match macOS light or dark"
         }
@@ -147,6 +150,7 @@ enum RoomTime: String, CaseIterable, Identifiable {
         switch self {
         case .clock:  return Daylight.light(at: date, calendar: calendar)
         case .day:    return Daylight.day
+        case .sunset: return Daylight.sunset
         case .night:  return Daylight.night
         case .system: return systemIsDark ? Daylight.night : Daylight.day
         }

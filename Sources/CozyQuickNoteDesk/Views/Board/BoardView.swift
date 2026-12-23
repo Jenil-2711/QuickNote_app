@@ -40,10 +40,14 @@ struct BoardView: View {
             ZStack {
                 RoomBackground()
 
-                // Clicking the empty wall drops the blinking cursor.
+                // Clicking the empty wall drops the blinking cursor; clicking the window opens its panel.
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture { letGo() }
+                    .onTapGesture(count: 1, coordinateSpace: .named("board")) { point in
+                        let wasBusy = navigation.focusedNoteID != nil || !BoardSelection.shared.ids.isEmpty
+                        letGo()
+                        if !wasBusy && RoomWindow.shared.look != nil && room.isOnGlass(point) { navigation.showWindowPanel = true }
+                    }
                     .allowsHitTesting(!desk.isEditing)
 
                 RoomControls(room: room)
