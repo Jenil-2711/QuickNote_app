@@ -36,4 +36,3 @@ Planned work, roughly in order. This is a plan, not a promise.
 
 ## Next
 - [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped
-- [ ] Apple Developer ID signing and notarization, to remove the first-launch warning

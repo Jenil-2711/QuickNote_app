@@ -1,10 +1,10 @@
-# Builds the app and runs the unit tests on GitHub's Macs for every push to main and every pull request.
+# Builds the app and runs the unit tests on one of GitHub's Macs.
+#
+# It runs only by hand, from the repository's Actions tab ("Run workflow"): GitHub often has no free Mac,
+# and then marks a push as failed although no test has run. The tests are run on a real Mac before every push.
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:

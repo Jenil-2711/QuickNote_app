@@ -11,6 +11,8 @@ A native macOS app that turns your thoughts into sticky notes pinned on a cork b
 
 ## Screenshots
 
+> **These are older pictures.** The app has changed a lot since they were taken, and new ones will follow soon.
+
 ### The Study Room
 
 The cozy workspace, featuring a cork board, customizable sticky notes, and appearance settings.
@@ -38,20 +40,17 @@ Completed notes are stored in the archive, where they can be restored or permane
 ![Archive detail](screenshots/archive1.jpg)
 
 
-## Download (no Terminal needed)
+## Install
 
-1. Open the [**Releases**](https://github.com/Jenil-2711/QuickNote_app/releases/latest) page and download `CozyQuickNoteDesk-<version>.dmg`.
-2. Open the disk image and drag **Cozy Quick-Note Desk** into **Applications**.
-3. Open it from Launchpad or Spotlight. A leaf appears in the menu bar and the shortcut works from any app.
+There is no ready-made download yet. Until then, you can build the app on your Mac (see [Requirements](#requirements)):
 
-Works on macOS 13 or later, on both Apple Silicon and Intel Macs.
+```bash
+git clone https://github.com/Jenil-2711/QuickNote_app.git
+cd QuickNote_app
+./scripts/build_app.sh --install
+```
 
-**First launch:** the app is free and open source but not notarized by Apple (that needs a paid developer account), so macOS may say it "can't be opened". This is normal for indie apps. Do this once:
-1. Try to open the app. macOS says it can't be opened. Click **Done**.
-2. Open **System Settings → Privacy & Security**, scroll down to the message about *Cozy Quick-Note Desk*, click **Open Anyway** and confirm with your password or Touch ID. (On macOS 13 and 14 you can instead right-click the app and choose **Open**.)
-3. Still blocked? Run `xattr -dr com.apple.quarantine "/Applications/Cozy Quick-Note Desk.app"` in Terminal.
-
-Prefer to build it yourself? Clone the repo and run `./scripts/build_app.sh --install`.
+A leaf appears in the menu bar and the shortcut works from any app.
 
 ## Features
 - 🍂 **Leaf quick-capture**: global shortcut (default **⌃⌥N**, changeable in Settings) opens a transparent leaf to type on. `⌘↩` pins it, `Esc` leaves the text box, `Esc` again closes. Your draft is autosaved.
