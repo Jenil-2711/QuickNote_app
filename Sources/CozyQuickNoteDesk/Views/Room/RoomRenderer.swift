@@ -24,10 +24,10 @@ final class RoomRenderer: @unchecked Sendable {
 
     private let space = CGColorSpace(name: CGColorSpace.sRGB)!
     /// The evenly lit room with the things on the desk, painted once for each arrangement of the desk.
-    private var unlit: (desk: DeskLayout?, shelf: ShelfContent, behind: WindowLook?, catName: String?, image: CGImage)?
+    private var unlit: (desk: DeskLayout?, shelf: ShelfContent, behind: WindowLook?, catName: String?, season: Season?, image: CGImage)?
     /// What is seen through the window, painted once for each view, weather and hour.
-    private var outside: (look: WindowLook, sky: Sky, desk: DeskLayout?, image: CGImage)?
-    private var freeAreas: [String: (desk: DeskLayout?, hasHouse: Bool, image: CGImage)] = [:]
+    private var outside: (look: WindowLook, sky: Sky, desk: DeskLayout?, season: Season?, image: CGImage)?
+    private var freeAreas: [String: (desk: DeskLayout?, hasHouse: Bool, season: Season?, image: CGImage)] = [:]
     private let photos: PhotoStore
 
     init(photos: PhotoStore = PhotoStore()) { self.photos = photos }
@@ -39,9 +39,9 @@ final class RoomRenderer: @unchecked Sendable {
     /// - Parameters:
     ///   - desk: where things stand, or nil for an empty desk (while it is being arranged)
     ///   - lamp: where the lamp gives its light, as fractions of the room
-    func picture(_ light: RoomLight, desk: DeskLayout? = .standard, shelf: ShelfContent = .empty, window: WindowLook? = nil, catName: String? = nil,
+    func picture(_ light: RoomLight, desk: DeskLayout? = .standard, shelf: ShelfContent = .empty, window: WindowLook? = nil, catName: String? = nil, season: Season? = nil,
                  lamp: CGRect = RoomLayout.frame(of: .lamp), blurred: Bool) -> CGImage? {
-        guard let unlit = unlitRoom(desk, shelf, window, catName), let shine = paintLight(light, lamp: lamp) else { return nil }
+        guard let unlit = unlitRoom(desk, shelf, window, catName, season), let shine = paintLight(light, lamp: lamp) else { return nil }
         // Behind a panel the room is blurred, so a small picture is enough.
         let size = blurred ? CGSize(width: Self.size.width / 4, height: Self.size.height / 4) : Self.size
         guard let context = context(size) else { return nil }
@@ -50,12 +50,12 @@ final class RoomRenderer: @unchecked Sendable {
         context.draw(unlit, in: all)
         context.setBlendMode(.multiply)
         context.draw(shine, in: all)
-        if window?.view == .hexagons, light.panels > 0, let glow = paintPanelLight(light, desk, hasHouse: catName != nil) {
+        if window?.view == .hexagons, light.panels > 0, let glow = paintPanelLight(light, desk, hasHouse: catName != nil, season) {
             context.setBlendMode(.plusLighter)
             let height = size.height * Self.wall.height / Self.size.height
             context.draw(glow, in: CGRect(x: 0, y: size.height - height, width: size.width, height: height))
         }
-        if let window, window.view.isWindow, let view = paintOutside(window, Sky(in: light.daylight), desk) {
+        if let window, window.view.isWindow, let view = paintOutside(window, Sky(in: light.daylight), desk, season) {
             // The room is black where the glass is, so the view is simply added: it has its own light.
             context.setBlendMode(.plusLighter)
             let height = size.height * Self.wall.height / Self.size.height
@@ -82,18 +82,15 @@ final class RoomRenderer: @unchecked Sendable {
     static let front = CGRect(x: 0.20, y: 0.73, width: 0.60, height: 0.06)
 
     /// The things on the desk in that strip, lit like the room, on a clear background.
-    func thingsInFront(_ light: RoomLight, desk: DeskLayout?, lamp: CGRect = RoomLayout.frame(of: .lamp)) -> CGImage? {
+    func thingsInFront(_ light: RoomLight, desk: DeskLayout?, season: Season? = nil, lamp: CGRect = RoomLayout.frame(of: .lamp)) -> CGImage? {
         let part = Self.front, room = Self.size
         let size = CGSize(width: (part.width * room.width).rounded(), height: (part.height * room.height).rounded())
         guard let desk, let things = context(size), let lit = context(size), let shine = paintLight(light, lamp: lamp) else { return nil }
         let all = CGRect(origin: .zero, size: size)
         /// The whole room, moved so that the strip fills the picture; y runs upward here.
         let whole = CGRect(x: -part.minX * room.width, y: -(1 - part.maxY) * room.height, width: room.width, height: room.height)
-        for entry in desk.visible where entry.frame.intersects(part) {
-            guard let image = AppResources.cgImage("item_\(entry.item.rawValue)") else { continue }
-            let f = entry.frame
-            things.draw(image, in: CGRect(x: whole.minX + f.minX * room.width, y: whole.minY + (1 - f.maxY) * room.height,
-                                          width: f.width * room.width, height: f.height * room.height))
+        for entry in desk.visible {
+            draw(entry.item, season, in: entry.frame, of: things, whole: whole)
         }
         guard let shape = things.makeImage() else { return nil }
         lit.draw(shape, in: all)
@@ -123,37 +120,62 @@ final class RoomRenderer: @unchecked Sendable {
                   space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     }
 
-    private func unlitRoom(_ desk: DeskLayout?, _ shelf: ShelfContent, _ look: WindowLook?, _ catName: String?) -> CGImage? {
+    private func unlitRoom(_ desk: DeskLayout?, _ shelf: ShelfContent, _ look: WindowLook?, _ catName: String?, _ season: Season?) -> CGImage? {
         // The room is the same behind every window, whatever is seen through it.
         let behind = look?.view.isWindow == true ? WindowLook(view: .own, weather: .clear) : look
-        if let unlit, unlit.desk == desk, unlit.shelf == shelf, unlit.behind == behind, unlit.catName == catName { return unlit.image }
-        guard let image = paintUnlit(desk, shelf, behind, catName) else { return nil }
-        unlit = (desk, shelf, behind, catName, image)
+        if let unlit, unlit.desk == desk, unlit.shelf == shelf, unlit.behind == behind, unlit.catName == catName, unlit.season == season { return unlit.image }
+        guard let image = paintUnlit(desk, shelf, behind, catName, season) else { return nil }
+        unlit = (desk, shelf, behind, catName, season, image)
         return image
     }
 
-    private func paintUnlit(_ desk: DeskLayout?, _ shelf: ShelfContent, _ behind: WindowLook?, _ catName: String?) -> CGImage? {
+    private func paintUnlit(_ desk: DeskLayout?, _ shelf: ShelfContent, _ behind: WindowLook?, _ catName: String?, _ season: Season?) -> CGImage? {
         guard let context = context(Self.size) else { return nil }
         let all = CGRect(origin: .zero, size: Self.size)
         context.setFillColor(CGColor(srgbRed: 0.80, green: 0.66, blue: 0.50, alpha: 1))      // if the picture is missing
         context.fill(all)
         let name = behind == nil ? "room" : behind?.view.isWindow == true ? "room_window" : "room_open"
-        if let room = AppResources.cgImage(name) { context.draw(room, in: all) }
-        if let behind, !behind.view.isWindow, let wall = paintWall(behind) {
+        drawRoom(name, season, in: all, of: context)
+        if let behind, !behind.view.isWindow, let wall = paintWall(behind, season) {
             // The room is black where the wall is missing, so the new one is simply added.
             context.setBlendMode(.plusLighter)
             context.draw(wall, in: CGRect(x: 0, y: all.height - Self.wall.height, width: all.width, height: Self.wall.height))
             context.setBlendMode(.normal)
         }
-        paint(shelf, in: context)
+        paint(shelf, season, in: context)
         if let catName { paintHouse(of: catName, in: context) }
         for entry in desk?.visible ?? [] {
-            guard let image = AppResources.cgImage("item_\(entry.item.rawValue)") else { continue }
-            let f = entry.frame
-            context.draw(image, in: CGRect(x: f.minX * all.width, y: (1 - f.maxY) * all.height,      // y runs upward here
-                                           width: f.width * all.width, height: f.height * all.height))
+            draw(entry.item, season, in: entry.frame, of: context, whole: all)
         }
         return context.makeImage()
+    }
+
+    // MARK: - Seasons
+
+    /// The picture as it is in this season, when it is different then.
+    static func picture(_ name: String, _ season: Season?) -> CGImage? {
+        season.flatMap { AppResources.cgImage("season_\($0.rawValue)_\(name)") } ?? AppResources.cgImage(name)
+    }
+
+    /// A picture of the room with the leaves of the season: only its upper part changes.
+    private func drawRoom(_ name: String, _ season: Season?, in area: CGRect, of context: CGContext) {
+        if let room = AppResources.cgImage(name) { context.draw(room, in: area) }
+        guard let season, let leaves = AppResources.cgImage("season_\(season.rawValue)_\(name)") else { return }
+        let height = CGFloat(leaves.height) * area.width / CGFloat(leaves.width)
+        let part = CGRect(x: area.minX, y: area.maxY - height, width: area.width, height: height)
+        context.clear(part)
+        context.draw(leaves, in: part)
+    }
+
+    /// A thing on the desk. In some seasons it is taller, but it stands in the same place.
+    private func draw(_ item: DeskItem, _ season: Season?, in frame: CGRect, of context: CGContext, whole: CGRect) {
+        let name = "item_\(item.rawValue)"
+        guard let image = Self.picture(name, season) else { return }
+        let width = frame.width * whole.width
+        var height = frame.height * whole.height
+        if season != nil, item == .books { height = width * CGFloat(image.height) / CGFloat(image.width) }
+        // y runs upward here
+        context.draw(image, in: CGRect(x: whole.minX + frame.minX * whole.width, y: whole.minY + (1 - frame.maxY) * whole.height, width: width, height: height))
     }
 
     // MARK: - The window
@@ -162,32 +184,30 @@ final class RoomRenderer: @unchecked Sendable {
     static let wall = CGSize(width: size.width, height: (size.height * CGFloat(RoomLayout.deskTop)).rounded())
 
     /// White where the view is free: not behind posts, shelves, leaves or things on the desk.
-    func freeGlass(_ desk: DeskLayout?) -> CGImage? { freeArea("window_glass", desk) }
+    func freeGlass(_ desk: DeskLayout?, season: Season? = nil) -> CGImage? { freeArea("window_glass", desk, season: season) }
 
-    private func freeArea(_ name: String, _ desk: DeskLayout?, hasHouse: Bool = false) -> CGImage? {
-        if let known = freeAreas[name], known.desk == desk, known.hasHouse == hasHouse { return known.image }
-        guard let all = AppResources.cgImage(name), let context = context(Self.wall) else { return nil }
-        context.draw(all, in: CGRect(origin: .zero, size: Self.wall))
+    private func freeArea(_ name: String, _ desk: DeskLayout?, hasHouse: Bool = false, season: Season?) -> CGImage? {
+        if let known = freeAreas[name], known.desk == desk, known.hasHouse == hasHouse, known.season == season { return known.image }
+        guard let context = context(Self.wall) else { return nil }
+        drawRoom(name, season, in: CGRect(origin: .zero, size: Self.wall), of: context)
         context.setBlendMode(.destinationOut)
         let below = Self.size.height - Self.wall.height
         for (name, area) in hasHouse ? [("cat_house", CatPlace.house), ("cat_step", CatPlace.step)] : [] {
             guard let image = AppResources.cgImage(name) else { continue }
             context.draw(image, in: CGRect(x: area.minX, y: Self.wall.height - area.maxY, width: area.width, height: area.height))
         }
-        for entry in desk?.visible ?? [] where entry.frame.minY < CGFloat(RoomLayout.deskTop) {
-            guard let image = AppResources.cgImage("item_\(entry.item.rawValue)") else { continue }
-            let f = entry.frame
-            context.draw(image, in: CGRect(x: f.minX * Self.size.width, y: (1 - f.maxY) * Self.size.height - below,
-                                           width: f.width * Self.size.width, height: f.height * Self.size.height))
+        let whole = CGRect(x: 0, y: -below, width: Self.size.width, height: Self.size.height)
+        for entry in desk?.visible ?? [] {
+            draw(entry.item, season, in: entry.frame, of: context, whole: whole)
         }
         guard let image = context.makeImage() else { return nil }
-        freeAreas[name] = (desk, hasHouse, image)
+        freeAreas[name] = (desk, hasHouse, season, image)
         return image
     }
 
     /// Another wall, evenly lit, where nothing hangs in front of it.
-    private func paintWall(_ look: WindowLook) -> CGImage? {
-        guard let context = context(Self.wall), let free = AppResources.cgImage("wall_free") else { return nil }
+    private func paintWall(_ look: WindowLook, _ season: Season?) -> CGImage? {
+        guard let context = context(Self.wall), let free = freeArea("wall_free", nil, season: season) else { return nil }
         let all = CGRect(origin: .zero, size: Self.wall)
         context.interpolationQuality = .high
         if look.view == .ownWall {
@@ -201,9 +221,9 @@ final class RoomRenderer: @unchecked Sendable {
     }
 
     /// The light that comes out behind the hexagons. It is soft, so half the size is enough.
-    private func paintPanelLight(_ light: RoomLight, _ desk: DeskLayout?, hasHouse: Bool) -> CGImage? {
+    private func paintPanelLight(_ light: RoomLight, _ desk: DeskLayout?, hasHouse: Bool, _ season: Season?) -> CGImage? {
         let size = CGSize(width: Self.wall.width / 2, height: (Self.wall.height / 2).rounded())
-        guard let context = context(size), let glow = AppResources.cgImage("wall_hexagonGlow"), let free = freeArea("wall_free", desk, hasHouse: hasHouse) else { return nil }
+        guard let context = context(size), let glow = AppResources.cgImage("wall_hexagonGlow"), let free = freeArea("wall_free", desk, hasHouse: hasHouse, season: season) else { return nil }
         let all = CGRect(origin: .zero, size: size)
         context.draw(glow, in: all)
         context.setBlendMode(.multiply)
@@ -221,9 +241,9 @@ final class RoomRenderer: @unchecked Sendable {
         context.draw(photo, in: CGRect(x: place.minX, y: Self.wall.height - place.maxY, width: place.width, height: place.height))
     }
 
-    private func paintOutside(_ look: WindowLook, _ sky: Sky, _ desk: DeskLayout?) -> CGImage? {
-        if let outside, outside.look == look, outside.sky == sky, outside.desk == desk { return outside.image }
-        guard let context = context(Self.wall), let glass = freeGlass(desk) else { return nil }
+    private func paintOutside(_ look: WindowLook, _ sky: Sky, _ desk: DeskLayout?, _ season: Season?) -> CGImage? {
+        if let outside, outside.look == look, outside.sky == sky, outside.desk == desk, outside.season == season { return outside.image }
+        guard let context = context(Self.wall), let glass = freeGlass(desk, season: season) else { return nil }
         let all = CGRect(origin: .zero, size: Self.wall)
         context.interpolationQuality = .high
         if look.view == .own {
@@ -251,7 +271,7 @@ final class RoomRenderer: @unchecked Sendable {
         context.setBlendMode(.destinationIn)
         context.draw(glass, in: all)
         guard let image = context.makeImage() else { return nil }
-        outside = (look, sky, desk, image)
+        outside = (look, sky, desk, season, image)
         return image
     }
 
@@ -380,7 +400,7 @@ final class RoomRenderer: @unchecked Sendable {
     // MARK: - Shelves
 
     /// Photos and titles, and then again what hangs in front of them.
-    private func paint(_ shelf: ShelfContent, in context: CGContext) {
+    private func paint(_ shelf: ShelfContent, _ season: Season?, in context: CGContext) {
         let room = Self.size
         /// From fractions of the room, counted from the top, to this context, where y runs upward.
         func area(_ part: CGRect) -> CGRect {
@@ -401,14 +421,14 @@ final class RoomRenderer: @unchecked Sendable {
             context.interpolationQuality = .high
             context.draw(image, in: CGRect(x: place.minX, y: opening.height - place.maxY, width: place.width, height: place.height))
             context.restoreGState()
-            if let front = AppResources.cgImage("front_photo\(i + 1)") { context.draw(front, in: area(frame.front)) }
+            if let front = Self.picture("front_photo\(i + 1)", season) { context.draw(front, in: area(frame.front)) }
         }
 
         guard shelf.books.contains(where: { $0 != nil }) else { return }
         for (i, spine) in RoomLayout.books.enumerated() {
             if let book = shelf.books[i] { paint(book, on: area(spine.frame), isLight: spine.isLight, in: context) }
         }
-        if let front = AppResources.cgImage("front_books") { context.draw(front, in: area(RoomLayout.booksFront)) }
+        if let front = Self.picture("front_books", season) { context.draw(front, in: area(RoomLayout.booksFront)) }
     }
 
     private func paint(_ book: ShelfBook, on spine: CGRect, isLight: Bool, in context: CGContext) {

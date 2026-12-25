@@ -29,10 +29,16 @@ from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from studio_lib import *  # noqa: E402,F401,F403
+import season_lib as season  # noqa: E402
+
+if season.SEASON:
+    ivy_strand = season.ivy_strand
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "Sources/CozyQuickNoteDesk/Resources"
 ROOM_DIR = ROOT / "Sources/CozyQuickNoteDesk/Views/Room"
+if "ROOM_OUT" in os.environ:                    # for generate_seasons.py
+    RES = ROOM_DIR = Path(os.environ["ROOM_OUT"])
 RES.mkdir(parents=True, exist_ok=True)
 ROOM_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -163,8 +169,11 @@ put(C, pot(112, 92, (236, 231, 220)), (70, 470 - 92 - 8), shadow=(5, 6, 8, 0.5))
 cluster(C, 126, 392, 26, 70, 62, "pothos", rnd, tones=("deep", "mid", "mid", "fresh"))
 ivy_strand(C, 90, 440, 150, rnd, size=44, sway=10)
 y = flat_books(C, 250, 470 - 6, rnd, n=3, w=118)
-put(C, pot(54, 46, (206, 150, 120)), (292, y - 52), shadow=(3, 4, 5, 0.5))
-cluster(C, 319, y - 40, 9, 60, 26, "round", rnd, tones=("mid", "fresh"))
+unseen = rgba(W, H)                             # a season brings its own plant; the random numbers stay in step
+put(C if not season.SEASON or season.NEEDS_POT else unseen, pot(54, 46, (206, 150, 120)), (292, y - 52), shadow=(3, 4, 5, 0.5))
+cluster(unseen if season.SEASON else C, 319, y - 40, 9, 60, 26, "round", rnd, tones=("mid", "fresh"))
+if season.SEASON:
+    season.small_plant(C, 319, y - 44 if season.NEEDS_POT else y - 5, 30)
 
 # left shelf 2: framed print + succulent
 fr = frame(150, 196, rnd)
@@ -270,9 +279,15 @@ item("mug", L, 1.0, (1722, 1366))
 # books + small succulent on the right of the desk
 L = sheet()
 y = flat_books(L, 1700, 1325, rnd, n=3, w=210)
-put(L, pot(70, 58, (232, 226, 214)), (1745, y - 60), shadow=(4, 5, 6, 0.5))
-cluster(L, 1780, y - 52, 12, 70, 34, "round", rnd, tones=("mid", "fresh"))
+usual = L.copy() if season.SEASON else L
+put(usual, pot(70, 58, (232, 226, 214)), (1745, y - 60), shadow=(4, 5, 6, 0.5))
+cluster(usual, 1780, y - 52, 12, 70, 34, "round", rnd, tones=("mid", "fresh"))
+if season.SEASON:
+    if season.NEEDS_POT:
+        put(L, pot(70, 58, (232, 226, 214)), (1745, y - 60), shadow=(4, 5, 6, 0.5))
+    season.small_plant(L, 1780, y - 56 if season.NEEDS_POT else y - 2, 42)
 item("books", L, 1.0, (1965, 1360))
+BOOKS_BOX = usual.getchannel("A").point(lambda v: 255 if v > 2 else 0).getbbox()
 
 # notebook + pen in front
 nb = rgba(560, 170)
@@ -413,7 +428,11 @@ FRONTS.append(save_front("books", BOOKS[0][0], min(b[1] for b in BOOKS), BOOKS[-
 # ------------------------------------------------------------ desk items
 placed = []
 for name, layer, scale, (fx, fy) in ITEMS:
-    layer = layer.crop(layer.getchannel("A").point(lambda v: 255 if v > 2 else 0).getbbox())
+    box = layer.getchannel("A").point(lambda v: 255 if v > 2 else 0).getbbox()
+    if name == "books":
+        # As wide and with the same foot in every season, so that it stands in the same place; only the height differs.
+        box = (BOOKS_BOX[0], min(box[1], BOOKS_BOX[1]) if season.SEASON else BOOKS_BOX[1], BOOKS_BOX[2], BOOKS_BOX[3])
+    layer = layer.crop(box)
     layer = layer.resize((round(layer.width * scale), round(layer.height * scale)), Image.LANCZOS)
     alpha = layer.getchannel("A")
     layer = Image.fromarray(grade(np.asarray(layer.convert("RGB")).astype(np.float32), 0), "RGB").convert("RGBA")

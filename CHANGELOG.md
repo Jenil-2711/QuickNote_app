@@ -14,6 +14,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
+- **Seasons**: the leaves and small plants in the room change through the year, with a monsoon in India and the other way round in the south. Follow the calendar, stay in one season, or switch them off.
 - **A kitten**, if you want one: eight colours, a bow and a name. Ring the bell under its house and it comes; click to pet it, press and hold to send it home.
 - **Focus timer**: a small clock on the desk for rounds of work and breaks, with two soft notes at the end. Nothing starts by itself.
 - **Other walls**: dark wood, brick, hexagons with light behind them in the colour of your string of lights, or a picture of your own.

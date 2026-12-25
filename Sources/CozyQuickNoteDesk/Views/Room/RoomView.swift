@@ -18,6 +18,8 @@ struct RoomLook: Equatable {
     var window: WindowLook?
     /// The name on the sign of the kitten's house; nil when there is no kitten.
     var catName: String?
+    /// The leaves and the small plants; nil when seasons are switched off.
+    var season: Season?
     /// The candle may flicker.
     var candleMoves = false
 }
@@ -165,10 +167,10 @@ final class RoomNSView: NSView {
     /// Runs on the painting queue.
     nonisolated private static func paint(_ part: RoomPart, _ light: RoomLight, _ look: RoomLook, with renderer: RoomRenderer) -> CGImage? {
         switch part {
-        case .room:  return renderer.picture(light, desk: look.desk, shelf: look.shelf, window: look.window, catName: look.catName,
+        case .room:  return renderer.picture(light, desk: look.desk, shelf: look.shelf, window: look.window, catName: look.catName, season: look.season,
                                               lamp: look.lampFrame, blurred: look.blurred)
         case .board: return renderer.board(light, lamp: look.lampFrame)
-        case .front: return renderer.thingsInFront(light, desk: look.desk, lamp: look.lampFrame)
+        case .front: return renderer.thingsInFront(light, desk: look.desk, season: look.season, lamp: look.lampFrame)
         }
     }
 

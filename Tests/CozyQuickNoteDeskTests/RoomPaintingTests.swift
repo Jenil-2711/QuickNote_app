@@ -122,6 +122,39 @@ final class RoomPaintingTests: XCTestCase {
         XCTAssertEqual(try average(short, sky).brightness, try average(empty, sky).brightness, accuracy: 0.005)
     }
 
+    func testTheLeavesChangeWithTheSeason() throws {
+        let day = light(LightColor(red: 1, green: 1, blue: 1)), ivy = CGRect(x: 0.86, y: 0.02, width: 0.12, height: 0.12), desk = CGRect(x: 0.36, y: 0.95, width: 0.3, height: 0.04)
+        let plain = renderer.picture(day, blurred: false)
+        XCTAssertGreaterThan(try average(plain, ivy).green, try average(plain, ivy).red)                                  // green leaves
+        let autumn = try average(renderer.picture(day, season: .autumn, blurred: false), ivy)
+        XCTAssertGreaterThan(autumn.red, autumn.green + 0.1)
+        let winter = try average(renderer.picture(day, season: .winter, blurred: false), ivy)
+        XCTAssertGreaterThan(winter.brightness, try average(plain, ivy).brightness + 0.02)                                // snow
+        for season in Season.allCases {
+            for window in [nil, WindowLook(view: .sea, weather: .clear), WindowLook(view: .brick, weather: .clear)] {
+                let picture = renderer.picture(day, window: window, season: season, blurred: false)
+                XCTAssertEqual(try average(picture, desk).brightness, try average(plain, desk).brightness, accuracy: 0.01, season.rawValue)
+            }
+            for name in ["room.jpg", "room_window.jpg", "room_open.jpg", "window_glass.png", "wall_free.png", "front_photo1.png", "front_photo2.png",
+                         "front_books.png", "item_books.png"] {
+                let file = "season_\(season.rawValue)_\(name)".split(separator: ".")
+                XCTAssertNotNil(AppResources.bundle.url(forResource: String(file[0]), withExtension: String(file[1])), "\(season) \(name)")
+            }
+        }
+    }
+
+    func testSeasonsFollowTheCalendarUntilYouChoose() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "RoomSeasonTests-\(UUID().uuidString)"))
+        let first = RoomSeason(defaults: defaults, outside: .winter)
+        XCTAssertEqual(first.current, .winter)
+        first.show(.autumn)
+        XCTAssertEqual(RoomSeason(defaults: defaults, outside: .winter).current, .autumn)
+        first.isOn = false
+        XCTAssertNil(RoomSeason(defaults: defaults, outside: .winter).current)
+        first.show(nil)
+        XCTAssertEqual(RoomSeason(defaults: defaults, outside: .summer).current, .summer)
+    }
+
     func testTheViewIsDarkAtNight() throws {
         let look = WindowLook(view: .sea, weather: .clear), sky = CGRect(x: 0.395, y: 0.115, width: 0.025, height: 0.03)
         let day = try average(renderer.picture(light(Daylight.day), window: look, blurred: false), sky).brightness

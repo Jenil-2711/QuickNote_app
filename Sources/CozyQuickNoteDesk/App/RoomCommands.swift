@@ -43,6 +43,14 @@ struct RoomCommands: Commands {
                     Button(weather.label) { RoomWindow.shared.weather = weather }
                 }
             }
+            Menu("Season") {
+                Button("Follow the Calendar") { RoomSeason.shared.show(nil) }
+                ForEach(Season.allCases) { season in
+                    Button(season.label) { RoomSeason.shared.show(season) }
+                }
+                Divider()
+                Button("No Season") { RoomSeason.shared.isOn = false }
+            }
             Button("Candle On or Off") { RoomWindow.shared.candleOn.toggle() }
 
             Divider()

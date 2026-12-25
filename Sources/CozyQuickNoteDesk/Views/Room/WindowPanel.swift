@@ -4,6 +4,7 @@ import SwiftUI
 struct WindowPanel: View {
     @ObservedObject private var scene = RoomWindow.shared
     @ObservedObject private var lighting = RoomLighting.shared
+    @ObservedObject private var season = RoomSeason.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
 
@@ -34,6 +35,13 @@ struct WindowPanel: View {
             Picker("Light", selection: $lighting.time) {
                 ForEach(RoomTime.allCases) { Text($0.label).tag($0) }
             }
+            toggle("Seasons in the room", $season.isOn)
+            Picker("Season", selection: $season.choice) {
+                Text("Follow the calendar (\(season.outside.label.lowercased()))").tag(Season?.none)
+                Divider()
+                ForEach(Season.allCases) { Label($0.label, systemImage: $0.icon).tag(Season?.some($0)) }
+            }
+            .disabled(!season.isOn)
             toggle("Candle in the lantern", $scene.candleOn)
 
             if let problem = scene.problem {

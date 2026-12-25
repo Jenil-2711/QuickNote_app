@@ -62,6 +62,7 @@ struct RoomBackground: View {
     @ObservedObject private var shelf = ShelfLibrary.shared
     @ObservedObject private var scene = RoomWindow.shared
     @ObservedObject private var companion = CatCompanion.shared
+    @ObservedObject private var season = RoomSeason.shared
     /// With "Reduce Motion" switched on in System Settings, the lights stay still.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.daylight) private var daylight
@@ -71,7 +72,7 @@ struct RoomBackground: View {
             .overlay {
                 if part == .room, !isBlurred, let window = scene.look, window.view.isWindow, !WeatherSheet.sheets(for: window.weather).isEmpty {
                     WeatherPicture(look: WeatherLook(weather: window.weather, sky: Sky(in: daylight),
-                                                     desk: desk.isEditing ? nil : desk.layout,
+                                                     desk: desk.isEditing ? nil : desk.layout, season: season.current,
                                                      moves: scene.weatherMoves && !reduceMotion))
                 }
             }
@@ -98,6 +99,7 @@ struct RoomBackground: View {
             shelf: part == .room ? shelf.content : .empty,
             window: part == .room ? scene.look : nil,
             catName: part == .room ? companion.cat?.name : nil,
+            season: part == .board ? nil : season.current,
             candleMoves: part == .room && !reduceMotion
         )
     }

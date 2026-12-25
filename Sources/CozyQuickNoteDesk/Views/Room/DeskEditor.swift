@@ -106,7 +106,12 @@ private struct DeskPiece: View {
 
     var body: some View {
         Group {
-            if let image = AppResources.image("item_\(item.rawValue)") {
+            if let image = RoomSeason.shared.current.flatMap({ AppResources.image("season_\($0.rawValue)_item_\(item.rawValue)") }) {
+                // Taller in some seasons, but with the same foot.
+                Image(nsImage: image).resizable()
+                    .frame(width: frame.width, height: frame.width * image.size.height / max(1, image.size.width))
+                    .frame(height: frame.height, alignment: .bottom)
+            } else if let image = AppResources.image("item_\(item.rawValue)") {
                 Image(nsImage: image).resizable()
             } else {
                 Color.clear
