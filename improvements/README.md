@@ -67,3 +67,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 51 | [A window with a view](51-window-with-a-view.md) | Feature |
 | 52 | [Other walls](52-other-walls.md) | Feature |
 | 53 | [Focus timer](53-focus-timer.md) | Feature |
+| 54 | [A kitten](54-a-kitten.md) | Feature |

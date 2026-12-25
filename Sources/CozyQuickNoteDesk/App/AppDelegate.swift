@@ -151,7 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return nil
             }
             let navigation = AppNavigation.shared
-            if navigation.isBoardLifted, navigation.tab == .board, !navigation.showWelcome, MainWindowController.shared.owns(window) {
+            if navigation.isBoardLifted, navigation.tab == .board, !navigation.showWelcome, !CatCompanion.shared.showChooser, MainWindowController.shared.owns(window) {
                 navigation.restBoard()
                 return nil
             }

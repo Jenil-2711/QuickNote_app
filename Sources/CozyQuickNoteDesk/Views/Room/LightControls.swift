@@ -6,6 +6,7 @@ struct RoomControls: View {
     let room: RoomGeometry
     @ObservedObject private var lighting = RoomLighting.shared
     @ObservedObject private var desk = DeskArrangement.shared
+    @ObservedObject private var companion = CatCompanion.shared
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -35,7 +36,7 @@ struct RoomControls: View {
             }
 
             // With the remote put away, its panel (Room menu) opens from the switches.
-            place(RoomLayout.switchboard) {
+            place(companion.cat == nil ? RoomLayout.switchboard : CatPlace.part(CatPlace.switches)) {
                 Switchboard()
                     .popover(isPresented: Binding(get: { lighting.showRemote && desk.layout.isPutAway(.remote) },
                                                   set: { lighting.showRemote = $0 }), arrowEdge: .trailing) { LightRemote() }

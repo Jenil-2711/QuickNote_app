@@ -55,6 +55,12 @@ struct BoardView: View {
                 ShelfControls(room: room)
                     .allowsHitTesting(!desk.isEditing)
 
+                // In front of the resting board, and behind the lifted one.
+                CatLayer(room: room)
+                    .allowsHitTesting(!desk.isEditing)
+                    .opacity(desk.isEditing ? 0.4 : 1)
+                    .zIndex(move.isLifted ? 0 : 1)
+
                 // The room steps back behind the lifted board; a click anywhere on it lowers the board.
                 Color.black
                     .opacity(navigation.isBoardLifted ? 0.28 : 0)

@@ -24,10 +24,10 @@ final class RoomRenderer: @unchecked Sendable {
 
     private let space = CGColorSpace(name: CGColorSpace.sRGB)!
     /// The evenly lit room with the things on the desk, painted once for each arrangement of the desk.
-    private var unlit: (desk: DeskLayout?, shelf: ShelfContent, behind: WindowLook?, image: CGImage)?
+    private var unlit: (desk: DeskLayout?, shelf: ShelfContent, behind: WindowLook?, catName: String?, image: CGImage)?
     /// What is seen through the window, painted once for each view, weather and hour.
     private var outside: (look: WindowLook, sky: Sky, desk: DeskLayout?, image: CGImage)?
-    private var freeAreas: [String: (desk: DeskLayout?, image: CGImage)] = [:]
+    private var freeAreas: [String: (desk: DeskLayout?, hasHouse: Bool, image: CGImage)] = [:]
     private let photos: PhotoStore
 
     init(photos: PhotoStore = PhotoStore()) { self.photos = photos }
@@ -39,9 +39,9 @@ final class RoomRenderer: @unchecked Sendable {
     /// - Parameters:
     ///   - desk: where things stand, or nil for an empty desk (while it is being arranged)
     ///   - lamp: where the lamp gives its light, as fractions of the room
-    func picture(_ light: RoomLight, desk: DeskLayout? = .standard, shelf: ShelfContent = .empty, window: WindowLook? = nil,
+    func picture(_ light: RoomLight, desk: DeskLayout? = .standard, shelf: ShelfContent = .empty, window: WindowLook? = nil, catName: String? = nil,
                  lamp: CGRect = RoomLayout.frame(of: .lamp), blurred: Bool) -> CGImage? {
-        guard let unlit = unlitRoom(desk, shelf, window), let shine = paintLight(light, lamp: lamp) else { return nil }
+        guard let unlit = unlitRoom(desk, shelf, window, catName), let shine = paintLight(light, lamp: lamp) else { return nil }
         // Behind a panel the room is blurred, so a small picture is enough.
         let size = blurred ? CGSize(width: Self.size.width / 4, height: Self.size.height / 4) : Self.size
         guard let context = context(size) else { return nil }
@@ -50,7 +50,7 @@ final class RoomRenderer: @unchecked Sendable {
         context.draw(unlit, in: all)
         context.setBlendMode(.multiply)
         context.draw(shine, in: all)
-        if window?.view == .hexagons, light.panels > 0, let glow = paintPanelLight(light, desk) {
+        if window?.view == .hexagons, light.panels > 0, let glow = paintPanelLight(light, desk, hasHouse: catName != nil) {
             context.setBlendMode(.plusLighter)
             let height = size.height * Self.wall.height / Self.size.height
             context.draw(glow, in: CGRect(x: 0, y: size.height - height, width: size.width, height: height))
@@ -123,16 +123,16 @@ final class RoomRenderer: @unchecked Sendable {
                   space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     }
 
-    private func unlitRoom(_ desk: DeskLayout?, _ shelf: ShelfContent, _ look: WindowLook?) -> CGImage? {
+    private func unlitRoom(_ desk: DeskLayout?, _ shelf: ShelfContent, _ look: WindowLook?, _ catName: String?) -> CGImage? {
         // The room is the same behind every window, whatever is seen through it.
         let behind = look?.view.isWindow == true ? WindowLook(view: .own, weather: .clear) : look
-        if let unlit, unlit.desk == desk, unlit.shelf == shelf, unlit.behind == behind { return unlit.image }
-        guard let image = paintUnlit(desk, shelf, behind) else { return nil }
-        unlit = (desk, shelf, behind, image)
+        if let unlit, unlit.desk == desk, unlit.shelf == shelf, unlit.behind == behind, unlit.catName == catName { return unlit.image }
+        guard let image = paintUnlit(desk, shelf, behind, catName) else { return nil }
+        unlit = (desk, shelf, behind, catName, image)
         return image
     }
 
-    private func paintUnlit(_ desk: DeskLayout?, _ shelf: ShelfContent, _ behind: WindowLook?) -> CGImage? {
+    private func paintUnlit(_ desk: DeskLayout?, _ shelf: ShelfContent, _ behind: WindowLook?, _ catName: String?) -> CGImage? {
         guard let context = context(Self.size) else { return nil }
         let all = CGRect(origin: .zero, size: Self.size)
         context.setFillColor(CGColor(srgbRed: 0.80, green: 0.66, blue: 0.50, alpha: 1))      // if the picture is missing
@@ -146,6 +146,7 @@ final class RoomRenderer: @unchecked Sendable {
             context.setBlendMode(.normal)
         }
         paint(shelf, in: context)
+        if let catName { paintHouse(of: catName, in: context) }
         for entry in desk?.visible ?? [] {
             guard let image = AppResources.cgImage("item_\(entry.item.rawValue)") else { continue }
             let f = entry.frame
@@ -163,12 +164,16 @@ final class RoomRenderer: @unchecked Sendable {
     /// White where the view is free: not behind posts, shelves, leaves or things on the desk.
     func freeGlass(_ desk: DeskLayout?) -> CGImage? { freeArea("window_glass", desk) }
 
-    private func freeArea(_ name: String, _ desk: DeskLayout?) -> CGImage? {
-        if let known = freeAreas[name], known.desk == desk { return known.image }
+    private func freeArea(_ name: String, _ desk: DeskLayout?, hasHouse: Bool = false) -> CGImage? {
+        if let known = freeAreas[name], known.desk == desk, known.hasHouse == hasHouse { return known.image }
         guard let all = AppResources.cgImage(name), let context = context(Self.wall) else { return nil }
         context.draw(all, in: CGRect(origin: .zero, size: Self.wall))
         context.setBlendMode(.destinationOut)
         let below = Self.size.height - Self.wall.height
+        for (name, area) in hasHouse ? [("cat_house", CatPlace.house), ("cat_step", CatPlace.step)] : [] {
+            guard let image = AppResources.cgImage(name) else { continue }
+            context.draw(image, in: CGRect(x: area.minX, y: Self.wall.height - area.maxY, width: area.width, height: area.height))
+        }
         for entry in desk?.visible ?? [] where entry.frame.minY < CGFloat(RoomLayout.deskTop) {
             guard let image = AppResources.cgImage("item_\(entry.item.rawValue)") else { continue }
             let f = entry.frame
@@ -176,7 +181,7 @@ final class RoomRenderer: @unchecked Sendable {
                                            width: f.width * Self.size.width, height: f.height * Self.size.height))
         }
         guard let image = context.makeImage() else { return nil }
-        freeAreas[name] = (desk, image)
+        freeAreas[name] = (desk, hasHouse, image)
         return image
     }
 
@@ -196,9 +201,9 @@ final class RoomRenderer: @unchecked Sendable {
     }
 
     /// The light that comes out behind the hexagons. It is soft, so half the size is enough.
-    private func paintPanelLight(_ light: RoomLight, _ desk: DeskLayout?) -> CGImage? {
+    private func paintPanelLight(_ light: RoomLight, _ desk: DeskLayout?, hasHouse: Bool) -> CGImage? {
         let size = CGSize(width: Self.wall.width / 2, height: (Self.wall.height / 2).rounded())
-        guard let context = context(size), let glow = AppResources.cgImage("wall_hexagonGlow"), let free = freeArea("wall_free", desk) else { return nil }
+        guard let context = context(size), let glow = AppResources.cgImage("wall_hexagonGlow"), let free = freeArea("wall_free", desk, hasHouse: hasHouse) else { return nil }
         let all = CGRect(origin: .zero, size: size)
         context.draw(glow, in: all)
         context.setBlendMode(.multiply)
@@ -342,6 +347,34 @@ final class RoomRenderer: @unchecked Sendable {
             context.fillPath()
         }
         return context.makeImage()
+    }
+
+    // MARK: - The kitten's house
+
+    private func paintHouse(of name: String, in context: CGContext) {
+        func area(_ part: CGRect) -> CGRect { CGRect(x: part.minX, y: Self.size.height - part.maxY, width: part.width, height: part.height) }
+        for (picture, place) in [("cat_step", CatPlace.step), ("cat_house", CatPlace.house)] {
+            guard let image = AppResources.cgImage(picture) else { continue }
+            context.saveGState()
+            context.setShadow(offset: CGSize(width: 5, height: -7), blur: 12, color: CGColor(srgbRed: 0.08, green: 0.04, blue: 0.02, alpha: 0.55))
+            context.draw(image, in: area(place))
+            context.restoreGState()
+        }
+        // The name on the sign, as large as it fits.
+        let sign = area(CatPlace.sign)
+        var size: CGFloat = 15
+        func line() -> CTLine {
+            CTLineCreateWithAttributedString(NSAttributedString(string: name, attributes: [
+                NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName("Georgia-Bold" as CFString, size, nil),
+                NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(srgbRed: 0.33, green: 0.22, blue: 0.14, alpha: 1)
+            ]))
+        }
+        while size > 6, CTLineGetTypographicBounds(line(), nil, nil, nil) > Double(sign.width - 6) { size -= 0.5 }
+        var ascent: CGFloat = 0, descent: CGFloat = 0
+        let width = CGFloat(CTLineGetTypographicBounds(line(), &ascent, &descent, nil))
+        context.textMatrix = .identity
+        context.textPosition = CGPoint(x: sign.midX - width / 2, y: sign.midY - (ascent - descent) / 2)
+        CTLineDraw(line(), context)
     }
 
     // MARK: - Shelves

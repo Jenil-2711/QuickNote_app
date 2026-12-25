@@ -3,6 +3,7 @@ import SwiftUI
 /// The study-room window: a walnut top bar over either the cork board or the archive.
 struct RootView: View {
     @ObservedObject private var navigation = AppNavigation.shared
+    @ObservedObject private var companion = CatCompanion.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -18,6 +19,10 @@ struct RootView: View {
         }
         .overlay(alignment: .bottom) { UndoToast() }
         .overlay(alignment: .bottom) { MessageToast() }
+        .overlay(alignment: .bottom) {
+            if navigation.tab == .board && !navigation.showWelcome && !navigation.isBoardLifted { CatQuestion() }
+        }
+        .overlay { if companion.showChooser { CatChooser() } }
         .frame(minWidth: 900, minHeight: 620)
         .background(Theme.walnut)
         .overlay {

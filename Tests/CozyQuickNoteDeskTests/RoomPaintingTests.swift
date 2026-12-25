@@ -108,6 +108,20 @@ final class RoomPaintingTests: XCTestCase {
         XCTAssertLessThan(shining.brightness, 0.4)                          // calm in a dark room
     }
 
+    func testTheHouseOfTheKittenIsPaintedWithItsName() throws {
+        let day = light(LightColor(red: 1, green: 1, blue: 1)), house = CatPlace.part(CatPlace.house), sign = CatPlace.part(CatPlace.sign)
+        let empty = renderer.picture(day, blurred: false)
+        let blank = renderer.picture(day, catName: " ", blurred: false), short = renderer.picture(day, catName: "Mo", blurred: false)
+        XCTAssertLessThan(try average(short, house).blue, try average(empty, house).blue - 0.1)                          // wood, no cream wall
+        // Every name leaves ink on the sign, whether it is written large or small.
+        for name in ["Mo", "Mochi", "Marshmallow"] {
+            let written = renderer.picture(day, catName: name, blurred: false)
+            XCTAssertLessThan(try average(written, sign).brightness, try average(blank, sign).brightness - 0.02, name)
+        }
+        let sky = CGRect(x: 0.4, y: 0.2, width: 0.2, height: 0.1)
+        XCTAssertEqual(try average(short, sky).brightness, try average(empty, sky).brightness, accuracy: 0.005)
+    }
+
     func testTheViewIsDarkAtNight() throws {
         let look = WindowLook(view: .sea, weather: .clear), sky = CGRect(x: 0.395, y: 0.115, width: 0.025, height: 0.03)
         let day = try average(renderer.picture(light(Daylight.day), window: look, blurred: false), sky).brightness

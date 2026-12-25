@@ -4,4 +4,6 @@ enum SoundEffect: String, CaseIterable {
     case tick       // something is ticked off
     case rustle     // paper goes to the Trash
     case chime      // the focus timer is done
+    case bell       // the bell at the kitten's house
+    case meow
 }

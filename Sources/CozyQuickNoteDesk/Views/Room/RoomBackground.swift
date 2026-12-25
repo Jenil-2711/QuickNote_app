@@ -61,6 +61,7 @@ struct RoomBackground: View {
     @ObservedObject private var desk = DeskArrangement.shared
     @ObservedObject private var shelf = ShelfLibrary.shared
     @ObservedObject private var scene = RoomWindow.shared
+    @ObservedObject private var companion = CatCompanion.shared
     /// With "Reduce Motion" switched on in System Settings, the lights stay still.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.daylight) private var daylight
@@ -96,6 +97,7 @@ struct RoomBackground: View {
             lampFrame: desk.layout.frame(of: .lamp),
             shelf: part == .room ? shelf.content : .empty,
             window: part == .room ? scene.look : nil,
+            catName: part == .room ? companion.cat?.name : nil,
             candleMoves: part == .room && !reduceMotion
         )
     }

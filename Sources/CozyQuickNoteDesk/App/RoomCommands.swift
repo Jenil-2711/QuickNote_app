@@ -51,6 +51,10 @@ struct RoomCommands: Commands {
 
             Divider()
 
+            CatItems()
+
+            Divider()
+
             Button("Play or Pause Sound") { AmbientPlayer.shared.toggle() }
                 .keyboardShortcut("p", modifiers: [.command, .option])
             Menu("Sound") {
@@ -67,6 +71,34 @@ struct RoomCommands: Commands {
                 Button(time.label) { RoomLighting.shared.time = time }
             }
         }
+    }
+}
+
+/// The kitten, for the keyboard.
+private struct CatItems: View {
+    @ObservedObject private var companion = CatCompanion.shared
+
+    var body: some View {
+        if let cat = companion.cat {
+            Button("Ring for \(cat.name)") {
+                show()
+                companion.ring(isStill: Self.isStill)
+            }
+            .keyboardShortcut("r", modifiers: [.command, .option])
+            Button("Send \(cat.name) Home") { companion.goHome(isStill: Self.isStill) }
+                .disabled(companion.doing == .home || companion.doing.isWalking)
+        }
+        Button(companion.cat == nil ? "Get a Kitten…" : "Change the Kitten…") {
+            show()
+            companion.showChooser = true
+        }
+    }
+
+    private static var isStill: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    private func show() {
+        AppNavigation.shared.tab = .board
+        MainWindowController.shared.show()
     }
 }
 

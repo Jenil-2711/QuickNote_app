@@ -7,6 +7,7 @@ Output: Sources/CozyQuickNoteDesk/Resources/sound_pin.wav      a pin pressed int
         Sources/CozyQuickNoteDesk/Resources/sound_tick.wav     two quick strokes of a pencil
         Sources/CozyQuickNoteDesk/Resources/sound_rustle.wav   a sheet of paper
         Sources/CozyQuickNoteDesk/Resources/sound_chime.wav    the focus timer is done
+        Sources/CozyQuickNoteDesk/Resources/sound_bell.wav, sound_meow.wav   the kitten and the bell for it
         Sources/CozyQuickNoteDesk/Resources/ambient_<name>.wav rain, window, fireplace, forest, sea, night: 24 seconds
                                                                each, made in a circle so that they loop without a gap
 """
@@ -82,6 +83,28 @@ for start, tone, loud in ((0.0, 293.66, 1.0), (0.42, 440.0, 0.8)):
     for part, share, fall in ((1, 1.0, 0.62), (2, 0.16, 0.30), (3.01, 0.05, 0.14)):
         chime += loud * share * np.sin(2 * np.pi * tone * part * np.maximum(t - start, 0)) * swell(t, start, 0.022, fall)
 save("chime", chime, 0.20)
+
+
+# The bell under the kitten's house: small, and soft like brass wrapped in cloth.
+t = seconds(1.5)
+ring = np.zeros_like(t)
+for part, share, fall in ((1, 1.0, 0.42), (2.02, 0.35, 0.24), (2.98, 0.18, 0.15), (4.16, 0.08, 0.08)):
+    ring += share * np.sin(2 * np.pi * 1046.5 * part * t) * swell(t, 0.0, 0.004, fall)
+save("bell", ring, 0.13)
+
+# The kitten: small and high, opening from "m" to "e" and closing to "w".
+t = seconds(0.62)
+u = t / 0.62
+pitch = np.interp(u, [0, 0.18, 0.45, 1], [640, 800, 860, 590]) * (1 + 0.006 * np.sin(2 * np.pi * 6.5 * t))
+turn = 2 * np.pi * np.cumsum(pitch) / RATE
+low, high = np.interp(u, [0, 0.2, 0.5, 1], [500, 1050, 1150, 620]), np.interp(u, [0, 0.22, 0.5, 1], [1500, 2700, 2350, 1200])
+voice = np.zeros_like(t)
+for k in range(1, 14):
+    tone = k * pitch
+    mouth = 1 / (1 + ((tone - low) / 260) ** 2) + 0.62 / (1 + ((tone - high) / 380) ** 2) + 0.10 / (1 + ((tone - 4200) / 700) ** 2)
+    voice += mouth / k ** 0.55 * np.sin(k * turn + k * 0.7)
+voice *= np.clip(u / 0.16, 0, 1) ** 1.4 * np.clip((1 - u) / 0.55, 0, 1) ** 1.3
+save("meow", voice, 0.20)
 
 
 # ------------------------------------------------------------ ambient sounds
