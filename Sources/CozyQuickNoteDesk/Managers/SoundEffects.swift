@@ -19,8 +19,9 @@ final class SoundEffects: ObservableObject {
         volume = min(max(defaults.object(forKey: "sounds.volume") as? Double ?? 0.5, 0), 1)
     }
 
-    func play(_ effect: SoundEffect) {
-        guard isOn, volume > 0, let sound = sound(effect) else { return }
+    /// `evenWhenOff` is for the focus timer, which has a switch of its own.
+    func play(_ effect: SoundEffect, evenWhenOff: Bool = false) {
+        guard isOn || evenWhenOff, volume > 0, let sound = sound(effect) else { return }
         sound.stop()                       // the same sound again starts over instead of piling up
         sound.volume = Float(volume)
         sound.play()

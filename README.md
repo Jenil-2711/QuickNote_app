@@ -68,6 +68,7 @@ Prefer to build it yourself? Clone the repo and run `./scripts/build_app.sh --in
 - 🔔 **Reminders**: a bell on each note sets a countdown or an exact time; macOS notifies you, and clicking the notification opens the note.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
+- ⏱️ **Focus timer**: a small clock on the desk shows how much of your round is left, and ends it softly.
 - 🧱 **Walls**: cream, dark wood, brick, hexagons with light behind them, or your own picture.
 - 🪟 **A window with a view**: sea, mountains, hills, city or your own picture, with the weather you choose. Nothing is looked up on the internet.
 - 📋 **A board that rests and lifts**: smaller while you look at the room, large and in front when you click it (`⌥⌘B`).

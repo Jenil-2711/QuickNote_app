@@ -101,7 +101,9 @@ final class ReminderDelegate: NSObject, UNUserNotificationCenterDelegate {
                                 didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let idString = response.notification.request.content.userInfo["noteID"] as? String
+        let isTimer = response.notification.request.content.userInfo["focusTimer"] != nil
         completionHandler()
+        if isTimer { Task { @MainActor in MainWindowController.shared.show() } }
         guard let idString, let id = UUID(uuidString: idString) else { return }
         Task { @MainActor in
             if let note = NoteManager.shared.notes.first(where: { $0.id == id }) {

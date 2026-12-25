@@ -29,6 +29,11 @@ struct RoomControls: View {
                 }
             }
 
+            // Its face is drawn live, so not while the clock is a loose piece that can be dragged.
+            if !desk.layout.isPutAway(.clock) && desk.mode == .off {
+                place(desk.layout.frame(of: .clock)) { FocusClockFace(frame: room.rect(desk.layout.frame(of: .clock))) }
+            }
+
             // With the remote put away, its panel (Room menu) opens from the switches.
             place(RoomLayout.switchboard) {
                 Switchboard()

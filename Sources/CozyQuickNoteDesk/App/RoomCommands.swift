@@ -47,6 +47,10 @@ struct RoomCommands: Commands {
 
             Divider()
 
+            FocusItems()
+
+            Divider()
+
             Button("Play or Pause Sound") { AmbientPlayer.shared.toggle() }
                 .keyboardShortcut("p", modifiers: [.command, .option])
             Menu("Sound") {
@@ -63,6 +67,21 @@ struct RoomCommands: Commands {
                 Button(time.label) { RoomLighting.shared.time = time }
             }
         }
+    }
+}
+
+/// The focus timer, also while its clock is put away.
+private struct FocusItems: View {
+    @ObservedObject private var timer = FocusTimer.shared
+
+    var body: some View {
+        Button("Start Focus Timer (\(timer.focusMinutes) min)") { timer.start(.focus) }
+            .keyboardShortcut("t", modifiers: [.command, .option])
+        Button(timer.clock?.isPaused == true ? "Go On with the Timer" : "Pause the Timer") { timer.togglePause() }
+            .disabled(timer.clock == nil || timer.isOver)
+        Button("Start a Break (\(timer.breakMinutes) min)") { timer.start(.rest) }
+        Button("Stop the Timer") { timer.stop() }
+            .disabled(timer.clock == nil)
     }
 }
 

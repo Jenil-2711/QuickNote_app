@@ -20,7 +20,7 @@ final class SoundEffectsTests: XCTestCase {
         let effects = SoundEffects(defaults: defaults)
         for effect in SoundEffect.allCases {
             let sound = try XCTUnwrap(effects.sound(effect), effect.rawValue)
-            XCTAssertTrue((0.05...1.0).contains(sound.duration), effect.rawValue)
+            XCTAssertTrue((0.05...(effect == .chime ? 3.0 : 1.0)).contains(sound.duration), effect.rawValue)
         }
     }
 }

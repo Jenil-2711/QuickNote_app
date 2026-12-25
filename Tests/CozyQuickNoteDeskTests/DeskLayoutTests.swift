@@ -29,7 +29,7 @@ final class DeskLayoutTests: XCTestCase {
             return CGFloat(state >> 33) / CGFloat(UInt32.max >> 1)
         }
         for step in 0..<4000 {
-            let item = DeskItem.allCases[Int(random() * 7.999)]
+            let item = DeskItem.allCases[Int(random() * (Double(DeskItem.allCases.count) - 0.001))]
             layout.move(item, dx: random() * 2.4 - 1.2, dy: random() * 2.4 - 1.2)
             if step % 8 == 0 { check(layout, "after \(step) drags") }
         }

@@ -30,6 +30,7 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] A board that rests and lifts
 - [x] A window with a view, weather you choose, sunset and a candle
 - [x] Other walls
+- [x] Focus timer
 
 ## Next
 - [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped

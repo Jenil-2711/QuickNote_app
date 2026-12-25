@@ -44,6 +44,7 @@ enum RoomLayout {
         (.notebook, CGRect(x: 0.33187, y: 0.81867, width: 0.23625, height: 0.13867)),
         (.pen, CGRect(x: 0.57083, y: 0.80333, width: 0.02500, height: 0.15667)),
         (.remote, CGRect(x: 0.20750, y: 0.82533, width: 0.05167, height: 0.08533)),
+        (.clock, CGRect(x: 0.26917, y: 0.82933, width: 0.05500, height: 0.09867)),
         (.plant, CGRect(x: 0.86687, y: 0.56733, width: 0.12125, height: 0.34733))
     ]
 
@@ -53,6 +54,8 @@ enum RoomLayout {
 
     /// Points on the lamp, as fractions (0...1) of its own frame: the middle of its shade, and the middle
     /// of light_lamp.jpg, which is twice as wide and high as the room.
+    static let clockFace = CGPoint(x: 0.46970, y: 0.40541)
+    static let clockRadius = 0.34091
     static let lampShade = CGPoint(x: 0.83422, y: 0.35231)
     static let lampLight = CGPoint(x: 0.96684, y: 0.40214)
 
@@ -72,5 +75,5 @@ enum RoomLayout {
 
 /// The things on the desk. The picture of each is Resources/item_<name>.png.
 enum DeskItem: String, CaseIterable {
-    case lamp, pencils, mug, books, notebook, pen, remote, plant
+    case lamp, pencils, mug, books, notebook, pen, remote, clock, plant
 }

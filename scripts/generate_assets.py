@@ -312,6 +312,29 @@ L = sheet()
 put(L, rc, (1500, 1200), shadow=(4, 6, 6, 0.5))
 item("remote", L, 1.0, (560, 1366))
 
+# a small clock for the focus timer; the app draws the time that is left on its face
+ZOOM = 4                                       # drawn larger, so that its edges are smooth
+CLOCK_W, CLOCK_H, FACE = 124, 132, (62, 58, 45)                                                   # face: middle and radius
+ck = rgba(CLOCK_W * ZOOM, CLOCK_H * ZOOM)
+kd = ImageDraw.Draw(ck)
+kx, ky, kr = FACE[0] * ZOOM, FACE[1] * ZOOM, 54 * ZOOM
+for side in (-1, 1):
+    kd.polygon([(kx + side * a * ZOOM, b * ZOOM) for a, b in ((26, 98), (38, 92), (46, 129), (38, 129))], fill=(112, 72, 44, 255))
+body = np.asarray(wood(2 * kr, 2 * kr, seed=8, base=(156, 106, 66), ring=26).convert("RGB"), np.float32)
+body = body * (1.14 - 0.5 * np.abs(np.linspace(-1, 1, 2 * kr))[None, :, None] ** 2.2)                # rounder: darker at the sides
+rim = Image.new("L", (2 * kr, 2 * kr), 0)
+ImageDraw.Draw(rim).ellipse((0, 0, 2 * kr - 1, 2 * kr - 1), fill=255)
+ck.paste(Image.fromarray(np.clip(body, 0, 255).astype(np.uint8)), (kx - kr, ky - kr), rim)
+kq = FACE[2] * ZOOM
+kd.ellipse((kx - kq, ky - kq, kx + kq, ky + kq), fill=(248, 241, 225, 255), outline=(96, 62, 38, 255), width=ZOOM)
+for k in range(12):
+    ka, inner = math.radians(30 * k), kq - (10 if k % 3 == 0 else 7) * ZOOM
+    kd.line([(kx + math.sin(ka) * q, ky - math.cos(ka) * q) for q in (kq - 4 * ZOOM, inner)], fill=(84, 60, 40, 255), width=(2 if k % 3 == 0 else 1) * ZOOM)
+L = sheet()
+put(L, ck.resize((CLOCK_W, CLOCK_H), Image.LANCZOS), (1500, 900), shadow=(4, 6, 6, 0.5))
+clock_box = L.getchannel("A").point(lambda v: 255 if v > 2 else 0).getbbox()
+item("clock", L, 1.0, (712, 1392))
+
 # tall plant (right)
 L = sheet()
 put(L, pot(160, 130, (186, 116, 84), taper=0.80), (1160, 1250),        # drawn mid-sheet so no leaf is cut off
@@ -490,6 +513,8 @@ enum RoomLayout {{
 
     /// Points on the lamp, as fractions (0...1) of its own frame: the middle of its shade, and the middle
     /// of light_lamp.jpg, which is twice as wide and high as the room.
+    static let clockFace = CGPoint(x: {(1500 + FACE[0] - clock_box[0]) / (clock_box[2] - clock_box[0]):.5f}, y: {(900 + FACE[1] - clock_box[1]) / (clock_box[3] - clock_box[1]):.5f})
+    static let clockRadius = {FACE[2] / (clock_box[2] - clock_box[0]):.5f}
     static let lampShade = CGPoint(x: {(322 - lamp[1]) / lamp[3]:.5f}, y: {(1136 - lamp[2]) / lamp[4]:.5f})
     static let lampLight = CGPoint(x: {(lx - lamp[1]) / lamp[3]:.5f}, y: {(ly - lamp[2]) / lamp[4]:.5f})
 

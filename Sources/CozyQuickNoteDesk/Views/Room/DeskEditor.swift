@@ -68,6 +68,7 @@ extension DeskItem {
         case .notebook: return "Notebook"
         case .pen: return "Pen"
         case .remote: return "Light remote"
+        case .clock: return "Focus timer"
         case .plant: return "Plant"
         }
     }

@@ -6,6 +6,7 @@ Needs:  pip install numpy
 Output: Sources/CozyQuickNoteDesk/Resources/sound_pin.wav      a pin pressed into cork
         Sources/CozyQuickNoteDesk/Resources/sound_tick.wav     two quick strokes of a pencil
         Sources/CozyQuickNoteDesk/Resources/sound_rustle.wav   a sheet of paper
+        Sources/CozyQuickNoteDesk/Resources/sound_chime.wav    the focus timer is done
         Sources/CozyQuickNoteDesk/Resources/ambient_<name>.wav rain, window, fireplace, forest, sea, night: 24 seconds
                                                                each, made in a circle so that they loop without a gap
 """
@@ -72,6 +73,15 @@ crackles = np.zeros_like(t)
 for start in np.sort(rng.uniform(0.02, 0.45, 26)):
     crackles += noise(0.62, 1600, 5200) * swell(t, start, 0.0008, rng.uniform(0.002, 0.007)) * rng.uniform(0.15, 0.6)
 save("rustle", wave_of_air + 0.5 * crackles, 0.30)
+
+
+# The focus timer: two low, warm notes that swell and fade, like a small wooden chime in another room.
+t = seconds(2.6)
+chime = np.zeros_like(t)
+for start, tone, loud in ((0.0, 293.66, 1.0), (0.42, 440.0, 0.8)):
+    for part, share, fall in ((1, 1.0, 0.62), (2, 0.16, 0.30), (3.01, 0.05, 0.14)):
+        chime += loud * share * np.sin(2 * np.pi * tone * part * np.maximum(t - start, 0)) * swell(t, start, 0.022, fall)
+save("chime", chime, 0.20)
 
 
 # ------------------------------------------------------------ ambient sounds

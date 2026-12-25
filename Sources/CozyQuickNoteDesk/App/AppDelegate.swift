@@ -53,6 +53,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NoteManager.shared.syncReminders()
         Task { await ReminderPermission.shared.refresh() }
 
+        // A round of the focus timer may have been running when the app was closed.
+        _ = FocusTimer.shared
+
         // The app can run for weeks: let go of old trash each day, not only at start-up.
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
             Task { @MainActor in NoteManager.shared.removeExpiredTrash() }
