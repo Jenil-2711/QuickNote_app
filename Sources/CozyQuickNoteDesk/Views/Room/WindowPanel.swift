@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The panel for what is behind the board: the wall or a window, the weather, the light and the candle.
+/// The panel for what is behind the board: a wall or a window, the weather, the light and the candle.
 struct WindowPanel: View {
     @ObservedObject private var scene = RoomWindow.shared
     @ObservedObject private var lighting = RoomLighting.shared
@@ -8,16 +8,12 @@ struct WindowPanel: View {
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            title("Behind the board")
-            LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(WindowView.allCases) { view in
-                    tile(view.label, view.icon, isChosen: scene.view == view) { scene.choose(view) }
-                }
-            }
-            if scene.picture != nil {
-                Button("Another picture…") { scene.choosePicture() }.buttonStyle(CozyButtonStyle(kind: .plain))
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            title("Walls")
+            choices(WindowView.walls)
+            if scene.view == .hexagons { small("The light behind the panels follows the LED switch and the light remote.") }
+            title("Window views")
+            choices(WindowView.windows)
 
             line
 
@@ -27,10 +23,10 @@ struct WindowPanel: View {
                     tile(weather.label, weather.icon, isChosen: scene.weather == weather) { scene.weather = weather }
                 }
             }
-            .disabled(scene.view == .wall)
-            .opacity(scene.view == .wall ? 0.45 : 1)
+            .disabled(!scene.hasWindow)
+            .opacity(scene.hasWindow ? 1 : 0.45)
             toggle("The weather moves", $scene.weatherMoves)
-                .disabled(reduceMotion || scene.view == .wall)
+                .disabled(reduceMotion || !scene.hasWindow)
             if reduceMotion { small("It stays still because Reduce Motion is on in System Settings.") }
 
             line
@@ -50,6 +46,17 @@ struct WindowPanel: View {
         .frame(width: 340)
         .background(PaperSurface())
         .modifier(DimmedPanel(cornerRadius: 0))
+    }
+
+    @ViewBuilder private func choices(_ views: [WindowView]) -> some View {
+        LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(views) { view in
+                tile(view.label, view.icon, isChosen: scene.view == view) { scene.choose(view) }
+            }
+        }
+        if let own = views.first(where: \.isOwn), scene.view == own {
+            Button("Another picture…") { scene.choosePicture(for: own) }.buttonStyle(CozyButtonStyle(kind: .plain))
+        }
     }
 
     private var line: some View {

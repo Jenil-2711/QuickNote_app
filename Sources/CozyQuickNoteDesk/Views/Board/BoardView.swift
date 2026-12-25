@@ -46,7 +46,7 @@ struct BoardView: View {
                     .onTapGesture(count: 1, coordinateSpace: .named("board")) { point in
                         let wasBusy = navigation.focusedNoteID != nil || !BoardSelection.shared.ids.isEmpty
                         letGo()
-                        if !wasBusy && RoomWindow.shared.look != nil && room.isOnGlass(point) { navigation.showWindowPanel = true }
+                        if !wasBusy && RoomWindow.shared.hasWindow && room.isOnGlass(point) { navigation.showWindowPanel = true }
                     }
                     .allowsHitTesting(!desk.isEditing)
 

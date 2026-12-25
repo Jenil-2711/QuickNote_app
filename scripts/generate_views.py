@@ -5,6 +5,8 @@ Usage:  python3 scripts/generate_views.py
 Needs:  pip install pillow numpy
 Output: Sources/CozyQuickNoteDesk/Resources/view_<name>_<light>.jpg   sea, mountains, hills, hillsSnow and city,
                                                                       each by day, at sunset and at night
+        Sources/CozyQuickNoteDesk/Resources/wall_<name>.jpg           other walls: wood, brick and hexagons, evenly lit
+        Sources/CozyQuickNoteDesk/Resources/wall_hexagonGlow.jpg      how much of the light behind the hexagons is seen
         Sources/CozyQuickNoteDesk/Resources/weather_clouds.png        drifting clouds; left and right edge match
 
 The board rests in front of the middle, so what matters stands above y = 500 or at the sides.
@@ -16,6 +18,9 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from studio_lib import wood  # noqa: E402
 
 RES = Path(__file__).resolve().parent.parent / "Sources/CozyQuickNoteDesk/Resources"
 W, H = 2400, 1165                 # the wall above the desk in room.jpg
@@ -288,6 +293,56 @@ def mountains(light):
     return to_image(image + rng(1).normal(0, 1.6, (H, W, 1))).filter(ImageFilter.GaussianBlur(0.7))
 
 
+# ------------------------------------------------------------ other walls
+def wooden_wall():
+    image, r, x, i = Image.new("RGB", (W, H)), rng(7), 0, 0
+    while x < W:                                                              # upright planks, each a little different
+        width, shade = int(r.choice([118, 132, 146])), r.uniform(0.86, 1.12)
+        plank = wood(H, width, seed=60 + i, base=tuple(int(c * shade) for c in (84, 58, 42)), ring=17).convert("RGB")
+        image.paste(plank.rotate(90, expand=True), (x, 0))
+        x, i = x + width, i + 1
+        d = ImageDraw.Draw(image)
+        d.rectangle((x - 5, 0, x - 1, H), fill=(26, 17, 12))
+        d.line((x, 0, x, H), fill=(112, 82, 60), width=2)
+    return image
+
+
+def brick_wall():
+    image, r = Image.new("RGB", (W, H), (150, 138, 126)), rng(2)
+    d = ImageDraw.Draw(image)
+    for row, y in enumerate(range(0, H, 36)):
+        for x in range(-(row % 2) * 48, W, 96):
+            shade = r.uniform(0.82, 1.12)
+            d.rounded_rectangle((x + 2, y + 2, x + 92, y + 32), 3, fill=tuple(int(c * shade) for c in (164, 98, 76)))
+    return to_image(np.asarray(image.filter(ImageFilter.GaussianBlur(0.8)), float) + r.normal(0, 5, (H, W, 1)))
+
+
+def hexagon_wall():
+    """The panels, and the light that comes out behind them."""
+    size, r = 92, rng(9)
+    tall = size * math.sqrt(3) / 2
+    panels, mask = Image.new("RGB", (W, H), (74, 70, 84)), Image.new("L", (W, H), 0)
+    for column in range(-1, 20):
+        for row in range(-1, 9):
+            cx, cy = column * size * 1.5, row * 2 * tall + (tall if column % 2 else 0)
+            if r.rand() < 0.20 + 0.25 * (cy > 700):
+                continue                                                      # here the wall behind is seen
+            corners = [(cx + (size - 2) * math.cos(math.pi / 3 * k), cy + (size - 2) * math.sin(math.pi / 3 * k)) for k in range(6)]
+            shade = r.randint(62, 104)
+            ImageDraw.Draw(panels).polygon(corners, fill=(shade, int(shade * 0.94), int(shade * 1.08)), outline=(40, 38, 48))
+            ImageDraw.Draw(mask).polygon(corners, fill=255)
+    here = np.asarray(mask, float) / 255
+    far, near = (np.asarray(mask.filter(ImageFilter.GaussianBlur(s)), float) / 255 for s in (34, 7))
+    glow = np.minimum((far * 0.8 + near * 0.55) * (1 - here), 0.66) + far * 0.10 * here         # no bright lines in the narrow gaps
+    return panels, to_image(glow * 255).filter(ImageFilter.GaussianBlur(0.8))
+
+
+def walls():
+    panels, glow = hexagon_wall()
+    for name, image in (("wood", wooden_wall()), ("brick", brick_wall()), ("hexagons", panels), ("hexagonGlow", glow)):
+        image.resize(SAVED, Image.LANCZOS).save(RES / f"wall_{name}.jpg", quality=88)
+
+
 # ------------------------------------------------------------ all of them, at the same time
 def clouds():
     a = billows((360, 1200), 5, 3, 21, 6, wrap=True)
@@ -300,6 +355,7 @@ VIEWS = {"sea": sea, "mountains": mountains, "hills": hills, "hillsSnow": lambda
 
 if __name__ == "__main__":
     clouds()
+    walls()
     jobs = [(name, light) for name in VIEWS for light in LIGHTS]
     failed = 0
     for start in range(0, len(jobs), 4):

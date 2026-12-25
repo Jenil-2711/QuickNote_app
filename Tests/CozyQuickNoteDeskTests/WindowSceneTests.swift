@@ -50,6 +50,13 @@ final class WindowSceneTests: XCTestCase {
         XCTAssertGreaterThan(WeatherSheet.sheets(for: .snow)[0].seconds, 15)
     }
 
+    func testEveryChoiceIsAWallOrAWindow() {
+        XCTAssertEqual(WindowView.walls.count + WindowView.windows.count, WindowView.allCases.count)
+        XCTAssertTrue(Set(WindowView.walls).isDisjoint(with: WindowView.windows))
+        XCTAssertEqual(WindowView(rawValue: "own"), .own)                   // saved by the version before the walls
+        for view in WindowView.walls { XCTAssertFalse(view.isWindow) }
+    }
+
     func testSnowLiesOnTheHills() {
         XCTAssertEqual(WindowView.hills.picture(in: .snow), "hillsSnow")
         XCTAssertEqual(WindowView.hills.picture(in: .rain), "hills")

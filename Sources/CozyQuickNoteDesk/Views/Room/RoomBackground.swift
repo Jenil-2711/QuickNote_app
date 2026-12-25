@@ -68,7 +68,7 @@ struct RoomBackground: View {
     var body: some View {
         RoomPicture(look: look, part: part)
             .overlay {
-                if part == .room, !isBlurred, let window = scene.look, !WeatherSheet.sheets(for: window.weather).isEmpty {
+                if part == .room, !isBlurred, let window = scene.look, window.view.isWindow, !WeatherSheet.sheets(for: window.weather).isEmpty {
                     WeatherPicture(look: WeatherLook(weather: window.weather, sky: Sky(in: daylight),
                                                      desk: desk.isEditing ? nil : desk.layout,
                                                      moves: scene.weatherMoves && !reduceMotion))
@@ -86,7 +86,8 @@ struct RoomBackground: View {
         let mode = reduceMotion ? LightMode.steady : lighting.lightsMode
         return RoomLook(
             light: RoomLight(daylight: daylight, lamp: lamp * strength, bulbs: bulbs * strength * mode.roomShare,
-                             bulbsColor: lighting.lightsColor, candle: scene.candleOn ? strength : 0),
+                             bulbsColor: lighting.lightsColor, candle: scene.candleOn ? strength : 0,
+                             panels: scene.look?.view == .hexagons ? bulbs * strength : 0),
             lampGlow: lamp, bulbsGlow: bulbs,
             mode: mode,
             speed: lighting.lightsSpeed, blurred: isBlurred,

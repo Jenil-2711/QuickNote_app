@@ -83,8 +83,8 @@ struct TopBar: View {
                 Image(systemName: "cloud.sun").frame(height: 16)
             }
             .buttonStyle(CozyButtonStyle(kind: .plain))
-            .help("Window, weather and light")
-            .accessibilityLabel("Window, weather and light")
+            .help("Wall, window, weather and light")
+            .accessibilityLabel("Wall, window, weather and light")
             .popover(isPresented: $navigation.showWindowPanel, arrowEdge: .bottom) { WindowPanel() }
 
             Button { showSound = true } label: {

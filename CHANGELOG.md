@@ -14,6 +14,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
+- **Other walls**: dark wood, brick, hexagons with light behind them in the colour of your string of lights, or a picture of your own.
 - **A window behind the board**: sea, mountains, hills, a city, or a picture of your own, by day, at sunset and at night. You choose the weather: clear, cloudy, rain, storm, snow, fog or autumn wind.
 - **Always sunset**, and a **candle** in the lantern on the shelf.
 - **A board that rests and lifts**: it stands a little smaller on the desk, so that you see more of the room. Click it and it comes forward, larger than before; click beside it or press Esc and it goes back.

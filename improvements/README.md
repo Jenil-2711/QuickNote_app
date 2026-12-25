@@ -65,3 +65,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 49 | [A board that rests and lifts](49-board-that-lifts.md) | Feature |
 | 50 | [Easier to read, and standing on the desk](50-readable-resting-board.md) | Polish |
 | 51 | [A window with a view](51-window-with-a-view.md) | Feature |
+| 52 | [Other walls](52-other-walls.md) | Feature |

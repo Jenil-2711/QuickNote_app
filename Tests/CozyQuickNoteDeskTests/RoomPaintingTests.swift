@@ -85,6 +85,29 @@ final class RoomPaintingTests: XCTestCase {
         }
     }
 
+    func testAnotherWallIsSeenBehindTheThingsOnly() throws {
+        let day = light(LightColor(red: 1, green: 1, blue: 1)), cream = renderer.picture(day, blurred: false)
+        let wall = CGRect(x: 0.395, y: 0.17, width: 0.2, height: 0.1), books = RoomLayout.books[4].frame, desk = CGRect(x: 0.36, y: 0.95, width: 0.3, height: 0.04)
+        for view in [WindowView.wood, .hexagons, .brick] {
+            let picture = renderer.picture(day, window: WindowLook(view: view, weather: .clear), blurred: false)
+            XCTAssertLessThan(try average(picture, wall).brightness, try average(cream, wall).brightness - 0.2, view.rawValue)
+            for area in [books, desk] {
+                XCTAssertEqual(try average(picture, area).brightness, try average(cream, area).brightness, accuracy: 0.03, view.rawValue)
+            }
+        }
+    }
+
+    func testTheHexagonsShineInTheColourOfTheLights() throws {
+        let look = WindowLook(view: .hexagons, weather: .clear), wall = CGRect(x: 0.2, y: 0.2, width: 0.6, height: 0.5)
+        var lit = light(Daylight.night, LightColor(red: 1, green: 0.1, blue: 0.1))
+        let dark = try average(renderer.picture(lit, window: look, blurred: false), wall)
+        lit.panels = 0.8
+        let shining = try average(renderer.picture(lit, window: look, blurred: false), wall)
+        XCTAssertGreaterThan(shining.red, dark.red + 0.03)
+        XCTAssertEqual(shining.blue, dark.blue, accuracy: 0.03)
+        XCTAssertLessThan(shining.brightness, 0.4)                          // calm in a dark room
+    }
+
     func testTheViewIsDarkAtNight() throws {
         let look = WindowLook(view: .sea, weather: .clear), sky = CGRect(x: 0.395, y: 0.115, width: 0.025, height: 0.03)
         let day = try average(renderer.picture(light(Daylight.day), window: look, blurred: false), sky).brightness

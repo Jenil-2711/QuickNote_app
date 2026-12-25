@@ -1,17 +1,26 @@
 import Foundation
 import CoreGraphics
 
-/// What is behind the board: the wall, or a large window with a view.
+/// What is behind the board: a wall, or a large window with a view. The names are saved, so they stay.
 enum WindowView: String, CaseIterable, Identifiable {
-    case wall, sea, mountains, hills, city
-    /// A picture from your Mac.
+    /// The cream wall.
+    case wall
+    case wood, hexagons, brick
+    /// A picture from your Mac, hung as the wall and lit like the room.
+    case ownWall
+    case sea, mountains, hills, city
+    /// A picture from your Mac, seen through the window.
     case own
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .wall:      return "Wall"
+        case .wall:      return "Cream"
+        case .wood:      return "Dark wood"
+        case .hexagons:  return "Hexagons"
+        case .brick:     return "Brick"
+        case .ownWall:   return "My picture"
         case .sea:       return "Sea"
         case .mountains: return "Mountains"
         case .hills:     return "Hills"
@@ -22,7 +31,11 @@ enum WindowView: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .wall:      return "square.fill"
+        case .wall:      return "square"
+        case .wood:      return "rectangle.split.3x1"
+        case .hexagons:  return "hexagon"
+        case .brick:     return "square.grid.3x2"
+        case .ownWall:   return "photo"
         case .sea:       return "sailboat"
         case .mountains: return "mountain.2"
         case .hills:     return "tree"
@@ -32,6 +45,12 @@ enum WindowView: String, CaseIterable, Identifiable {
     }
 
     static let drawn: [WindowView] = [.sea, .mountains, .hills, .city]
+    static let windows = drawn + [.own]
+    static let walls: [WindowView] = [.wall, .wood, .hexagons, .brick, .ownWall]
+
+    /// Weather and the light outside belong to a window only.
+    var isWindow: Bool { Self.windows.contains(self) }
+    var isOwn: Bool { self == .own || self == .ownWall }
 
     /// Resources/view_<this>_day.jpg and so on, made by scripts/generate_views.py.
     func picture(in weather: Weather) -> String { self == .hills && weather == .snow ? "hillsSnow" : rawValue }
@@ -114,7 +133,7 @@ struct Sky: Equatable {
     }
 }
 
-/// Everything that decides how the view looks.
+/// Everything that decides how the view or the wall looks.
 struct WindowLook: Equatable {
     var view: WindowView
     var weather: Weather

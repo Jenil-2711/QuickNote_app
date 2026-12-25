@@ -12,6 +12,8 @@ struct RoomLight: Equatable {
     var bulbsColor: LightColor
     /// 0 when the candle is out.
     var candle: Double = 0
+    /// The light behind a wall of hexagons, in the colour of the string of lights. It never blinks.
+    var panels: Double = 0
 }
 
 /// Paints the room with its light into one finished picture. That takes a moment of work once, each
@@ -22,10 +24,10 @@ final class RoomRenderer: @unchecked Sendable {
 
     private let space = CGColorSpace(name: CGColorSpace.sRGB)!
     /// The evenly lit room with the things on the desk, painted once for each arrangement of the desk.
-    private var unlit: (desk: DeskLayout?, shelf: ShelfContent, hasWindow: Bool, image: CGImage)?
+    private var unlit: (desk: DeskLayout?, shelf: ShelfContent, behind: WindowLook?, image: CGImage)?
     /// What is seen through the window, painted once for each view, weather and hour.
     private var outside: (look: WindowLook, sky: Sky, desk: DeskLayout?, image: CGImage)?
-    private var glass: (desk: DeskLayout?, image: CGImage)?
+    private var freeAreas: [String: (desk: DeskLayout?, image: CGImage)] = [:]
     private let photos: PhotoStore
 
     init(photos: PhotoStore = PhotoStore()) { self.photos = photos }
@@ -39,7 +41,7 @@ final class RoomRenderer: @unchecked Sendable {
     ///   - lamp: where the lamp gives its light, as fractions of the room
     func picture(_ light: RoomLight, desk: DeskLayout? = .standard, shelf: ShelfContent = .empty, window: WindowLook? = nil,
                  lamp: CGRect = RoomLayout.frame(of: .lamp), blurred: Bool) -> CGImage? {
-        guard let unlit = unlitRoom(desk, shelf, hasWindow: window != nil), let shine = paintLight(light, lamp: lamp) else { return nil }
+        guard let unlit = unlitRoom(desk, shelf, window), let shine = paintLight(light, lamp: lamp) else { return nil }
         // Behind a panel the room is blurred, so a small picture is enough.
         let size = blurred ? CGSize(width: Self.size.width / 4, height: Self.size.height / 4) : Self.size
         guard let context = context(size) else { return nil }
@@ -48,7 +50,12 @@ final class RoomRenderer: @unchecked Sendable {
         context.draw(unlit, in: all)
         context.setBlendMode(.multiply)
         context.draw(shine, in: all)
-        if let window, let view = paintOutside(window, Sky(in: light.daylight), desk) {
+        if window?.view == .hexagons, light.panels > 0, let glow = paintPanelLight(light, desk) {
+            context.setBlendMode(.plusLighter)
+            let height = size.height * Self.wall.height / Self.size.height
+            context.draw(glow, in: CGRect(x: 0, y: size.height - height, width: size.width, height: height))
+        }
+        if let window, window.view.isWindow, let view = paintOutside(window, Sky(in: light.daylight), desk) {
             // The room is black where the glass is, so the view is simply added: it has its own light.
             context.setBlendMode(.plusLighter)
             let height = size.height * Self.wall.height / Self.size.height
@@ -116,19 +123,28 @@ final class RoomRenderer: @unchecked Sendable {
                   space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     }
 
-    private func unlitRoom(_ desk: DeskLayout?, _ shelf: ShelfContent, hasWindow: Bool) -> CGImage? {
-        if let unlit, unlit.desk == desk, unlit.shelf == shelf, unlit.hasWindow == hasWindow { return unlit.image }
-        guard let image = paintUnlit(desk, shelf, hasWindow: hasWindow) else { return nil }
-        unlit = (desk, shelf, hasWindow, image)
+    private func unlitRoom(_ desk: DeskLayout?, _ shelf: ShelfContent, _ look: WindowLook?) -> CGImage? {
+        // The room is the same behind every window, whatever is seen through it.
+        let behind = look?.view.isWindow == true ? WindowLook(view: .own, weather: .clear) : look
+        if let unlit, unlit.desk == desk, unlit.shelf == shelf, unlit.behind == behind { return unlit.image }
+        guard let image = paintUnlit(desk, shelf, behind) else { return nil }
+        unlit = (desk, shelf, behind, image)
         return image
     }
 
-    private func paintUnlit(_ desk: DeskLayout?, _ shelf: ShelfContent, hasWindow: Bool) -> CGImage? {
+    private func paintUnlit(_ desk: DeskLayout?, _ shelf: ShelfContent, _ behind: WindowLook?) -> CGImage? {
         guard let context = context(Self.size) else { return nil }
         let all = CGRect(origin: .zero, size: Self.size)
         context.setFillColor(CGColor(srgbRed: 0.80, green: 0.66, blue: 0.50, alpha: 1))      // if the picture is missing
         context.fill(all)
-        if let room = AppResources.cgImage(hasWindow ? "room_window" : "room") { context.draw(room, in: all) }
+        let name = behind == nil ? "room" : behind?.view.isWindow == true ? "room_window" : "room_open"
+        if let room = AppResources.cgImage(name) { context.draw(room, in: all) }
+        if let behind, !behind.view.isWindow, let wall = paintWall(behind) {
+            // The room is black where the wall is missing, so the new one is simply added.
+            context.setBlendMode(.plusLighter)
+            context.draw(wall, in: CGRect(x: 0, y: all.height - Self.wall.height, width: all.width, height: Self.wall.height))
+            context.setBlendMode(.normal)
+        }
         paint(shelf, in: context)
         for entry in desk?.visible ?? [] {
             guard let image = AppResources.cgImage("item_\(entry.item.rawValue)") else { continue }
@@ -145,9 +161,11 @@ final class RoomRenderer: @unchecked Sendable {
     static let wall = CGSize(width: size.width, height: (size.height * CGFloat(RoomLayout.deskTop)).rounded())
 
     /// White where the view is free: not behind posts, shelves, leaves or things on the desk.
-    func freeGlass(_ desk: DeskLayout?) -> CGImage? {
-        if let glass, glass.desk == desk { return glass.image }
-        guard let all = AppResources.cgImage("window_glass"), let context = context(Self.wall) else { return nil }
+    func freeGlass(_ desk: DeskLayout?) -> CGImage? { freeArea("window_glass", desk) }
+
+    private func freeArea(_ name: String, _ desk: DeskLayout?) -> CGImage? {
+        if let known = freeAreas[name], known.desk == desk { return known.image }
+        guard let all = AppResources.cgImage(name), let context = context(Self.wall) else { return nil }
         context.draw(all, in: CGRect(origin: .zero, size: Self.wall))
         context.setBlendMode(.destinationOut)
         let below = Self.size.height - Self.wall.height
@@ -158,8 +176,44 @@ final class RoomRenderer: @unchecked Sendable {
                                            width: f.width * Self.size.width, height: f.height * Self.size.height))
         }
         guard let image = context.makeImage() else { return nil }
-        glass = (desk, image)
+        freeAreas[name] = (desk, image)
         return image
+    }
+
+    /// Another wall, evenly lit, where nothing hangs in front of it.
+    private func paintWall(_ look: WindowLook) -> CGImage? {
+        guard let context = context(Self.wall), let free = AppResources.cgImage("wall_free") else { return nil }
+        let all = CGRect(origin: .zero, size: Self.wall)
+        context.interpolationQuality = .high
+        if look.view == .ownWall {
+            drawPhoto(look.picture, in: context)
+        } else if let wall = AppResources.cgImage("wall_\(look.view.rawValue)") {
+            context.draw(wall, in: all)
+        }
+        context.setBlendMode(.destinationIn)
+        context.draw(free, in: all)
+        return context.makeImage()
+    }
+
+    /// The light that comes out behind the hexagons. It is soft, so half the size is enough.
+    private func paintPanelLight(_ light: RoomLight, _ desk: DeskLayout?) -> CGImage? {
+        let size = CGSize(width: Self.wall.width / 2, height: (Self.wall.height / 2).rounded())
+        guard let context = context(size), let glow = AppResources.cgImage("wall_hexagonGlow"), let free = freeArea("wall_free", desk) else { return nil }
+        let all = CGRect(origin: .zero, size: size)
+        context.draw(glow, in: all)
+        context.setBlendMode(.multiply)
+        context.setFillColor(LightColor.white.mixed(with: LightColor(red: 0, green: 0, blue: 0), 1 - min(0.9 * light.panels, 1)).lit(by: light.bulbsColor).cgColor)
+        context.fill(all)
+        context.setBlendMode(.destinationIn)
+        context.draw(free, in: all)
+        return context.makeImage()
+    }
+
+    /// Your picture, filling the whole wall and never stretched.
+    private func drawPhoto(_ name: String?, in context: CGContext) {
+        guard let name, let photo = photos.image(name) else { return }
+        let place = FramePhoto(file: name).place(photo: CGSize(width: photo.width, height: photo.height), in: Self.wall)
+        context.draw(photo, in: CGRect(x: place.minX, y: Self.wall.height - place.maxY, width: place.width, height: place.height))
     }
 
     private func paintOutside(_ look: WindowLook, _ sky: Sky, _ desk: DeskLayout?) -> CGImage? {
@@ -168,10 +222,7 @@ final class RoomRenderer: @unchecked Sendable {
         let all = CGRect(origin: .zero, size: Self.wall)
         context.interpolationQuality = .high
         if look.view == .own {
-            if let name = look.picture, let photo = photos.image(name) {
-                let place = FramePhoto(file: name).place(photo: CGSize(width: photo.width, height: photo.height), in: Self.wall)
-                context.draw(photo, in: CGRect(x: place.minX, y: Self.wall.height - place.maxY, width: place.width, height: place.height))
-            }
+            drawPhoto(look.picture, in: context)
             context.setBlendMode(.multiply)
             context.setFillColor(sky.dimmed(.white).cgColor)
             context.fill(all)

@@ -94,7 +94,7 @@ final class RoomLightingTests: XCTestCase {
 
     func testEveryPictureIsThere() {
         for item in DeskItem.allCases { XCTAssertNotNil(AppResources.image("item_\(item.rawValue)"), "\(item)") }
-        for name in ["room", "room_window", "window_glass", "weather_clouds", "board", "front_photo1", "front_photo2", "front_books", "light_ambient", "light_lamp", "light_bulbs"] { XCTAssertNotNil(AppResources.image(name), name) }
+        for name in ["room", "room_window", "window_glass", "weather_clouds", "room_open", "wall_free", "wall_wood", "wall_brick", "wall_hexagons", "wall_hexagonGlow", "board", "front_photo1", "front_photo2", "front_books", "light_ambient", "light_lamp", "light_bulbs"] { XCTAssertNotNil(AppResources.image(name), name) }
     }
 
     // MARK: - Notes at night

@@ -31,8 +31,11 @@ struct RoomCommands: Commands {
             Divider()
 
             Menu("Behind the Board") {
-                ForEach(WindowView.allCases) { view in
-                    Button(view.label) { RoomWindow.shared.choose(view) }
+                Section("Walls") {
+                    ForEach(WindowView.walls) { view in Button(view.label) { RoomWindow.shared.choose(view) } }
+                }
+                Section("Window Views") {
+                    ForEach(WindowView.windows) { view in Button(view.label) { RoomWindow.shared.choose(view) } }
                 }
             }
             Menu("Weather") {

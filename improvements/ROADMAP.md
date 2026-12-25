@@ -29,8 +29,8 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] Ambient sounds and your own music
 - [x] A board that rests and lifts
 - [x] A window with a view, weather you choose, sunset and a candle
+- [x] Other walls
 
 ## Next
-- [ ] Other walls behind the board
 - [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped
 - [ ] Apple Developer ID signing and notarization, to remove the first-launch warning
