@@ -67,6 +67,7 @@ A leaf appears in the menu bar and the shortcut works from any app.
 - 🔔 **Reminders**: a bell on each note sets a countdown or an exact time; macOS notifies you, and clicking the notification opens the note.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
+- 🧶 **Yarn**: tie notes that belong together with a string of red or natural wool.
 - 📷 **Pictures on notes**: drag one in or press `⌘V`, on the board and on the leaf. Everything stays on your Mac.
 - 🗂️ **Several boards**: for example Home, College and Ideas, as paper tabs on the board (`⌃⌘1` to `⌃⌘8`).
 - 🍂 **Seasons**: blossoms in spring, red leaves in autumn, a little snow in winter. They follow the calendar where you are.

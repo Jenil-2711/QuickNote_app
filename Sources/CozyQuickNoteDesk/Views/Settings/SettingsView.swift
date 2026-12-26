@@ -54,6 +54,7 @@ struct SettingsView: View {
                         .toggleStyle(.switch)
                         .tint(Theme.sage)
                     Stepper("Note text size: \(Int(noteFontSize))", value: $noteFontSize, in: 12...22)
+                    WoolItems()
                 }
 
                 section("Sounds") {

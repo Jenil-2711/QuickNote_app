@@ -14,6 +14,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
+- **Yarn between notes**: move the mouse over a note, and pull a string from one of its four points to a point of another note. It follows its notes and is made of red or natural wool.
 - **Pictures on notes**: drop a picture on a note, paste it or choose it, and it is taped above your words. A click shows it large. The leaf takes pictures too, and a picture dropped on the cork becomes a new note. The app keeps its own copies and never changes the originals.
 - **Several boards**: up to eight, each with its own notes, name and colour. Paper tabs behind the board change between them, the leaf shows where a note goes, and notes can move to another board. Your notes stay on the first board, "Home".
 - **Seasons**: the leaves and small plants in the room change through the year, with a monsoon in India and the other way round in the south. Follow the calendar, stay in one season, or switch them off.

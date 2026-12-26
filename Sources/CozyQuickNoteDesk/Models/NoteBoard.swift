@@ -32,11 +32,15 @@ struct NoteBoard: Identifiable, Codable, Equatable {
 struct NotesFile: Equatable {
     var notes: [Note]
     var boards: [NoteBoard]
+    var yarns: [Yarn]
 
     /// Every note gets a board that exists: one whose board is unknown (from a damaged or edited file) is never
     /// hidden, and never mixed with others. There is always at least one board.
-    init(notes: [Note], boards: [NoteBoard] = [.home]) {
+    /// Yarn is kept only between two notes that exist.
+    init(notes: [Note], boards: [NoteBoard] = [.home], yarns: [Yarn] = []) {
         self.notes = notes
+        let ids = Set(notes.map(\.id))
+        self.yarns = yarns.filter { $0.from.note != $0.to.note && ids.contains($0.from.note) && ids.contains($0.to.note) }
         var known: Set<UUID> = []
         self.boards = boards.filter { known.insert($0.id).inserted }
         for note in notes where !known.contains(note.board) {

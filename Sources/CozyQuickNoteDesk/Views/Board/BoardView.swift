@@ -94,6 +94,7 @@ struct BoardView: View {
                 if desk.mode != .off { DeskPieces(room: room) }
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            .background(MouseWatcher { mouseMoved(to: $0, on: place) })
             .coordinateSpace(name: "board")
             .clipped()
             .onDrop(of: PictureDrop.types, delegate: PictureDrop(hover: { pictureHovers(at: $0, on: place) },
@@ -124,6 +125,8 @@ struct BoardView: View {
         let isResting = !move.isLifted
         let rest = room.board(isLifted: false, hasTabs: hasTabs)
         let spots = isResting || move.travel > 0 ? restingSpots(on: rest) : [:]
+        let shapes = noteShapes(on: place, spots: spots, from: rest), yarns = manager.shownYarns
+        let thickness = Self.yarnThickness(on: place)
         return ZStack(alignment: .topLeading) {
             if hasTabs {
                 let inset = place.tabs * 0.7, tuck = place.tabs * 0.25
@@ -174,6 +177,12 @@ struct BoardView: View {
             .allowsHitTesting(!isResting)
             .opacity(desk.isEditing ? 0.35 : 1)          // the notes step back while you arrange the desk
 
+            // Over the notes. Only its points and its button catch the mouse, never the string itself.
+            YarnLayer(shapes: shapes, yarns: yarns, thickness: thickness, isStill: isResting || desk.isEditing)
+                .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
+                .allowsHitTesting(!isResting)
+                .opacity(desk.isEditing ? 0.35 : 1)
+
             if let marquee {
                 Rectangle()
                     .fill(LightColor.selection.color.opacity(0.18))
@@ -207,6 +216,34 @@ struct BoardView: View {
         .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
     }
 
+    /// Yarn thickness on this board.
+    private static func yarnThickness(on place: BoardPlace) -> CGFloat { place.frame.width * 0.0048 }
+
+    /// The mouse moves over the room, or has left it (nil).
+    private func mouseMoved(to point: CGPoint?, on place: BoardPlace) {
+        guard NSEvent.pressedMouseButtons == 0 else { return }              // yarn or a note is being pulled
+        guard let point, move.isLifted, !desk.isEditing else { return YarnBasket.shared.leave() }
+        let shapes = noteShapes(on: place, spots: [:], from: place), thickness = Self.yarnThickness(on: place)
+        let curves = manager.shownYarns.compactMap { yarn in YarnLayer.curve(yarn, in: shapes, thickness).map { (id: yarn.id, curve: $0) } }
+        YarnBasket.shared.hover(point, over: shapes, curves)
+    }
+
+    /// Where each note is drawn, exactly as StickyNoteView does it.
+    private func noteShapes(on place: BoardPlace, spots: [UUID: RestingNotes.Spot], from rest: BoardPlace) -> [NoteShape] {
+        let usual = CGSize(width: place.cork.width / place.scale, height: place.cork.height / place.scale)
+        let isResting = !move.isLifted
+        return manager.activeNotes.map { note in
+            let spot = (spots[note.id] ?? .init()).moved(by: place.scale / rest.scale)
+            let zoom = CGFloat(manager.noteZoom) * place.scale * (isResting ? spot.growth : 1)
+            let share = isResting ? 1 - move.travel : move.travel, before = isResting ? 1 / spot.growth : spot.growth
+            return NoteShape(id: note.id, design: note.design, tilt: note.tiltDegrees,
+                             middle: CGPoint(x: place.cork.minX + CGFloat(note.positionX) * place.cork.width + spot.shift.width * share,
+                                             y: place.cork.minY + CGFloat(note.positionY) * place.cork.height + spot.shift.height * share),
+                             square: NoteMetrics.side(of: note, on: usual, fontSize: CGFloat(fontSize)) * zoom, bar: NoteMetrics.controlsHeight * zoom,
+                             scale: 1 + (before - 1) * move.travel, depth: Self.depth(of: note))
+        }
+    }
+
     /// A right click on the empty cork.
     @ViewBuilder
     private var boardItems: some View {
@@ -215,6 +252,7 @@ struct BoardView: View {
             Button("New Board…") { navigation.boardEditor = .new([]) }
         }
         Divider()
+        WoolItems()
         BoardItems(board: manager.board)
     }
 

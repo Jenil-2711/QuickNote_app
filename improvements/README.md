@@ -71,3 +71,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 55 | [Seasons](55-seasons.md) | Feature |
 | 56 | [Several boards](56-several-boards.md) | Feature |
 | 57 | [Pictures on notes](57-pictures-on-notes.md) | Feature |
+| 58 | [Yarn between notes](58-yarn-between-notes.md) | Feature |

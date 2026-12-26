@@ -3,7 +3,7 @@ import SwiftUI
 /// The last thing that took notes away or changed several at once, and how those notes were before it.
 struct UndoableStep: Identifiable {
     /// What undoing gives back. Everything else, such as words typed since then, stays as it is.
-    enum Part { case state, places, look, board, picture }
+    enum Part { case state, places, look, board, picture, yarn }
 
     let id = UUID()
     let date = Date()
@@ -14,6 +14,9 @@ struct UndoableStep: Identifiable {
     var zoomBefore: Double?
     /// The board that was deleted, if that was the step.
     var deletedBoard: UUID?
+    /// Strings of yarn that this step took off, or tied instead.
+    var yarnsOff: [Yarn] = []
+    var yarnsOn: [Yarn] = []
 }
 
 /// The app's "brain": holds the notes while the app runs and decides when to save.
@@ -26,6 +29,8 @@ final class NoteManager: ObservableObject {
     /// Also the deleted ones, as long as a note could come back to them.
     @Published private(set) var allBoards: [NoteBoard] = [.home]
     @Published private var shownBoardID: UUID?
+    /// Also those tied to notes that are in the Archive or the Trash now.
+    @Published private(set) var yarns: [Yarn] = []
     /// Shown on the board while saving fails; cleared by the next successful save.
     @Published var warning: String?
     /// A problem found while opening the notes file. It stays until you dismiss it, even when
@@ -72,6 +77,7 @@ final class NoteManager: ObservableObject {
             let file = try store.loadFile()
             notes = file.notes
             allBoards = file.boards
+            yarns = file.yarns
         } catch {
             loadNotice = error.localizedDescription
             if case NoteStoreError.unreadable = error { earlierNotesMissing = true }
@@ -312,6 +318,50 @@ final class NoteManager: ObservableObject {
         moveToTrash([notes[i]], message: "Note moved to the Trash.")
     }
 
+    // MARK: - Yarn
+
+    /// The strings between notes on the board in the room.
+    var shownYarns: [Yarn] {
+        guard !yarns.isEmpty else { return [] }
+        let here = Set(activeNotes.map(\.id))
+        return yarns.filter { here.contains($0.from.note) && here.contains($0.to.note) }
+    }
+
+    /// Ties two notes on the board together. Between two notes there is one string: tied again, it moves to the new points.
+    func tie(_ from: Yarn.End, to: Yarn.End) {
+        let here = Set(activeNotes.map(\.id)), new = Yarn(from: from, to: to)
+        guard from.note != to.note, here.contains(from.note), here.contains(to.note) else { return }
+        let old = yarns.filter { $0.joinsSameNotes(as: new) }
+        if old.contains(where: { Set([$0.from, $0.to]) == Set([from, to]) }) { return }
+        yarns.removeAll { $0.joinsSameNotes(as: new) }
+        yarns.append(new)
+        if !old.isEmpty { lastStep = UndoableStep(message: "The yarn is tied to other points.", before: [], part: .yarn, yarnsOff: old, yarnsOn: [new]) }
+        play(.pin)
+        saveNow()
+    }
+
+    func untie(_ id: UUID) {
+        guard let yarn = yarns.first(where: { $0.id == id }) else { return }
+        lastStep = UndoableStep(message: "The yarn is taken off.", before: [], part: .yarn, yarnsOff: [yarn])
+        yarns.removeAll { $0.id == id }
+        saveNow()
+    }
+
+    /// Yarn cannot reach from one board to another. Returns what was taken off.
+    private func untieAcrossBoards() -> [Yarn] {
+        let boards = Dictionary(notes.map { ($0.id, $0.board) }, uniquingKeysWith: { first, _ in first })
+        let apart = yarns.filter { boards[$0.from.note] != boards[$0.to.note] }
+        if !apart.isEmpty { yarns.removeAll { apart.contains($0) } }
+        return apart
+    }
+
+    private func forgetLooseYarn() {
+        let ids = Set(notes.map(\.id))
+        if yarns.contains(where: { !ids.contains($0.from.note) || !ids.contains($0.to.note) }) {
+            yarns.removeAll { !ids.contains($0.from.note) || !ids.contains($0.to.note) }
+        }
+    }
+
     // MARK: - Boards
 
     func show(_ id: UUID) {
@@ -380,6 +430,8 @@ final class NoteManager: ObservableObject {
             notes[i].board = target
             notes[i].displayOrder = nextDisplayOrder()
         }
+        let off = untieAcrossBoards()
+        lastStep?.yarnsOff = off
         saveNow()
     }
 
@@ -511,6 +563,7 @@ final class NoteManager: ObservableObject {
         notes.removeAll { $0.id == id && $0.deletedAt != nil }
         forgetStepIfNotesAreGone()
         forgetEmptyBoards()
+        forgetLooseYarn()
         saveNow()
     }
 
@@ -518,6 +571,7 @@ final class NoteManager: ObservableObject {
         notes.removeAll { $0.deletedAt != nil }
         forgetStepIfNotesAreGone()
         forgetEmptyBoards()
+        forgetLooseYarn()
         saveNow()
     }
 
@@ -527,6 +581,7 @@ final class NoteManager: ObservableObject {
         notes.removeAll { $0.isTrashOver(now: now) }
         forgetStepIfNotesAreGone()
         forgetEmptyBoards()
+        forgetLooseYarn()
         saveNow()
     }
 
@@ -556,6 +611,8 @@ final class NoteManager: ObservableObject {
                 notes[i].positionX = old.positionX
                 notes[i].positionY = old.positionY
                 notes[i].displayOrder = old.displayOrder
+            case .yarn:
+                break                                   // see below
             case .picture:
                 notes[i].picture = old.picture
             case .look:
@@ -570,6 +627,12 @@ final class NoteManager: ObservableObject {
                 notes[i].reminderDate = old.reminderDate
                 resumeReminder(at: i)
             }
+        }
+        if !step.yarnsOff.isEmpty || !step.yarnsOn.isEmpty {
+            let on = Set(step.yarnsOn.map(\.id))
+            yarns.removeAll { on.contains($0.id) }
+            yarns += step.yarnsOff.filter { old in !yarns.contains { $0.joinsSameNotes(as: old) } }
+            forgetLooseYarn()
         }
         saveNow()
         planReminderSweep()
@@ -602,17 +665,19 @@ final class NoteManager: ObservableObject {
     func restore(from backup: BackupStore.Backup) throws {
         guard let backups else { return }
         let restored = try backups.file(in: backup)
-        let current = notes, currentBoards = allBoards
+        let current = notes, currentBoards = allBoards, currentYarns = yarns
         saveNow()                                       // so the copy holds the very latest text
         if let warning { throw RestoreError.notSaved(warning) }
         try backups.backUpBeforeRestore()
         completing = []
         notes = restored.notes
         allBoards = restored.boards
+        yarns = restored.yarns
         saveNow()
         if let warning {
             notes = current
             allBoards = currentBoards
+            yarns = currentYarns
             throw RestoreError.notSaved(warning)
         }
         lastStep = nil
@@ -668,7 +733,7 @@ final class NoteManager: ObservableObject {
             }
         }
         do {
-            try store.save(NotesFile(notes: notes, boards: allBoards))
+            try store.save(NotesFile(notes: notes, boards: allBoards, yarns: yarns))
             earlierNotesMissing = false
             if warning != nil { warning = nil }
         } catch {
@@ -685,6 +750,7 @@ final class NoteManager: ObservableObject {
             allBoards = earlier.boards + allBoards.filter { !knownBoards.contains($0.id) && $0 != .home }
             notes = earlier.notes + notes.filter { !known.contains($0.id) }
             allBoards = NotesFile(notes: notes, boards: allBoards).boards
+            yarns = earlier.yarns + yarns.filter { yarn in !earlier.yarns.contains { $0.id == yarn.id } }
             show(board.id)
             earlierNotesMissing = false
             loadNotice = nil

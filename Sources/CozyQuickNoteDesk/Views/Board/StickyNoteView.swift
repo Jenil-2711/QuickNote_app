@@ -127,6 +127,7 @@ struct StickyNoteView: View {
                 onShiftClick: { selection.toggle(note.id) },
                 onChange: {
                     manager.updateText(id: note.id, text: $0)
+                    YarnBasket.shared.leave()                          // no points while you write; the mouse brings them back
                     if usualSide > restingSide { manager.bringToFront(id: note.id) }   // a grown note stays on top while you write
                 },
                 onFocus: { writing in
@@ -138,6 +139,7 @@ struct StickyNoteView: View {
                 }
             )
             .onAppear(perform: takeFocusIfAsked)
+            .onDisappear { if YarnBasket.shared.dragged?.note == note.id { YarnBasket.shared.dragged = nil } }
             .onDisappear { if navigation.focusedNoteID == note.id { navigation.focusedNoteID = nil } }
             .onChange(of: navigation.focusRequest) { _ in takeFocusIfAsked() }
             .frame(width: tr.width * side, height: tr.height * side)
@@ -234,6 +236,7 @@ struct StickyNoteView: View {
                 }
                 if ownDrag == .zero { manager.bringToFront(id: note.id) }
                 ownDrag = value.translation
+                YarnBasket.shared.dragged = (note.id, value.translation)
             }
             .onEnded { value in
                 if isSelected && selection.ids.count > 1 {
@@ -246,6 +249,7 @@ struct StickyNoteView: View {
                 let y = (CGFloat(note.positionY) * board.height + value.translation.height) / board.height
                 manager.move(id: note.id, toX: Double(x), y: Double(y))
                 ownDrag = .zero
+                YarnBasket.shared.dragged = nil
             }
     }
 
