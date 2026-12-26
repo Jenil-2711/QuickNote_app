@@ -69,3 +69,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 53 | [Focus timer](53-focus-timer.md) | Feature |
 | 54 | [A kitten](54-a-kitten.md) | Feature |
 | 55 | [Seasons](55-seasons.md) | Feature |
+| 56 | [Several boards](56-several-boards.md) | Feature |

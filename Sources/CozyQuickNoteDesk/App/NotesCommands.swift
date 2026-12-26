@@ -36,6 +36,8 @@ struct NotesCommands: Commands {
             }
             .keyboardShortcut("3", modifiers: .command)
 
+            BoardsMenu()
+
             Button("Select All Notes") {
                 AppNavigation.shared.tab = .board
                 AppNavigation.shared.liftBoard()

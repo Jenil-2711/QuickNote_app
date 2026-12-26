@@ -3,7 +3,7 @@ import XCTest
 
 final class BoardPlaceTests: XCTestCase {
     /// The room fills the window, as in RoomGeometry.
-    private func places(_ window: CGSize) -> (usual: CGRect, resting: BoardPlace, lifted: BoardPlace) {
+    private func places(_ window: CGSize, hasTabs: Bool = false) -> (usual: CGRect, resting: BoardPlace, lifted: BoardPlace) {
         let room = RoomLayout.imageSize
         let scale = max(window.width / room.width, window.height / room.height)
         func inWindow(_ part: CGRect) -> CGRect {
@@ -13,8 +13,23 @@ final class BoardPlaceTests: XCTestCase {
         }
         let usual = inWindow(RoomLayout.boardFrame), cork = inWindow(RoomLayout.board)
         let desk = inWindow(CGRect(x: 0, y: BoardPlace.standing, width: 1, height: 0)).minY
-        return (usual, BoardPlace(isLifted: false, usual: usual, usualCork: cork, desk: desk, window: window),
-                BoardPlace(isLifted: true, usual: usual, usualCork: cork, desk: desk, window: window))
+        return (usual, BoardPlace(isLifted: false, usual: usual, usualCork: cork, desk: desk, window: window, hasTabs: hasTabs),
+                BoardPlace(isLifted: true, usual: usual, usualCork: cork, desk: desk, window: window, hasTabs: hasTabs))
+    }
+
+    func testTheTabsAlwaysFitAboveTheBoard() {
+        for window in [CGSize(width: 900, height: 568), CGSize(width: 1440, height: 850), CGSize(width: 2200, height: 700), CGSize(width: 1000, height: 1300)] {
+            let with = places(window, hasTabs: true), without = places(window)
+            for (place, plain) in [(with.resting, without.resting), (with.lifted, without.lifted)] {
+                XCTAssertGreaterThan(place.tabs, 0)
+                XCTAssertGreaterThanOrEqual(place.frame.minY - place.tabs, BoardPlace.margin - 0.01, "\(window)")
+                XCTAssertLessThanOrEqual(place.frame.maxY, window.height - BoardPlace.margin + 0.01, "\(window)")
+                XCTAssertLessThanOrEqual(place.scale, plain.scale)
+                XCTAssertEqual(plain.tabs, 0)
+            }
+        }
+        let usual = places(CGSize(width: 1440, height: 850), hasTabs: true), plain = places(CGSize(width: 1440, height: 850))
+        XCTAssertEqual(usual.resting.frame, plain.resting.frame)          // in an ordinary window nothing moves
     }
 
     private func contains(_ outer: CGRect, _ inner: CGRect) -> Bool {

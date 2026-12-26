@@ -3,12 +3,14 @@ import SwiftUI
 /// The popup: a translucent leaf you write your thought on.
 struct LeafCaptureView: View {
     /// Returns false when the note could not be saved.
-    let onSave: (String, NoteColor) -> Bool
+    let onSave: (String, NoteColor, UUID) -> Bool
     let onClose: () -> Void
 
     @State private var text: String = LeafDraft.text
     @State private var color: NoteColor = LeafDraft.color
+    @State private var chosenBoard: UUID? = LeafDraft.board
     @State private var saveFailed = false
+    @ObservedObject private var manager = NoteManager.shared
     @FocusState private var focused: Bool
 
     // The writing area, as fractions of the leaf image (the pale patch in leaf.png).
@@ -72,8 +74,39 @@ struct LeafCaptureView: View {
                        height: geo.size.height * writing.height)
                 .offset(x: geo.size.width * writing.minX,
                         y: geo.size.height * writing.minY)
+
+                if manager.boards.count > 1 {
+                    boardLabel
+                        .position(x: geo.size.width * writing.midX, y: geo.size.height * (writing.maxY + 0.045))
+                }
             }
         )
+    }
+
+    /// The board you used last, unless you choose another here.
+    private var board: NoteBoard { manager.boards.first { $0.id == chosenBoard } ?? manager.board }
+
+    /// Where the note will go; only when there are several boards.
+    private var boardLabel: some View {
+        Menu {
+            ForEach(manager.boards) { option in
+                Button(option.name) {
+                    chosenBoard = option.id
+                    LeafDraft.board = option.id
+                }
+            }
+        } label: {
+            Text(board.name).font(Theme.serif(13)).foregroundColor(Theme.ink)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(board.color.color))
+        .overlay(Capsule().strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
+        .colorMultiply(tone.color)
+        .help("The board this note goes to")
+        .accessibilityLabel("Board: \(board.name)")
     }
 
     private var textBinding: Binding<String> {
@@ -112,7 +145,7 @@ struct LeafCaptureView: View {
             Spacer(minLength: 12)
             Button("Close") { onClose() }                              // Esc is handled in AppDelegate
                 .buttonStyle(CozyButtonStyle(kind: .plain))
-            Button("Pin it") { saveFailed = !onSave(text, color) }
+            Button("Pin it") { saveFailed = !onSave(text, color, board.id) }
                 .keyboardShortcut(.return, modifiers: .command)        // ⌘↩
                 .buttonStyle(CozyButtonStyle(kind: .primary))
         }

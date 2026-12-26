@@ -15,9 +15,9 @@ struct RoomGeometry {
     }
 
     /// The cork board, resting or lifted, in window coordinates.
-    func board(isLifted: Bool) -> BoardPlace {
+    func board(isLifted: Bool, hasTabs: Bool) -> BoardPlace {
         BoardPlace(isLifted: isLifted, usual: rect(RoomLayout.boardFrame), usualCork: rect(RoomLayout.board),
-                   desk: point(fx: 0, fy: BoardPlace.standing).y, window: size)
+                   desk: point(fx: 0, fy: BoardPlace.standing).y, window: size, hasTabs: hasTabs)
     }
 
     /// The size of the cork for which notes are measured.

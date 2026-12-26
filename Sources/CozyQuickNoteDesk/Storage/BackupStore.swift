@@ -43,7 +43,7 @@ final class BackupStore {
         }
         guard FileManager.default.fileExists(atPath: notesURL.path) else { return }
         let data = try Data(contentsOf: notesURL)
-        guard let notes = try? JSONNoteStore.notes(in: data), !notes.isEmpty else { return }
+        guard let file = try? JSONNoteStore.file(in: data), !file.notes.isEmpty else { return }
 
         // Nothing has changed since the last backup: a second copy would only push out an older day.
         if let newest = files(prefix: Self.dailyPrefix).last, (try? Data(contentsOf: newest)) == data {
@@ -74,16 +74,16 @@ final class BackupStore {
         let found = [(Self.dailyPrefix, Backup.Kind.daily), (Self.beforeRestorePrefix, .beforeRestore)]
             .flatMap { prefix, kind in
                 files(prefix: prefix).compactMap { url -> Backup? in
-                    guard let data = try? Data(contentsOf: url), let notes = try? JSONNoteStore.notes(in: data) else { return nil }
+                    guard let data = try? Data(contentsOf: url), let file = try? JSONNoteStore.file(in: data) else { return nil }
                     let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-                    return Backup(url: url, kind: kind, date: modified ?? .distantPast, noteCount: notes.count)
+                    return Backup(url: url, kind: kind, date: modified ?? .distantPast, noteCount: file.notes.count)
                 }
             }
         return found.sorted { $0.date > $1.date }
     }
 
-    func notes(in backup: Backup) throws -> [Note] {
-        try JSONNoteStore.notes(in: Data(contentsOf: backup.url))
+    func file(in backup: Backup) throws -> NotesFile {
+        try JSONNoteStore.file(in: Data(contentsOf: backup.url))
     }
 
     // MARK: - Helpers

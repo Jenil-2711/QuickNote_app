@@ -27,7 +27,7 @@ final class LeafCaptureController: NSObject {
 
         // Fresh view every time so the text box gets focus and the saved draft is reloaded.
         let view = LeafCaptureView(
-            onSave: { [weak self] text, color in self?.save(text: text, color: color) ?? false },
+            onSave: { [weak self] text, color, board in self?.save(text: text, color: color, board: board) ?? false },
             onClose: { [weak self] in self?.hide() }
         )
         .modifier(InSystemLight())
@@ -48,11 +48,12 @@ final class LeafCaptureController: NSObject {
 
     /// Returns false when the note could not be written to disk: the leaf then stays open and the
     /// draft is kept, so the text is never only in memory.
-    private func save(text: String, color: NoteColor) -> Bool {
+    private func save(text: String, color: NoteColor, board: UUID) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
-            guard NoteManager.shared.addNoteIfSaved(text: trimmed, color: color) else { return false }
+            guard NoteManager.shared.addNoteIfSaved(text: trimmed, color: color, on: board) else { return false }
             LeafDraft.clearText()
+            LeafDraft.board = nil
         }
         hide()
         return true

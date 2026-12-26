@@ -54,6 +54,10 @@ struct SelectionBar: View {
                 }
 
                 button("Important", "star") { manager.toggleImportant(ids: ids) }
+                MoveToBoardMenu(ids: ids) { Label("Board", systemImage: "rectangle.on.rectangle") }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .help("Move to another board")
                 button("Archive", "checkmark.circle") { finish { manager.complete(ids: ids) } }
                 button("Trash", "trash") { finish { manager.moveToTrash(ids: ids) } }
 

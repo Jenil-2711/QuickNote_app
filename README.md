@@ -67,6 +67,7 @@ A leaf appears in the menu bar and the shortcut works from any app.
 - 🔔 **Reminders**: a bell on each note sets a countdown or an exact time; macOS notifies you, and clicking the notification opens the note.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
+- 🗂️ **Several boards**: for example Home, College and Ideas, as paper tabs on the board (`⌃⌘1` to `⌃⌘8`).
 - 🍂 **Seasons**: blossoms in spring, red leaves in autumn, a little snow in winter. They follow the calendar where you are.
 - 🐱 **A kitten**, only if you say yes: it has a little house on the wall, comes when you ring for it, likes to be petted, and otherwise is quiet.
 - ⏱️ **Focus timer**: a small clock on the desk shows how much of your round is left, and ends it softly.

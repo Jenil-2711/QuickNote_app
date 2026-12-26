@@ -23,6 +23,7 @@ struct RootView: View {
             if navigation.tab == .board && !navigation.showWelcome && !navigation.isBoardLifted { CatQuestion() }
         }
         .overlay { if companion.showChooser { CatChooser() } }
+        .modifier(BoardQuestions())
         .frame(minWidth: 900, minHeight: 620)
         .background(Theme.walnut)
         .overlay {

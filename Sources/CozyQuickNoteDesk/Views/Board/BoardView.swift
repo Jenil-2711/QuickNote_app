@@ -26,6 +26,9 @@ struct BoardView: View {
     @State private var move = Move()
     @State private var memory = Memory()
 
+    /// With one board there is nothing to choose, and the room looks as it always did.
+    private var hasTabs: Bool { manager.boards.count > 1 }
+
     /// The last arrangement of the resting notes: it is worked out again only when something changed.
     private final class Memory {
         var items: [RestingNotes.Item] = []
@@ -36,7 +39,7 @@ struct BoardView: View {
     var body: some View {
         GeometryReader { geo in
             let room = RoomGeometry(size: geo.size)
-            let place = room.board(isLifted: move.isLifted)
+            let place = room.board(isLifted: move.isLifted, hasTabs: hasTabs)
             ZStack {
                 RoomBackground()
 
@@ -117,9 +120,16 @@ struct BoardView: View {
     /// The board with everything on it, already in its new place.
     private func board(_ place: BoardPlace, room: RoomGeometry) -> some View {
         let isResting = !move.isLifted
-        let rest = room.board(isLifted: false)
+        let rest = room.board(isLifted: false, hasTabs: hasTabs)
         let spots = isResting || move.travel > 0 ? restingSpots(on: rest) : [:]
         return ZStack(alignment: .topLeading) {
+            if hasTabs {
+                let inset = place.tabs * 0.7, tuck = place.tabs * 0.25
+                BoardTabs(height: place.tabs, tuck: tuck)
+                    .frame(width: place.frame.width - 2 * inset, height: place.tabs + tuck, alignment: .bottomLeading)
+                    .offset(x: place.frame.minX + inset, y: place.frame.minY - place.tabs)
+                    .allowsHitTesting(!desk.isEditing)
+            }
             Rectangle()
                 .fill(Theme.walnut)
                 .shadow(color: .black.opacity(0.5), radius: isResting ? 7 : 18, x: 0, y: isResting ? 6 : 14)
@@ -145,6 +155,7 @@ struct BoardView: View {
                 .frame(width: place.frame.width, height: place.frame.height)
                 .onTapGesture { letGo() }
                 .gesture(marqueeGesture(on: place))
+                .contextMenu { boardItems }
                 .offset(x: place.frame.minX, y: place.frame.minY)
                 .allowsHitTesting(!isResting)
 
@@ -184,6 +195,7 @@ struct BoardView: View {
                     .frame(width: place.frame.width, height: place.frame.height)
                     .offset(x: place.frame.minX, y: place.frame.minY)
                     .onTapGesture(count: 1, coordinateSpace: .named("board")) { tapResting(at: $0, on: place) }
+                    .contextMenu { boardItems }
                     .accessibilityLabel("Cork board")
                     .accessibilityHint("Lifts the board, so that you can write")
                     .accessibilityAddTraits(.isButton)
@@ -191,6 +203,17 @@ struct BoardView: View {
             }
         }
         .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
+    }
+
+    /// A right click on the empty cork.
+    @ViewBuilder
+    private var boardItems: some View {
+        Button("New Note") { navigation.addBlankNote() }
+        if manager.boards.count < NoteBoard.most {
+            Button("New Board…") { navigation.boardEditor = .new([]) }
+        }
+        Divider()
+        BoardItems(board: manager.board)
     }
 
     private func restingSpots(on rest: BoardPlace) -> [UUID: RestingNotes.Spot] {
@@ -245,7 +268,7 @@ struct BoardView: View {
         guard lifted != move.isLifted else { return }
         if lifted && desk.isEditing { desk.finish() }
         marquee = nil
-        let from = room.board(isLifted: move.isLifted).frame, to = room.board(isLifted: lifted).frame
+        let from = room.board(isLifted: move.isLifted, hasTabs: hasTabs).frame, to = room.board(isLifted: lifted, hasTabs: hasTabs).frame
         if reduceMotion {
             move = Move(isLifted: lifted, opacity: 0)
         } else {

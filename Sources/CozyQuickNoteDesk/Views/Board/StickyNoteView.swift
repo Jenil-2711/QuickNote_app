@@ -123,6 +123,7 @@ struct StickyNoteView: View {
                 ink: Daylight.ink(in: tone),
                 linkInk: Daylight.link(in: tone),
                 onSaveAsTemplate: saveAsTemplate,
+                movingIDs: { movingIDs },
                 onShiftClick: { selection.toggle(note.id) },
                 onChange: {
                     manager.updateText(id: note.id, text: $0)
@@ -190,7 +191,10 @@ struct StickyNoteView: View {
         // so dragging never fights with text selection.
         .contentShape(Rectangle())
         .gesture(dragGesture)
-        .contextMenu { Button("Save as Template") { saveAsTemplate() } }
+        .contextMenu {
+            Button("Save as Template") { saveAsTemplate() }
+            MoveToBoardMenu(ids: movingIDs) { Text("Move to Board") }
+        }
         .onTapGesture {
             if NSEvent.modifierFlags.contains(.shift) {
                 selection.toggle(note.id)
@@ -200,6 +204,9 @@ struct StickyNoteView: View {
             }
         }
     }
+
+    /// Selected notes move together, also to another board.
+    private var movingIDs: Set<UUID> { isSelected ? selection.ids : [note.id] }
 
     private var dragGesture: some Gesture {
         DragGesture(minimumDistance: 3, coordinateSpace: .global)

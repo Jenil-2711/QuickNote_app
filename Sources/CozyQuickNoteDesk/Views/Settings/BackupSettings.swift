@@ -49,7 +49,7 @@ struct BackupSettings: View {
             Button("Cancel", role: .cancel) {}
             Button("Restore", role: .destructive) { restore(backup) }
         } message: { backup in
-            Text("Your notes will be exactly as they were in “\(label(for: backup))”. Notes as they are now are copied first, so you can come back to them from this same list.")
+            Text("Your notes and boards will be exactly as they were in “\(label(for: backup))”. Notes as they are now are copied first, so you can come back to them from this same list.")
         }
     }
 

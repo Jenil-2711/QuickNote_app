@@ -105,6 +105,17 @@ struct SearchView: View {
                     .foregroundColor(Theme.gold)
             }
 
+            if !note.isCompleted, NoteManager.shared.boards.count > 1, let board = NoteManager.shared.board(of: note) {
+                Text(board.name)
+                    .font(Theme.serif(11))
+                    .foregroundColor(Theme.ink)
+                    .lineLimit(1)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(board.color.color))
+                    .overlay(Capsule().strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
+            }
+
             if note.isCompleted {
                 Text("Archive")
                     .font(Theme.serif(11))

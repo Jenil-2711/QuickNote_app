@@ -7,6 +7,13 @@ enum RoomTab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// What the panel for a board is open for.
+enum BoardEditor: Equatable {
+    /// A new board, and the notes that move to it.
+    case new(Set<UUID>)
+    case change(UUID)
+}
+
 /// Shared state for the room window: the current tab, and a note to draw attention to
 /// (used when you open a note from search).
 @MainActor
@@ -30,6 +37,44 @@ final class AppNavigation: ObservableObject {
 
     /// The panel for the window, the weather and the light is open.
     @Published var showWindowPanel = false
+
+    @Published var boardEditor: BoardEditor?
+    /// The board you are asked about before it is deleted.
+    @Published var boardToDelete: NoteBoard?
+
+    /// Changes to another of your boards. What was being written is finished first.
+    func showBoard(_ id: UUID) {
+        tab = .board
+        guard id != NoteManager.shared.board.id else { return }
+        finishWriting()
+        NoteManager.shared.show(id)
+    }
+
+    func moveNotes(_ ids: Set<UUID>, to board: UUID) {
+        finishWriting()
+        NoteManager.shared.move(ids: ids, to: board)
+    }
+
+    func deleteBoard(_ id: UUID) {
+        finishWriting()
+        NoteManager.shared.deleteBoard(id)
+    }
+
+    private func finishWriting() {
+        NSApp.keyWindow?.makeFirstResponder(nil)
+        BoardSelection.shared.clear()
+    }
+
+    func addBoard(name: String, color: NoteColor, moving notes: Set<UUID>) {
+        finishWriting()
+        let manager = NoteManager.shared, before = manager.board.id
+        guard let new = manager.addBoard(name: name, color: color) else { return }
+        tab = .board
+        if notes.isEmpty { return }
+        // You stay where you are; the notes go.
+        manager.show(before)
+        manager.move(ids: notes, to: new.id)
+    }
 
     /// Asks a board note to take the cursor.
     @Published var focusRequest: UUID? {
@@ -110,6 +155,7 @@ final class AppNavigation: ObservableObject {
         tab = note.isCompleted ? .archive : .board
         highlightedNoteID = note.id
         if !note.isCompleted {
+            showBoard(note.board)
             NoteManager.shared.bringToFront(id: note.id)
             liftBoard()
         }

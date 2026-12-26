@@ -54,7 +54,7 @@ struct TrashView: View {
     private func details(for note: Note) -> String {
         guard let deleted = note.deletedAt else { return "" }
         let left = note.trashDaysLeft(now: Date())
-        return "Deleted \(deleted.formatted(date: .abbreviated, time: .shortened))  ·  "
+        return manager.boardPrefix(for: note) + "Deleted \(deleted.formatted(date: .abbreviated, time: .shortened))  ·  "
             + (left == 1 ? "1 day left" : "\(left) days left")
     }
 }

@@ -43,7 +43,7 @@ final class BackupTests: XCTestCase {
         try write("changed")
         try store.backUpIfNeeded(now: day(0).addingTimeInterval(3600))
         XCTAssertEqual(names().count, 1)
-        XCTAssertEqual(try store.notes(in: XCTUnwrap(store.list().first)).map(\.text), ["yesterday"])
+        XCTAssertEqual(try store.file(in: XCTUnwrap(store.list().first)).notes.map(\.text), ["yesterday"])
     }
 
     func testARestartOnTheSameDayDoesNotReplaceTheBackup() throws {
@@ -52,7 +52,7 @@ final class BackupTests: XCTestCase {
         try write("evening")
         let restarted = BackupStore(directory: directory, calendar: calendar)
         try restarted.backUpIfNeeded(now: day(0))
-        XCTAssertEqual(try restarted.notes(in: XCTUnwrap(restarted.list().first)).map(\.text), ["morning"])
+        XCTAssertEqual(try restarted.file(in: XCTUnwrap(restarted.list().first)).notes.map(\.text), ["morning"])
     }
 
     func testTheNewest14AreKept() throws {
@@ -62,7 +62,7 @@ final class BackupTests: XCTestCase {
             try store.backUpIfNeeded(now: day(number))
         }
         XCTAssertEqual(names().count, 14)
-        let oldest = try JSONNoteStore.notes(in: Data(contentsOf: store.folder.appendingPathComponent(names()[0])))
+        let oldest = try JSONNoteStore.file(in: Data(contentsOf: store.folder.appendingPathComponent(names()[0]))).notes
         XCTAssertEqual(oldest.map(\.text), ["day 6"])
     }
 

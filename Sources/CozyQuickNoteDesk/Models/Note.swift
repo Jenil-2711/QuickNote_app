@@ -21,6 +21,13 @@ struct Note: Identifiable, Codable, Equatable {
     var reminderDate: Date? = nil
     /// When the note was moved to the Trash, or nil when it is not there. Older files have no such field.
     var deletedAt: Date? = nil
+    /// The board it is pinned to; nil is the first one, "Home". Older files have no such field.
+    var boardID: UUID? = nil
+
+    var board: UUID {
+        get { boardID ?? NoteBoard.home.id }
+        set { boardID = newValue == NoteBoard.home.id ? nil : newValue }
+    }
 
     /// How long a note stays in the Trash.
     static let trashDays = 30
@@ -46,7 +53,7 @@ struct Note: Identifiable, Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, text, color, isCompleted, createdAt, updatedAt, completedAt
-        case positionX, positionY, tiltDegrees, displayOrder, isImportant, reminderDate, deletedAt
+        case positionX, positionY, tiltDegrees, displayOrder, isImportant, reminderDate, deletedAt, boardID
         case design = "shape"       // key name kept so notes saved by older versions still load
     }
 }
@@ -71,5 +78,6 @@ extension Note {
         isImportant = try values.decodeIfPresent(Bool.self, forKey: .isImportant) ?? false
         reminderDate = try values.decodeIfPresent(Date.self, forKey: .reminderDate)
         deletedAt = try values.decodeIfPresent(Date.self, forKey: .deletedAt)
+        boardID = try values.decodeIfPresent(UUID.self, forKey: .boardID)
     }
 }

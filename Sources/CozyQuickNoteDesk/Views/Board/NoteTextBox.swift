@@ -14,6 +14,8 @@ struct NoteTextBox: NSViewRepresentable {
     let ink: LightColor
     var linkInk = LightColor.link
     var onSaveAsTemplate: () -> Void = {}
+    /// The notes that "Move to Board" would move.
+    var movingIDs: () -> Set<UUID> = { [] }
     var onShiftClick: () -> Void = {}
     let onChange: (String) -> Void
     let onFocus: (Bool) -> Void
@@ -71,6 +73,7 @@ struct NoteTextBox: NSViewRepresentable {
         view.onFocus = { [weak coordinator = context.coordinator] in coordinator?.box.onFocus($0) }
         view.onShiftClick = { [weak coordinator = context.coordinator] in coordinator?.box.onShiftClick() }
         view.onSaveAsTemplate = { [weak coordinator = context.coordinator] in coordinator?.box.onSaveAsTemplate() }
+        view.movingIDs = { [weak coordinator = context.coordinator] in coordinator?.box.movingIDs() ?? [] }
         view.look = NoteTextView.Look(fontSize: fontSize, ink: ink, linkInk: linkInk)
         if view.textContainer?.lineFragmentPadding != margin { view.textContainer?.lineFragmentPadding = margin }
         (view.enclosingScrollView as? NoteScrollView)?.paperWidth = width
@@ -157,6 +160,7 @@ final class NoteTextView: NSTextView {
     }
     var onFocus: (Bool) -> Void = { _ in }
     var onSaveAsTemplate: () -> Void = {}
+    var movingIDs: () -> Set<UUID> = { [] }
     var onShiftClick: () -> Void = {}
     private var hasLook = false
     private var isStyling = false
@@ -392,11 +396,28 @@ final class NoteTextView: NSTextView {
     }
 
     /// Right-click: formatting, and opening a link without the keyboard.
+    /// "Move to Board" with your other boards.
+    private func boardItem() -> NSMenuItem {
+        let manager = NoteManager.shared, navigation = AppNavigation.shared, ids = movingIDs()
+        let list = NSMenu()
+        for board in manager.boards where board.id != manager.board.id {
+            list.addItem(MenuAction.item(board.name) { navigation.moveNotes(ids, to: board.id) })
+        }
+        if manager.boards.count < NoteBoard.most {
+            if !list.items.isEmpty { list.addItem(NSMenuItem.separator()) }
+            list.addItem(MenuAction.item("New Board…") { navigation.boardEditor = .new(ids) })
+        }
+        let item = NSMenuItem(title: "Move to Board", action: nil, keyEquivalent: "")
+        item.submenu = list
+        return item
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = super.menu(for: event) ?? NSMenu()
         var items = [MenuAction.item("Bold") { [weak self] in self?.toggle(.bold) },
                      MenuAction.item("Italic") { [weak self] in self?.toggle(.italic) },
                      MenuAction.item("Save as Template") { [weak self] in self?.onSaveAsTemplate() },
+                     boardItem(),
                      NSMenuItem.separator()]
         if let url = link(at: convert(event.locationInWindow, from: nil)) {
             items.insert(MenuAction.item("Open \(url.host ?? "Link")") { NSWorkspace.shared.open(url) }, at: 0)

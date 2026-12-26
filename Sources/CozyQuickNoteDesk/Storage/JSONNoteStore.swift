@@ -3,6 +3,14 @@ import Foundation
 protocol NoteStoring {
     func load() throws -> [Note]
     func save(_ notes: [Note]) throws
+    /// The notes together with their boards.
+    func loadFile() throws -> NotesFile
+    func save(_ file: NotesFile) throws
+}
+
+extension NoteStoring {
+    func loadFile() throws -> NotesFile { NotesFile(notes: try load()) }
+    func save(_ file: NotesFile) throws { try save(file.notes) }
 }
 
 enum NoteStoreError: LocalizedError {
@@ -27,16 +35,34 @@ enum NoteStoreError: LocalizedError {
     }
 }
 
-/// Stores every note in one JSON file inside Application Support.
+/// Stores every note, and the boards they are pinned to, in one JSON file inside Application Support.
 /// Writes are atomic (temp file, then swap) so a crash cannot leave a half-written file.
 final class JSONNoteStore: NoteStoring {
     private struct FileFormat: Codable {
         var version: Int
         var notes: [Note]
+        var boards: [NoteBoard]?
+
+        init(_ file: NotesFile) {
+            version = file.hasOnlyHome ? 1 : 2
+            notes = file.notes
+            boards = file.hasOnlyHome ? nil : file.boards
+        }
+
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            version = try values.decode(Int.self, forKey: .version)
+            notes = try values.decode([Note].self, forKey: .notes)
+            // Names that cannot be read must not make the notes count as damaged.
+            boards = try? values.decodeIfPresent([NoteBoard].self, forKey: .boards)
+        }
+
+        var file: NotesFile { NotesFile(notes: notes, boards: boards ?? []) }
     }
 
-    /// The newest file format this version understands completely.
-    private static let currentVersion = 1
+    /// The newest file format this version understands completely. 1 has only notes; 2 has boards too, and is
+    /// written only when there is something about boards to write.
+    private static let currentVersion = 2
 
     let fileURL: URL
 
@@ -44,9 +70,11 @@ final class JSONNoteStore: NoteStoring {
     private enum Protection {
         case none
         case moveAside         // its notes were never loaded: replacing it would lose them
-        case copyFirst(Int)    // written by a newer version: saving would drop fields we do not know
+        case copyFirst(Int)    // written in another format: a copy is kept, whatever this version makes of it
     }
     private var protection = Protection.none
+    /// The format of the file that was opened, until it is replaced by a newer one.
+    private var openedVersion: Int?
 
     static var defaultDirectory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -57,9 +85,12 @@ final class JSONNoteStore: NoteStoring {
         self.fileURL = directory.appendingPathComponent(fileName)
     }
 
-    func load() throws -> [Note] {
+    func load() throws -> [Note] { try loadFile().notes }
+
+    func loadFile() throws -> NotesFile {
         protection = .none
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
+        openedVersion = nil
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return NotesFile(notes: []) }
         let data: Data
         do {
             data = try Data(contentsOf: fileURL)
@@ -70,7 +101,8 @@ final class JSONNoteStore: NoteStoring {
         do {
             let file = try Self.makeDecoder().decode(FileFormat.self, from: data)
             if file.version > Self.currentVersion { protection = .copyFirst(file.version) }
-            return file.notes
+            openedVersion = file.version
+            return file.file
         } catch {
             let moved = try? setAside(as: "damaged")
             if moved == nil { protection = .moveAside }
@@ -78,19 +110,25 @@ final class JSONNoteStore: NoteStoring {
         }
     }
 
-    /// The notes in the contents of a notes file or a backup.
-    static func notes(in data: Data) throws -> [Note] {
-        try makeDecoder().decode(FileFormat.self, from: data).notes
+    /// The contents of a notes file or a backup.
+    static func file(in data: Data) throws -> NotesFile {
+        try makeDecoder().decode(FileFormat.self, from: data).file
     }
 
-    func save(_ notes: [Note]) throws {
+    func save(_ notes: [Note]) throws { try save(NotesFile(notes: notes)) }
+
+    func save(_ file: NotesFile) throws {
         try FileManager.default.createDirectory(
             at: fileURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        let data = try makeEncoder().encode(FileFormat(version: Self.currentVersion, notes: notes))
+        let new = FileFormat(file)
+        let data = try makeEncoder().encode(new)
+        // The first board after "Home" changes the format: the file from before it is kept.
+        if case .none = protection, let openedVersion, openedVersion < new.version { protection = .copyFirst(openedVersion) }
         try protectExistingFile()
         try data.write(to: fileURL, options: .atomic)
+        openedVersion = new.version
     }
 
     // MARK: - Helpers

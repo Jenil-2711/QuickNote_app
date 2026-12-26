@@ -1,0 +1,53 @@
+import Foundation
+
+/// One of your cork boards. Its notes carry its `id`; notes without one belong to the first board, "Home",
+/// so everything written before there were several boards is there.
+struct NoteBoard: Identifiable, Codable, Equatable {
+    let id: UUID
+    var name: String
+    var color: NoteColor
+    /// When the board was deleted. It is remembered as long as a note could still come back to it.
+    var deletedAt: Date?
+
+    static let most = 8
+    static let longestName = 20
+    static let home = NoteBoard(id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)), name: "Home", color: .cream)
+
+    init(id: UUID = UUID(), name: String, color: NoteColor, deletedAt: Date? = nil) {
+        self.id = id
+        self.name = name
+        self.color = color
+        self.deletedAt = deletedAt
+    }
+
+    /// The name as it is kept: one line, not empty and not too long.
+    static func tidyName(_ typed: String, instead: String) -> String {
+        let line = typed.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        let short = String(line.prefix(longestName)).trimmingCharacters(in: .whitespaces)
+        return short.isEmpty ? instead : short
+    }
+}
+
+/// Everything in the notes file.
+struct NotesFile: Equatable {
+    var notes: [Note]
+    var boards: [NoteBoard]
+
+    /// Every note gets a board that exists: one whose board is unknown (from a damaged or edited file) is never
+    /// hidden, and never mixed with others. There is always at least one board.
+    init(notes: [Note], boards: [NoteBoard] = [.home]) {
+        self.notes = notes
+        var known: Set<UUID> = []
+        self.boards = boards.filter { known.insert($0.id).inserted }
+        for note in notes where !known.contains(note.board) {
+            known.insert(note.board)
+            self.boards.append(note.board == NoteBoard.home.id ? .home : NoteBoard(id: note.board, name: "Board \(self.boards.count + 1)", color: .yellow))
+        }
+        if !self.boards.contains(where: { $0.deletedAt == nil }) {
+            if let first = self.boards.indices.first { self.boards[first].deletedAt = nil } else { self.boards = [.home] }
+        }
+    }
+
+    /// Only the board everybody starts with, unchanged: such a file is written as it always was.
+    var hasOnlyHome: Bool { boards == [.home] && notes.allSatisfy { $0.boardID == nil } }
+}

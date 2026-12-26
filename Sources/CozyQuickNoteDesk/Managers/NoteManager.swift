@@ -3,7 +3,7 @@ import SwiftUI
 /// The last thing that took notes away or changed several at once, and how those notes were before it.
 struct UndoableStep: Identifiable {
     /// What undoing gives back. Everything else, such as words typed since then, stays as it is.
-    enum Part { case state, places, look }
+    enum Part { case state, places, look, board }
 
     let id = UUID()
     let date = Date()
@@ -12,6 +12,8 @@ struct UndoableStep: Identifiable {
     var part = Part.state
     /// How large the notes were drawn before, if that changed.
     var zoomBefore: Double?
+    /// The board that was deleted, if that was the step.
+    var deletedBoard: UUID?
 }
 
 /// The app's "brain": holds the notes while the app runs and decides when to save.
@@ -21,6 +23,9 @@ final class NoteManager: ObservableObject {
     static let shared = NoteManager(backups: BackupStore())
 
     @Published private(set) var notes: [Note] = []
+    /// Also the deleted ones, as long as a note could come back to them.
+    @Published private(set) var allBoards: [NoteBoard] = [.home]
+    @Published private var shownBoardID: UUID?
     /// Shown on the board while saving fails; cleared by the next successful save.
     @Published var warning: String?
     /// A problem found while opening the notes file. It stays until you dismiss it, even when
@@ -33,9 +38,10 @@ final class NoteManager: ObservableObject {
     /// How large all notes on the board are drawn; 1 is their usual size. Tidying a full board makes them
     /// smaller, and tidying it again when there is room makes them larger.
     @Published private(set) var noteZoom: Double {
-        didSet { defaults.set(noteZoom, forKey: Self.zoomKey) }
+        didSet { defaults.set(noteZoom, forKey: Self.zoomKey(board.id)) }
     }
-    private static let zoomKey = "board.noteZoom"
+    private static let shownKey = "board.shown"
+    private static func zoomKey(_ board: UUID) -> String { "board.noteZoom" + (board == NoteBoard.home.id ? "" : ".\(board.uuidString)") }
     private let defaults: UserDefaults
     /// Plays a soft sound; set by the app, silent in tests.
     var play: @MainActor (SoundEffect) -> Void = { _ in }
@@ -60,20 +66,48 @@ final class NoteManager: ObservableObject {
         self.reminders = reminders
         self.backups = backups
         self.defaults = defaults
-        let zoom = defaults.object(forKey: Self.zoomKey) as? Double ?? 1
-        noteZoom = min(max(zoom, Double(BoardTidy.smallestZoom)), 1)
+        noteZoom = 1
+        shownBoardID = defaults.string(forKey: Self.shownKey).flatMap(UUID.init)
         do {
-            notes = try store.load()
+            let file = try store.loadFile()
+            notes = file.notes
+            allBoards = file.boards
         } catch {
             loadNotice = error.localizedDescription
             if case NoteStoreError.unreadable = error { earlierNotesMissing = true }
         }
+        noteZoom = zoom(of: board.id)
+    }
+
+    private func zoom(of board: UUID) -> Double {
+        let zoom = defaults.object(forKey: Self.zoomKey(board)) as? Double ?? 1
+        return min(max(zoom, Double(BoardTidy.smallestZoom)), 1)
     }
 
     // MARK: - Reading
 
-    var activeNotes: [Note] {
-        notes.filter { !$0.isCompleted && $0.deletedAt == nil }.sorted {
+    /// The boards you can choose from, in the order of their tabs. There is always one.
+    var boards: [NoteBoard] { allBoards.filter { $0.deletedAt == nil } }
+
+    /// The board in the room.
+    var board: NoteBoard {
+        let boards = boards
+        return boards.first { $0.id == shownBoardID } ?? boards.first ?? .home
+    }
+
+    func board(of note: Note) -> NoteBoard? { allBoards.first { $0.id == note.board } }
+
+    /// "College  ·  " for the cards in the Archive and the Trash; nothing while there is only one board.
+    func boardPrefix(for note: Note) -> String {
+        guard allBoards.count > 1, let name = board(of: note)?.name else { return "" }
+        return name + "  ·  "
+    }
+
+    /// The notes on the board in the room.
+    var activeNotes: [Note] { activeNotes(on: board.id) }
+
+    func activeNotes(on board: UUID) -> [Note] {
+        notes.filter { $0.board == board && !$0.isCompleted && $0.deletedAt == nil }.sorted {
             ($0.isImportant ? 1 : 0, $0.displayOrder) < ($1.isImportant ? 1 : 0, $1.displayOrder)
         }
     }
@@ -93,20 +127,21 @@ final class NoteManager: ObservableObject {
 
     // MARK: - Changing notes
 
+    /// Without a board, the note goes to the one in the room.
     @discardableResult
-    func addNote(text: String, color: NoteColor, design: NoteDesign = NoteDesign.random()) -> Note {
-        if activeNotes.isEmpty && noteZoom != 1 { noteZoom = 1 }          // an empty board starts at the usual size
-        let spot = NotePlacement.freeSpot(avoiding: activeNotes.map {
-            CGPoint(x: $0.positionX, y: $0.positionY)
-        })
+    func addNote(text: String, color: NoteColor, design: NoteDesign = NoteDesign.random(), on chosen: UUID? = nil) -> Note {
+        let target = boards.first { $0.id == chosen }?.id ?? board.id
+        if activeNotes(on: target).isEmpty { useUsualSize(on: target) }
+        let spot = freeSpot(on: target)
         let now = Date()
-        let note = Note(
+        var note = Note(
             id: UUID(), text: text, color: color, design: design,
             isCompleted: false, createdAt: now, updatedAt: now, completedAt: nil,
             positionX: spot.x, positionY: spot.y,
             tiltDegrees: Note.randomTilt(),
             displayOrder: nextDisplayOrder()
         )
+        note.board = target
         notes.append(note)
         saveNow()                      // adding is saved immediately
         play(.pin)
@@ -115,11 +150,27 @@ final class NoteManager: ObservableObject {
 
     /// Adds a note only if it really reaches the disk. When it does not, the note is taken off the
     /// board again and false is returned, so the caller can keep the text where it was written.
-    func addNoteIfSaved(text: String, color: NoteColor) -> Bool {
-        let note = addNote(text: text, color: color)
-        if warning == nil { return true }
+    func addNoteIfSaved(text: String, color: NoteColor, on board: UUID? = nil) -> Bool {
+        let note = addNote(text: text, color: color, on: board)
+        if warning == nil {
+            show(note.board)
+            return true
+        }
         notes.removeAll { $0.id == note.id }
         return false
+    }
+
+    /// An empty board starts with notes of the usual size.
+    private func useUsualSize(on target: UUID) {
+        if target == board.id {
+            if noteZoom != 1 { noteZoom = 1 }
+        } else {
+            defaults.removeObject(forKey: Self.zoomKey(target))
+        }
+    }
+
+    private func freeSpot(on board: UUID) -> CGPoint {
+        NotePlacement.freeSpot(avoiding: activeNotes(on: board).map { CGPoint(x: $0.positionX, y: $0.positionY) })
     }
 
     func updateText(id: UUID, text: String) {
@@ -222,9 +273,8 @@ final class NoteManager: ObservableObject {
     /// Pins an archived note back on the board, unchecked and editable again.
     func restore(id: UUID) {
         guard let i = index(of: id) else { return }
-        let spot = NotePlacement.freeSpot(avoiding: activeNotes.map {
-            CGPoint(x: $0.positionX, y: $0.positionY)
-        })
+        bringBack(notes[i].board)
+        let spot = freeSpot(on: notes[i].board)
         notes[i].isCompleted = false
         notes[i].completedAt = nil
         notes[i].positionX = spot.x
@@ -239,6 +289,90 @@ final class NoteManager: ObservableObject {
     func moveToTrash(id: UUID) {
         guard let i = index(of: id), notes[i].deletedAt == nil else { return }
         moveToTrash([notes[i]], message: "Note moved to the Trash.")
+    }
+
+    // MARK: - Boards
+
+    func show(_ id: UUID) {
+        guard boards.contains(where: { $0.id == id }) else { return }
+        if shownBoardID != id {
+            shownBoardID = id
+            defaults.set(id.uuidString, forKey: Self.shownKey)
+        }
+        let zoom = zoom(of: id)
+        if noteZoom != zoom { noteZoom = zoom }
+    }
+
+    /// A new, empty board, which is then the one in the room; nil when there are as many as fit.
+    @discardableResult
+    func addBoard(name: String, color: NoteColor) -> NoteBoard? {
+        guard boards.count < NoteBoard.most else { return nil }
+        let new = NoteBoard(name: NoteBoard.tidyName(name, instead: "Board \(boards.count + 1)"), color: color)
+        allBoards.append(new)
+        show(new.id)
+        saveNow()
+        return new
+    }
+
+    func changeBoard(_ id: UUID, name: String, color: NoteColor) {
+        guard let i = allBoards.firstIndex(where: { $0.id == id }) else { return }
+        allBoards[i].name = NoteBoard.tidyName(name, instead: allBoards[i].name)
+        allBoards[i].color = color
+        saveNow()
+    }
+
+    /// Moves a tab one place to the left (-1) or to the right (1).
+    func moveBoard(_ id: UUID, by step: Int) {
+        let order = boards.map(\.id)
+        guard let place = order.firstIndex(of: id), order.indices.contains(place + step),
+              let a = allBoards.firstIndex(where: { $0.id == id }), let b = allBoards.firstIndex(where: { $0.id == order[place + step] }) else { return }
+        allBoards.swapAt(a, b)
+        saveNow()
+    }
+
+    /// Its notes go to the Trash, and bring the board back when they are restored. The last board stays.
+    func deleteBoard(_ id: UUID) {
+        let order = boards
+        guard order.count > 1, let place = order.firstIndex(where: { $0.id == id }), let i = allBoards.firstIndex(where: { $0.id == id }) else { return }
+        let chosen = activeNotes(on: id)
+        if board.id == id { show(order[place == 0 ? 1 : place - 1].id) }
+        allBoards[i].deletedAt = Date()
+        let gone = chosen.isEmpty ? "" : " \(Self.count(chosen)) moved to the Trash."
+        moveToTrash(chosen, message: "The board “\(order[place].name)” is deleted.\(gone)", with: id)
+    }
+
+    /// Notes from the board in the room, or any other, go to `target`. They keep their places where there is room.
+    func move(ids: Set<UUID>, to target: UUID) {
+        guard let name = boards.first(where: { $0.id == target })?.name else { return }
+        let chosen = notes.filter { ids.contains($0.id) && $0.board != target && !$0.isCompleted && $0.deletedAt == nil }
+        guard !chosen.isEmpty else { return }
+        lastStep = UndoableStep(message: "\(Self.count(chosen)) moved to “\(name)”.", before: chosen, part: .board)
+        if activeNotes(on: target).isEmpty { useUsualSize(on: target) }
+        let there = activeNotes(on: target)
+        for note in chosen.sorted(by: { $0.displayOrder < $1.displayOrder }) {
+            guard let i = index(of: note.id) else { continue }
+            if there.contains(where: { abs($0.positionX - note.positionX) < 0.08 && abs($0.positionY - note.positionY) < 0.14 }) {
+                let spot = freeSpot(on: target)
+                notes[i].positionX = spot.x
+                notes[i].positionY = spot.y
+            }
+            notes[i].board = target
+            notes[i].displayOrder = nextDisplayOrder()
+        }
+        saveNow()
+    }
+
+    /// A deleted board returns with the first note that comes back to it.
+    private func bringBack(_ id: UUID) {
+        if let i = allBoards.firstIndex(where: { $0.id == id }), allBoards[i].deletedAt != nil { allBoards[i].deletedAt = nil }
+    }
+
+    /// Forgets deleted boards to which no note can come back any more.
+    private func forgetEmptyBoards() {
+        let needed = Set(notes.map(\.board) + [lastStep?.deletedBoard].compactMap { $0 })
+        if allBoards.contains(where: { $0.deletedAt != nil && !needed.contains($0.id) }) {
+            allBoards.removeAll { $0.deletedAt != nil && !needed.contains($0.id) }
+        }
     }
 
     // MARK: - Several notes at once
@@ -325,8 +459,8 @@ final class NoteManager: ObservableObject {
         return archived.count
     }
 
-    private func moveToTrash(_ chosen: [Note], message: String) {
-        lastStep = UndoableStep(message: message, before: chosen)
+    private func moveToTrash(_ chosen: [Note], message: String, with board: UUID? = nil) {
+        lastStep = UndoableStep(message: message, before: chosen, deletedBoard: board)
         let now = Date()
         play(.rustle)
         for note in chosen {
@@ -342,7 +476,10 @@ final class NoteManager: ObservableObject {
     func restoreFromTrash(id: UUID) {
         guard let i = index(of: id), notes[i].deletedAt != nil else { return }
         notes[i].deletedAt = nil
-        if !notes[i].isCompleted { notes[i].displayOrder = nextDisplayOrder() }
+        if !notes[i].isCompleted {
+            notes[i].displayOrder = nextDisplayOrder()
+            bringBack(notes[i].board)
+        }
         resumeReminder(at: i)
         saveNow()
         planReminderSweep()
@@ -352,12 +489,14 @@ final class NoteManager: ObservableObject {
         reminders.cancel(noteID: id)
         notes.removeAll { $0.id == id && $0.deletedAt != nil }
         forgetStepIfNotesAreGone()
+        forgetEmptyBoards()
         saveNow()
     }
 
     func emptyTrash() {
         notes.removeAll { $0.deletedAt != nil }
         forgetStepIfNotesAreGone()
+        forgetEmptyBoards()
         saveNow()
     }
 
@@ -366,6 +505,7 @@ final class NoteManager: ObservableObject {
         guard notes.contains(where: { $0.isTrashOver(now: now) }) else { return }
         notes.removeAll { $0.isTrashOver(now: now) }
         forgetStepIfNotesAreGone()
+        forgetEmptyBoards()
         saveNow()
     }
 
@@ -375,11 +515,23 @@ final class NoteManager: ObservableObject {
     func undoLastStep() {
         guard let step = lastStep else { return }
         lastStep = nil
+        // You see what comes back: first the board, then its notes.
+        let returning = step.before.first { !$0.isCompleted && $0.deletedAt == nil }
+        if let id = step.deletedBoard ?? returning?.board {
+            bringBack(id)
+            show(id)
+        }
         if let zoom = step.zoomBefore { noteZoom = zoom }
         for old in step.before {
             guard let i = index(of: old.id) else { continue }
             switch step.part {
             case .places:
+                notes[i].positionX = old.positionX
+                notes[i].positionY = old.positionY
+                notes[i].displayOrder = old.displayOrder
+            case .board:
+                notes[i].board = old.board
+                bringBack(old.board)
                 notes[i].positionX = old.positionX
                 notes[i].positionY = old.positionY
                 notes[i].displayOrder = old.displayOrder
@@ -389,6 +541,7 @@ final class NoteManager: ObservableObject {
                 notes[i].displayOrder = old.displayOrder
             case .state:
                 notes[i].isCompleted = old.isCompleted
+                if !old.isCompleted && old.deletedAt == nil { bringBack(notes[i].board) }
                 notes[i].completedAt = old.completedAt
                 notes[i].deletedAt = old.deletedAt
                 notes[i].reminderDate = old.reminderDate
@@ -425,19 +578,22 @@ final class NoteManager: ObservableObject {
     /// copy cannot be made, or the backup cannot be read, nothing changes.
     func restore(from backup: BackupStore.Backup) throws {
         guard let backups else { return }
-        let restored = try backups.notes(in: backup)
-        let current = notes
+        let restored = try backups.file(in: backup)
+        let current = notes, currentBoards = allBoards
         saveNow()                                       // so the copy holds the very latest text
         if let warning { throw RestoreError.notSaved(warning) }
         try backups.backUpBeforeRestore()
         completing = []
-        notes = restored
+        notes = restored.notes
+        allBoards = restored.boards
         saveNow()
         if let warning {
             notes = current
+            allBoards = currentBoards
             throw RestoreError.notSaved(warning)
         }
         lastStep = nil
+        show(board.id)
         syncReminders()
     }
 
@@ -479,7 +635,7 @@ final class NoteManager: ObservableObject {
         if earlierNotesMissing {
             recoverEarlierNotes()
             // Nothing new to keep: leave the unreadable file exactly where it is.
-            if earlierNotesMissing && notes.isEmpty { return }
+            if earlierNotesMissing && notes.isEmpty && allBoards == [.home] { return }
         }
         if !earlierNotesMissing { backUpToday() }
         if remindersNeedRefresh {
@@ -489,7 +645,7 @@ final class NoteManager: ObservableObject {
             }
         }
         do {
-            try store.save(notes)
+            try store.save(NotesFile(notes: notes, boards: allBoards))
             earlierNotesMissing = false
             if warning != nil { warning = nil }
         } catch {
@@ -501,9 +657,12 @@ final class NoteManager: ObservableObject {
     /// alongside anything written in the meantime.
     private func recoverEarlierNotes() {
         do {
-            let earlier = try store.load()
-            let known = Set(earlier.map(\.id))
-            notes = earlier + notes.filter { !known.contains($0.id) }
+            let earlier = try store.loadFile()
+            let known = Set(earlier.notes.map(\.id)), knownBoards = Set(earlier.boards.map(\.id))
+            allBoards = earlier.boards + allBoards.filter { !knownBoards.contains($0.id) && $0 != .home }
+            notes = earlier.notes + notes.filter { !known.contains($0.id) }
+            allBoards = NotesFile(notes: notes, boards: allBoards).boards
+            show(board.id)
             earlierNotesMissing = false
             loadNotice = nil
             reminders.syncAll(notes)

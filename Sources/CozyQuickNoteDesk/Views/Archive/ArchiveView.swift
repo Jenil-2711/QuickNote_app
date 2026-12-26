@@ -53,7 +53,7 @@ struct ArchiveView: View {
     }
 
     private func dates(for note: Note) -> String {
-        var text = "Created \(note.createdAt.formatted(date: .abbreviated, time: .shortened))"
+        var text = manager.boardPrefix(for: note) + "Created \(note.createdAt.formatted(date: .abbreviated, time: .shortened))"
         if let done = note.completedAt {
             text += "  ·  Completed \(done.formatted(date: .abbreviated, time: .shortened))"
         }

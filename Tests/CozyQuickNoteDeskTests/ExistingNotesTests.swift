@@ -103,14 +103,14 @@ final class ExistingNotesTests: XCTestCase {
     }
 
     func testAFileFromANewerVersionIsCopiedOnceBeforeItIsRewritten() throws {
-        try write(version: 2, color: "turquoise")
+        try write(version: 3, color: "turquoise")
         let original = try Data(contentsOf: file)
         let manager = manager()
         XCTAssertEqual(try files(), ["notes.json"])        // only looking changes nothing
         manager.addNote(text: "a", color: .sage)
         manager.addNote(text: "b", color: .sage)
 
-        let backups = try files().filter { $0.hasPrefix("notes.version2-backup-") }
+        let backups = try files().filter { $0.hasPrefix("notes.version3-backup-") }
         XCTAssertEqual(backups.count, 1)
         XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(backups[0])), original)
     }
