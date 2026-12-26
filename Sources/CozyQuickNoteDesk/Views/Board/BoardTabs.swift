@@ -14,7 +14,7 @@ struct BoardTabs: View {
             ForEach(manager.boards) { board in
                 tab(board, isShown: board.id == manager.board.id)
             }
-            if manager.boards.count < NoteBoard.most {
+            if manager.noteBoards.count < NoteBoard.most {
                 Button { AppNavigation.shared.boardEditor = .new([]) } label: {
                     Image(systemName: "plus")
                         .font(.system(size: max(9, height * 0.34), weight: .bold))
@@ -76,6 +76,8 @@ struct BoardItems: View {
                 .disabled(manager.boards.first?.id == board.id)
             Button("Move Right") { manager.moveBoard(board.id, by: 1) }
                 .disabled(manager.boards.last?.id == board.id)
+        }
+        if manager.canDelete(board.id) {
             Divider()
             Button("Delete Board…") { AppNavigation.shared.boardToDelete = board }
         }
@@ -90,11 +92,11 @@ struct MoveToBoardMenu<Name: View>: View {
 
     var body: some View {
         Menu {
-            ForEach(manager.boards.filter { $0.id != manager.board.id }) { board in
+            ForEach(manager.noteBoards.filter { $0.id != manager.board.id }) { board in
                 Button(board.name) { AppNavigation.shared.moveNotes(ids, to: board.id) }
             }
-            if manager.boards.count < NoteBoard.most {
-                if manager.boards.count > 1 { Divider() }
+            if manager.noteBoards.count < NoteBoard.most {
+                if manager.noteBoards.count > 1 { Divider() }
                 Button("New Board…") { AppNavigation.shared.boardEditor = .new(ids) }
             }
         } label: { label() }
@@ -263,7 +265,7 @@ struct BoardsMenu: View {
                 MainWindowController.shared.show()
                 AppNavigation.shared.boardEditor = .new([])
             }
-            .disabled(manager.boards.count >= NoteBoard.most)
+            .disabled(manager.noteBoards.count >= NoteBoard.most)
             Menu("“\(manager.board.name)”") { BoardItems(board: manager.board) }
         }
     }

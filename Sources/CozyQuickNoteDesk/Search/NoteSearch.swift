@@ -23,7 +23,7 @@ enum NoteSearch {
         return words.isEmpty
             ? candidates
             : candidates.filter { note in
-                let text = normalize(note.text)
+                let text = normalize([note.text, note.source?.title, note.source?.shortAddress].compactMap { $0 }.joined(separator: " "))
                 return words.allSatisfy { text.contains($0) }
             }
     }

@@ -30,6 +30,9 @@ struct NoteCard: View {
                     .foregroundColor(Theme.ink)
                     .lineLimit(4)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if let source = note.source {
+                    Text(source.shortAddress).font(Theme.serif(11, weight: .regular)).foregroundColor(LightColor.link.color).lineLimit(1)
+                }
                 Text(details)
                     .font(Theme.serif(11, weight: .regular))
                     .foregroundColor(Theme.ink.opacity(0.9))

@@ -49,7 +49,7 @@ enum ShortcutGuide {
 /// What can be done with the mouse, in a few words, and where.
 struct RoomTip: Identifiable, Equatable {
     /// Where a click on the tip takes you.
-    enum Place: Equatable { case board, room, window, remote, editRoom, leaf }
+    enum Place: Equatable { case board, room, window, remote, editRoom, leaf, shortcuts }
 
     let text: String
     let place: Place
@@ -85,6 +85,7 @@ struct RoomTip: Identifiable, Equatable {
             RoomTip(text: "Click the kitten to pet it. On its cushion, it plays.", place: .room),
             RoomTip(text: "Press and hold the kitten to send it home, and ring the bell to call it.", place: .room)]),
         Group(name: "From any app", tips: [
-            RoomTip(text: "Write on the leaf. You can drop a picture on it, too.", place: .leaf)])
+            RoomTip(text: "Write on the leaf. You can drop a picture on it, too.", place: .leaf),
+            RoomTip(text: "Copy something, then pin it with your own keys: switch it on under “Shortcuts”.", place: .shortcuts)])
     ]
 }

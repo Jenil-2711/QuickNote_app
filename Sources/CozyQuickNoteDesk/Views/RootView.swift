@@ -118,8 +118,8 @@ struct TopBar: View {
                     Label("Tidy", systemImage: "square.grid.2x2")
                 }
                 .buttonStyle(CozyButtonStyle(kind: .plain))
-                .disabled(tab != .board || manager.activeNotes.count < 2)
-                .opacity(tab != .board || manager.activeNotes.count < 2 ? 0.5 : 1)
+                .disabled(tab != .board || manager.board.hasStrips || manager.activeNotes.count < 2)
+                .opacity(tab != .board || manager.board.hasStrips || manager.activeNotes.count < 2 ? 0.5 : 1)
                 .help("Put the notes on the board in neat rows")
                 .popover(isPresented: $showTidy, arrowEdge: .bottom) {
                     VStack(alignment: .leading, spacing: 8) {

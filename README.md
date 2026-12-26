@@ -61,12 +61,13 @@ A leaf appears in the menu bar and the shortcut works from any app.
 - ✅ **Peaceful completion**: circular checkbox, green tick, gentle fade, then into the Archive. Restore it from there at any time.
 - 🗑️ **Trash, undo and backups**: deleted notes can be brought back for 30 days, the last step can be undone, and the last 14 daily copies of your notes are kept on your Mac.
 - 💾 **Safe storage**: one JSON file, atomic writes, damaged files set aside (never deleted). A file that cannot be opened is never overwritten, and a file from a newer version is backed up before it is changed.
-- 🔒 **Private**: no accounts, no cloud, no network.
+- 🔒 **Private**: no accounts, no cloud, no network. The app never looks into other apps.
 - 🧭 Menu bar icon keeps the shortcut alive after you close the main window.
 - 🔎 **Search notes**: a second shortcut (default ⌃⌥F) opens a search window; type, choose with the arrow keys, press Return to jump to the note.
 - 🔔 **Reminders**: a bell on each note sets a countdown or an exact time; macOS notifies you, and clicking the notification opens the note.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
+- ✂️ **Pin what you copied** in other apps with your own keys: words go to “Snippets”, addresses to “Links”. It asks first, and is off until you want it.
 - ⚙️ **Settings with everything in one place**: light, window, sounds, kitten, boards, every shortcut and tips, behind the gear at the top or `⌘,`.
 - 🧶 **Yarn**: tie notes that belong together with a string of red or natural wool.
 - 📷 **Pictures on notes**: drag one in or press `⌘V`, on the board and on the leaf. Everything stays on your Mac.

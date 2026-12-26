@@ -39,6 +39,7 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] Board backgrounds
 - [x] A cushion and a window ledge for the kitten
 - [x] Settings with everything in one place
+- [x] Pin what you copied: snippets and links
 
 ## Next
 - [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped

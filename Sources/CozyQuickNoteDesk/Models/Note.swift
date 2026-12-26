@@ -25,6 +25,8 @@ struct Note: Identifiable, Codable, Equatable {
     var boardID: UUID? = nil
     /// Older files have no such field.
     var picture: NotePicture? = nil
+    /// The page it was pinned from. Older files have no such field.
+    var source: NoteSource? = nil
 
     var board: UUID {
         get { boardID ?? NoteBoard.home.id }
@@ -55,7 +57,7 @@ struct Note: Identifiable, Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, text, color, isCompleted, createdAt, updatedAt, completedAt
-        case positionX, positionY, tiltDegrees, displayOrder, isImportant, reminderDate, deletedAt, boardID, picture
+        case positionX, positionY, tiltDegrees, displayOrder, isImportant, reminderDate, deletedAt, boardID, picture, source
         case design = "shape"       // key name kept so notes saved by older versions still load
     }
 }
@@ -83,5 +85,6 @@ extension Note {
         boardID = try values.decodeIfPresent(UUID.self, forKey: .boardID)
         // A picture that cannot be read must not make the notes count as damaged.
         picture = try? values.decodeIfPresent(NotePicture.self, forKey: .picture)
+        source = try? values.decodeIfPresent(NoteSource.self, forKey: .source)
     }
 }

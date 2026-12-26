@@ -83,7 +83,7 @@ struct LeafCaptureView: View {
                         .position(x: geo.size.width * writing.midX, y: geo.size.height * writing.maxY - room.height / 2)
                 }
 
-                if manager.boards.count > 1 {
+                if manager.noteBoards.count > 1 {
                     boardLabel
                         .position(x: geo.size.width * writing.midX, y: geo.size.height * (writing.maxY + 0.045))
                 }
@@ -128,12 +128,12 @@ struct LeafCaptureView: View {
     }
 
     /// The board you used last, unless you choose another here.
-    private var board: NoteBoard { manager.boards.first { $0.id == chosenBoard } ?? manager.board }
+    private var board: NoteBoard { manager.noteBoards.first { $0.id == chosenBoard } ?? manager.noteBoard }
 
     /// Where the note will go; only when there are several boards.
     private var boardLabel: some View {
         Menu {
-            ForEach(manager.boards) { option in
+            ForEach(manager.noteBoards) { option in
                 Button(option.name) {
                     chosenBoard = option.id
                     LeafDraft.board = option.id

@@ -41,8 +41,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HotKeyManager.shared.setHandler(ShortcutAction.search.hotKeyID) {
             SearchController.shared.toggle()
         }
-        ShortcutSettings.capture.applyAtLaunch()
-        ShortcutSettings.search.applyAtLaunch()
+        HotKeyManager.shared.setHandler(ShortcutAction.clip.hotKeyID) {
+            ClipController.shared.start()
+        }
+        for shortcut in ShortcutSettings.all { shortcut.applyAtLaunch() }
 
         NoteManager.shared.play = { SoundEffects.shared.play($0) }
         NoteManager.shared.onDone = { CatCompanion.shared.noteDone() }

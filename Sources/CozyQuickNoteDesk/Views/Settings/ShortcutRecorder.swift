@@ -22,7 +22,7 @@ struct ShortcutRecorder: View {
             .accessibilityLabel("\(settings.action.title) shortcut, currently \(settings.display)")
             .accessibilityHint("Activate, then press the keys you want to use")
 
-            Button("Reset") { settings.resetToDefault() }
+            Button(settings.action.defaultShortcut == nil ? "Remove" : "Reset") { settings.resetToDefault() }
                 .accessibilityLabel("Reset \(settings.action.title) shortcut")
                 .buttonStyle(CozyButtonStyle(kind: .plain))
                 .disabled(settings.shortcut == settings.action.defaultShortcut)

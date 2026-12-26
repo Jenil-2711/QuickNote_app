@@ -33,10 +33,11 @@ struct MenuBarIcon: View {
     @ObservedObject private var manager = NoteManager.shared
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
+    @ObservedObject private var clipShortcut = ShortcutSettings.clip
 
     private var needsAttention: Bool {
         manager.warning != nil || manager.loadNotice != nil || manager.backupProblem != nil
-            || captureShortcut.launchProblem != nil || searchShortcut.launchProblem != nil
+            || captureShortcut.launchProblem != nil || searchShortcut.launchProblem != nil || clipShortcut.launchProblem != nil
     }
 
     var body: some View {
@@ -49,6 +50,7 @@ struct MenuBarContent: View {
     @ObservedObject private var manager = NoteManager.shared
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
+    @ObservedObject private var clipShortcut = ShortcutSettings.clip
 
     var body: some View {
         if manager.warning != nil || manager.loadNotice != nil {
@@ -60,7 +62,7 @@ struct MenuBarContent: View {
         if manager.backupProblem != nil {
             Button("⚠︎ Today's backup could not be made…") { SettingsWindowController.shared.show(.backups) }
         }
-        ForEach([captureShortcut, searchShortcut].compactMap(\.launchProblem), id: \.self) { problem in
+        ForEach([captureShortcut, searchShortcut, clipShortcut].compactMap(\.launchProblem), id: \.self) { problem in
             Button("⚠︎ \(problem)") { SettingsWindowController.shared.show(.shortcuts) }
         }
         Button("Drop a Leaf of Thought  (\(captureShortcut.display))") {

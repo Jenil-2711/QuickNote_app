@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 
 /// Registers system-wide shortcuts using Carbon's RegisterEventHotKey.
 /// This needs no extra helper app and no special permissions. Each shortcut has its own number,
-/// so one app can have several (quick capture is 1, search is 2).
+/// so one app can have several (quick capture is 1, search is 2, what you copied is 3).
 @MainActor
 final class HotKeyManager {
     static let shared = HotKeyManager()

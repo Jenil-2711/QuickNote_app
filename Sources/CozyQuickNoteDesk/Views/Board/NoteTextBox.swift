@@ -465,10 +465,10 @@ final class NoteTextView: NSTextView {
     private func boardItem() -> NSMenuItem {
         let manager = NoteManager.shared, navigation = AppNavigation.shared, ids = movingIDs()
         let list = NSMenu()
-        for board in manager.boards where board.id != manager.board.id {
+        for board in manager.noteBoards where board.id != manager.board.id {
             list.addItem(MenuAction.item(board.name) { navigation.moveNotes(ids, to: board.id) })
         }
-        if manager.boards.count < NoteBoard.most {
+        if manager.noteBoards.count < NoteBoard.most {
             if !list.items.isEmpty { list.addItem(NSMenuItem.separator()) }
             list.addItem(MenuAction.item("New Board…") { navigation.boardEditor = .new(ids) })
         }

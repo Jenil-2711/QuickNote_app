@@ -115,15 +115,15 @@ final class AppNavigation: ObservableObject {
 
     /// Pins a blank note on the board.
     func addBlankNote() {
-        NoteManager.shared.addNote(text: "", color: NoteColor.allCases.randomElement() ?? .yellow)
-        tab = .board
+        let note = NoteManager.shared.addNote(text: "", color: NoteColor.allCases.randomElement() ?? .yellow)
+        showBoard(note.board)                 // not where it is when you look at links
         liftBoard()
     }
 
     /// Pins a ready-made note on the board and puts the cursor where the first words are missing.
     func addNote(from template: NoteTemplate) {
         let note = NoteManager.shared.addNote(text: template.text, color: template.color, design: template.design)
-        tab = .board
+        showBoard(note.board)
         focusPlace = NoteTemplate.writingPlace(in: template.text)
         focusRequest = note.id
     }
@@ -141,6 +141,7 @@ final class AppNavigation: ObservableObject {
 
     /// Puts the cursor in the next (or previous) board note, in the order they were made.
     func focusNote(step: Int) {
+        guard !NoteManager.shared.board.hasStrips else { return }
         let notes = NoteManager.shared.activeNotes.sorted { $0.createdAt < $1.createdAt }
         guard !notes.isEmpty else { return }
         tab = .board

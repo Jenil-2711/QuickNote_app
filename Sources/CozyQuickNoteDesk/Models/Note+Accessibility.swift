@@ -7,6 +7,7 @@ extension Note {
         let body = flat.isEmpty ? (picture == nil ? "empty note" : "note with a picture") : (flat.count > 120 ? String(flat.prefix(120)) + "…" : flat)
         var parts = [body]
         if picture != nil && !flat.isEmpty { parts.append("with a picture") }
+        if let source { parts.append("from \(source.site)") }
         if isImportant { parts.append("important") }
         if isCompleted { parts.append("in the archive") }
         parts.append("\(color.label) colour")

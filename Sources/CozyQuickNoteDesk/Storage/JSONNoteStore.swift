@@ -46,7 +46,7 @@ final class JSONNoteStore: NoteStoring {
 
         /// A file never goes back to an older format, so that there is one copy from before each change.
         init(_ file: NotesFile, atLeast oldest: Int) {
-            let needed = file.boards.contains { $0.surface != nil } ? 5 : !file.yarns.isEmpty ? 4 : file.notes.contains { $0.picture != nil } ? 3 : file.hasOnlyHome ? 1 : 2
+            let needed = file.boards.contains(where: \.hasStrips) ? 6 : file.boards.contains { $0.surface != nil } ? 5 : !file.yarns.isEmpty ? 4 : file.notes.contains { $0.picture != nil } ? 3 : file.hasOnlyHome ? 1 : 2
             version = max(needed, min(oldest, JSONNoteStore.currentVersion))
             notes = file.notes
             boards = file.hasOnlyHome ? nil : file.boards
@@ -66,8 +66,9 @@ final class JSONNoteStore: NoteStoring {
     }
 
     /// The newest file format this version understands completely. 1 has only notes, 2 has boards, 3 has
-    /// pictures, 4 has yarn and 5 has backgrounds too. A newer format is written only when there is something in it to write.
-    private static let currentVersion = 5
+    /// pictures, 4 has yarn 5 has backgrounds and 6 has links and
+    /// snippets too. A newer format is written only when there is something in it to write.
+    private static let currentVersion = 6
 
     let fileURL: URL
 

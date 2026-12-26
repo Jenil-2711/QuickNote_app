@@ -75,3 +75,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 59 | [Board backgrounds](59-board-backgrounds.md) | Feature |
 | 60 | [A cushion and a window ledge for the kitten](60-cushion-and-ledge.md) | Feature |
 | 61 | [Settings with everything in one place](61-new-settings.md) | Feature |
+| 62 | [Snippets and links](62-snippets-and-links.md) | Feature |

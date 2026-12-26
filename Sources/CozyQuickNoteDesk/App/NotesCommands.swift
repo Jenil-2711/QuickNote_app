@@ -41,7 +41,7 @@ struct NotesCommands: Commands {
             Button("Select All Notes") {
                 AppNavigation.shared.tab = .board
                 AppNavigation.shared.liftBoard()
-                BoardSelection.shared.set(Set(NoteManager.shared.activeNotes.map(\.id)))
+                if !NoteManager.shared.board.hasStrips { BoardSelection.shared.set(Set(NoteManager.shared.activeNotes.map(\.id))) }
                 MainWindowController.shared.show()
             }
             .keyboardShortcut("a", modifiers: [.command, .shift])

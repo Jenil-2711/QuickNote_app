@@ -70,7 +70,7 @@ struct NotesSettings: View {
                         .accessibilityLabel("Change the board \(board.name)")
                 }
             }
-            if manager.boards.count < NoteBoard.most {
+            if manager.noteBoards.count < NoteBoard.most {
                 Button("New board…") { edit(.new([])) }.buttonStyle(CozyButtonStyle(kind: .plain))
             }
             SettingsHint(text: "Name, colour and background. Right-click a tab on the board to move or delete it.")
@@ -194,12 +194,26 @@ struct KittenSettings: View {
 struct ShortcutsSettings: View {
     @ObservedObject private var capture = ShortcutSettings.capture
     @ObservedObject private var search = ShortcutSettings.search
+    @ObservedObject private var clip = ShortcutSettings.clip
 
     var body: some View {
         SettingsGroup(title: "From any app") {
             row(capture)
             row(search)
             SettingsHint(text: "Click a shortcut, then press the keys you want. Esc cancels, Delete resets it.")
+        }
+        SettingsGroup(title: "Snippets and links") {
+            SettingsSwitch(title: "Pin what I copied", isOn: Binding(get: { clip.isOn }, set: { clip.setOn($0) }))
+            if clip.isOn {
+                HStack(spacing: 12) {
+                    Text("Its keys")
+                    Spacer(minLength: 8)
+                    ShortcutRecorder(settings: clip)
+                }
+                if let message = clip.message { SettingsHint(text: message, isProblem: true) }
+            }
+            SettingsHint(text: "Copy words or the address of a page in any app with ⌘C, then press these keys. A small sheet asks before anything is pinned. Snippets and links have boards of their own, which appear with the first one.")
+            SettingsHint(text: "The app reads only what you copied, and only when you press the keys. It needs no permission for this.")
         }
         ForEach(ShortcutGuide.groups) { group in
             SettingsGroup(title: group.name) {
@@ -263,6 +277,7 @@ extension RoomTip.Place {
     @MainActor
     func show() {
         if self == .leaf { return LeafCaptureController.shared.show() }
+        if self == .shortcuts { return SettingsWindowController.shared.show(.shortcuts) }
         let navigation = AppNavigation.shared
         navigation.tab = .board
         MainWindowController.shared.show()
@@ -280,7 +295,7 @@ extension RoomTip.Place {
         case .editRoom:
             BoardSelection.shared.clear()
             DeskArrangement.shared.begin()
-        case .leaf:
+        case .leaf, .shortcuts:
             break
         }
     }

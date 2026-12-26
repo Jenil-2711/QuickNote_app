@@ -12,6 +12,7 @@ struct BoardView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var captureShortcut = ShortcutSettings.capture
     @ObservedObject private var searchShortcut = ShortcutSettings.search
+    @ObservedObject private var clipShortcut = ShortcutSettings.clip
 
     /// How the board is shown while it comes forward or goes back. The notes are laid out once, at their new
     /// size; only the finished picture of the board moves and grows, which is smooth and costs little.
@@ -124,8 +125,9 @@ struct BoardView: View {
     private func board(_ place: BoardPlace, room: RoomGeometry) -> some View {
         let isResting = !move.isLifted
         let rest = room.board(isLifted: false, hasTabs: hasTabs)
-        let spots = isResting || move.travel > 0 ? restingSpots(on: rest) : [:]
-        let shapes = noteShapes(on: place, spots: spots, from: rest), yarns = manager.shownYarns
+        let hasStrips = manager.board.hasStrips
+        let spots = !hasStrips && (isResting || move.travel > 0) ? restingSpots(on: rest) : [:]
+        let shapes = hasStrips ? [] : noteShapes(on: place, spots: spots, from: rest), yarns = manager.shownYarns
         let thickness = Self.yarnThickness(on: place)
         return ZStack(alignment: .topLeading) {
             if hasTabs {
@@ -164,24 +166,21 @@ struct BoardView: View {
                 .offset(x: place.frame.minX, y: place.frame.minY)
                 .allowsHitTesting(!isResting)
 
-            // Notes are laid out from the top-left corner and moved with .offset,
-            // so each note only occupies (and only catches clicks on) its own area.
-            ZStack(alignment: .topLeading) {
-                ForEach(manager.activeNotes) { note in
-                    StickyNoteView(note: note, board: place.cork, usualBoard: room.usualCork, boardScale: place.scale, isResting: isResting,
-                                   spot: (spots[note.id] ?? .init()).moved(by: place.scale / rest.scale), travel: move.travel)
-                        .zIndex(Self.depth(of: note))
+            // The boards for links and snippets have long strips in place of notes.
+            Group {
+                if hasStrips {
+                    StripBoard(cork: place.cork, scale: place.scale, isResting: isResting)
+                        .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
+                        .opacity(desk.isEditing ? 0.35 : 1)
+                } else {
+                    notes(on: place, room: room, rest: rest, spots: spots)
+                    // Over the notes. Only its points and its button catch the mouse, never the string itself.
+                    YarnLayer(shapes: shapes, yarns: yarns, thickness: thickness, isStill: isResting || desk.isEditing)
+                        .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
+                        .allowsHitTesting(!isResting)
+                        .opacity(desk.isEditing ? 0.35 : 1)
                 }
             }
-            .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
-            .allowsHitTesting(!isResting)
-            .opacity(desk.isEditing ? 0.35 : 1)          // the notes step back while you arrange the desk
-
-            // Over the notes. Only its points and its button catch the mouse, never the string itself.
-            YarnLayer(shapes: shapes, yarns: yarns, thickness: thickness, isStill: isResting || desk.isEditing)
-                .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
-                .allowsHitTesting(!isResting)
-                .opacity(desk.isEditing ? 0.35 : 1)
 
             if let marquee {
                 Rectangle()
@@ -222,7 +221,7 @@ struct BoardView: View {
     /// The mouse moves over the room, or has left it (nil).
     private func mouseMoved(to point: CGPoint?, on place: BoardPlace) {
         guard NSEvent.pressedMouseButtons == 0 else { return }              // yarn or a note is being pulled
-        guard let point, move.isLifted, !desk.isEditing else { return YarnBasket.shared.leave() }
+        guard let point, move.isLifted, !desk.isEditing, !manager.board.hasStrips else { return YarnBasket.shared.leave() }
         let shapes = noteShapes(on: place, spots: [:], from: place), thickness = Self.yarnThickness(on: place)
         let curves = manager.shownYarns.compactMap { yarn in YarnLayer.curve(yarn, in: shapes, thickness).map { (id: yarn.id, curve: $0) } }
         YarnBasket.shared.hover(point, over: shapes, curves)
@@ -244,11 +243,27 @@ struct BoardView: View {
         }
     }
 
+    /// Notes are laid out from the top-left corner and moved with .offset, so each note only occupies (and only
+    /// catches clicks on) its own area.
+    private func notes(on place: BoardPlace, room: RoomGeometry, rest: BoardPlace, spots: [UUID: RestingNotes.Spot]) -> some View {
+        let isResting = !move.isLifted
+        return ZStack(alignment: .topLeading) {
+            ForEach(manager.activeNotes) { note in
+                StickyNoteView(note: note, board: place.cork, usualBoard: room.usualCork, boardScale: place.scale, isResting: isResting,
+                               spot: (spots[note.id] ?? .init()).moved(by: place.scale / rest.scale), travel: move.travel)
+                    .zIndex(Self.depth(of: note))
+            }
+        }
+        .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
+        .allowsHitTesting(!isResting)
+        .opacity(desk.isEditing ? 0.35 : 1)          // the notes step back while you arrange the desk
+    }
+
     /// A right click on the empty cork.
     @ViewBuilder
     private var boardItems: some View {
         Button("New Note") { navigation.addBlankNote() }
-        if manager.boards.count < NoteBoard.most {
+        if manager.noteBoards.count < NoteBoard.most {
             Button("New Board…") { navigation.boardEditor = .new([]) }
         }
         Divider()
@@ -288,6 +303,7 @@ struct BoardView: View {
 
     /// The note in front at this point.
     private func note(at point: CGPoint, on place: BoardPlace) -> Note? {
+        if manager.board.hasStrips { return nil }
         let spots = move.isLifted ? [:] : restingSpots(on: place)
         return manager.activeNotes
             .filter { frame(of: $0, on: place, spot: spots[$0.id] ?? .init(), paperOnly: true).contains(point) }
@@ -296,7 +312,7 @@ struct BoardView: View {
 
     /// A picture is dragged over the board: the note it would land on is outlined.
     private func pictureHovers(at point: CGPoint?, on place: BoardPlace) -> Bool {
-        let isFree = !desk.isEditing && navigation.largePicture == nil && navigation.boardEditor == nil
+        let isFree = !desk.isEditing && !manager.board.hasStrips && navigation.largePicture == nil && navigation.boardEditor == nil
         let target = isFree ? point.flatMap { note(at: $0, on: place) }?.id : nil
         if navigation.pictureTarget != target { navigation.pictureTarget = target }
         guard isFree, let point else { return false }
@@ -353,6 +369,7 @@ struct BoardView: View {
     private func marqueeGesture(on place: BoardPlace) -> some Gesture {
         DragGesture(minimumDistance: 5, coordinateSpace: .named("board"))
             .onChanged { value in
+                if manager.board.hasStrips { return }
                 if marquee == nil {
                     NSApp.keyWindow?.makeFirstResponder(nil)
                     // With ⇧ the box adds to what is selected already.
@@ -380,6 +397,10 @@ struct BoardView: View {
 
     private func tidyIfAsked(on board: CGSize) {
         guard let order = navigation.tidyRequest else { return }
+        if manager.board.hasStrips {
+            DispatchQueue.main.async { navigation.tidyRequest = nil }
+            return
+        }
         DispatchQueue.main.async {
             navigation.tidyRequest = nil
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.55)) {
@@ -402,7 +423,7 @@ struct BoardView: View {
             if let problem = manager.backupProblem {
                 warningTag(problem, button: "Settings…") { SettingsWindowController.shared.show(.backups) }
             }
-            ForEach([captureShortcut, searchShortcut].compactMap(\.launchProblem), id: \.self) { problem in
+            ForEach([captureShortcut, searchShortcut, clipShortcut].compactMap(\.launchProblem), id: \.self) { problem in
                 warningTag(problem, button: "Settings…") { SettingsWindowController.shared.show(.shortcuts) }
             }
         }

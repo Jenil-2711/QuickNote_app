@@ -77,11 +77,12 @@ struct Shortcut: Codable, Equatable {
     static func load(key: String = "quickCaptureShortcut",
                      fallback: Shortcut = .defaultShortcut,
                      from defaults: UserDefaults = .standard) -> Shortcut {
+        saved(key: key, from: defaults) ?? fallback
+    }
+
+    static func saved(key: String, from defaults: UserDefaults = .standard) -> Shortcut? {
         guard let data = defaults.data(forKey: key),
-              let saved = try? JSONDecoder().decode(Shortcut.self, from: data),
-              saved.isAcceptable else {
-            return fallback
-        }
+              let saved = try? JSONDecoder().decode(Shortcut.self, from: data), saved.isAcceptable else { return nil }
         return saved
     }
 
