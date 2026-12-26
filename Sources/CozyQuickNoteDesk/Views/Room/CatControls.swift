@@ -182,8 +182,10 @@ struct CatChooser: View {
                 HStack(spacing: 10) {
                     if companion.cat != nil {
                         Button("Say goodbye") {
+                            let name = companion.cat?.name ?? Cat.usualName
                             companion.letGo()
                             close()
+                            AppNavigation.shared.tell("Goodbye, \(name)! To have a kitten again, choose Room > Get a Kitten in the menu bar.")
                         }
                         .buttonStyle(CozyButtonStyle(kind: .danger))
                         .help("The kitten and its house leave the room")
@@ -202,8 +204,9 @@ struct CatChooser: View {
             .shadow(color: .black.opacity(0.45), radius: 14, x: 0, y: 8)
         }
         .onAppear {
-            draft = companion.cat ?? Cat()
-            name = companion.cat?.name ?? ""
+            let known = companion.cat ?? companion.remembered
+            draft = known ?? Cat()
+            name = known?.name ?? ""
         }
         .onDisappear { CatPortrait.forget() }
     }

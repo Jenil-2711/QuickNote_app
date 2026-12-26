@@ -68,6 +68,9 @@ struct BoardItems: View {
                 Button(color.label) { manager.changeBoard(board.id, name: board.name, color: color) }
             }
         }
+        Picker("Background", selection: Binding(get: { board.background }, set: { manager.changeBoard(board.id, name: board.name, color: board.color, background: $0) })) {
+            ForEach(BoardBackground.allCases) { Text($0.label).tag($0) }
+        }
         if manager.boards.count > 1 {
             Button("Move Left") { manager.moveBoard(board.id, by: -1) }
                 .disabled(manager.boards.first?.id == board.id)
@@ -98,12 +101,13 @@ struct MoveToBoardMenu<Name: View>: View {
     }
 }
 
-/// Name and colour of a new board, or of one you have.
+/// Name, colour and background of a new board, or of one you have.
 struct BoardEditorPanel: View {
     let editor: BoardEditor
     @ObservedObject private var manager = NoteManager.shared
     @State private var name = ""
     @State private var color = NoteColor.sage
+    @State private var background = BoardBackground.cork
     @FocusState private var isNaming: Bool
 
     private var isNew: Bool { if case .new = editor { return true } else { return false } }
@@ -140,6 +144,12 @@ struct BoardEditorPanel: View {
                     }
                 }
 
+                HStack(spacing: 8) {
+                    ForEach(BoardBackground.allCases) { option in
+                        BackgroundSample(background: option, isChosen: background == option) { background = option }
+                    }
+                }
+
                 HStack(spacing: 10) {
                     Spacer()
                     Button("Cancel") { close() }.buttonStyle(CozyButtonStyle(kind: .plain)).keyboardShortcut(.cancelAction)
@@ -158,6 +168,7 @@ struct BoardEditorPanel: View {
             if case .change(let id) = editor, let board = manager.boards.first(where: { $0.id == id }) {
                 name = board.name
                 color = board.color
+                background = board.background
             } else {
                 // A colour that no other board has yet.
                 color = NoteColor.allCases.first { option in option != .cream && !manager.boards.contains { $0.color == option } } ?? .sage
@@ -168,13 +179,41 @@ struct BoardEditorPanel: View {
 
     private func save() {
         switch editor {
-        case .new(let notes):   AppNavigation.shared.addBoard(name: name, color: color, moving: notes)
-        case .change(let id):   manager.changeBoard(id, name: name, color: color)
+        case .new(let notes):   AppNavigation.shared.addBoard(name: name, color: color, background: background, moving: notes)
+        case .change(let id):   manager.changeBoard(id, name: name, color: color, background: background)
         }
         close()
     }
 
     private func close() { AppNavigation.shared.boardEditor = nil }
+}
+
+/// A small piece of a background to choose.
+private struct BackgroundSample: View {
+    let background: BoardBackground
+    let isChosen: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            Group {
+                if let image = AppResources.image(background.picture) {
+                    // Large enough that only the surface is seen, not the frame.
+                    Image(nsImage: image).resizable().scaledToFill().scaleEffect(2.6)
+                } else {
+                    Theme.oak
+                }
+            }
+            .frame(width: 55, height: 38)
+            .clipShape(RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.walnut.opacity(isChosen ? 0.95 : 0.3), lineWidth: isChosen ? 3 : 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(background.label)
+        .accessibilityLabel(background.label)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
 }
 
 /// The panel for a board, and the question before one is deleted, over the whole room.

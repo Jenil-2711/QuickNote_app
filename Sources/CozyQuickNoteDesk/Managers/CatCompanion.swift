@@ -32,6 +32,9 @@ final class CatCompanion: ObservableObject {
     /// The panel to choose its colour, bow and name is open.
     @Published var showChooser = false
 
+    /// The kitten you said goodbye to, so that it can come back as it was.
+    var remembered: Cat? { defaults.data(forKey: "cat.before").flatMap { try? JSONDecoder().decode(Cat.self, from: $0) } }
+
     /// Replaced in tests.
     var play: (SoundEffect) -> Void = { _ in }
     private let defaults: UserDefaults
@@ -72,6 +75,7 @@ final class CatCompanion: ObservableObject {
     func letGo() {
         next?.cancel()
         quiet?.cancel()
+        if let cat { defaults.set(try? JSONEncoder().encode(cat), forKey: "cat.before") }
         cat = nil
         settle(.home)
     }

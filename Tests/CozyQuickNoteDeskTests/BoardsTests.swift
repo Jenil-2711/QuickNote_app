@@ -150,6 +150,26 @@ final class BoardsTests: XCTestCase {
         XCTAssertGreaterThan(abs(moved.positionX - 0.5) + abs(moved.positionY - 0.5), 0.1)
     }
 
+    func testEachBoardHasItsOwnBackground() throws {
+        let first = manager()
+        first.addNote(text: "milk", color: .cream)
+        let before = try Data(contentsOf: file)
+        XCTAssertEqual(first.board.background, .cork)
+        first.changeBoard(NoteBoard.home.id, name: "Home", color: .cream, background: .cork)
+        XCTAssertEqual(try Data(contentsOf: file), before)                          // nothing chosen, nothing changed
+        let college = try XCTUnwrap(first.addBoard(name: "College", color: .sage, background: .chalk))
+        first.changeBoard(college.id, name: "College", color: .pink)                 // another colour, the same background
+        first.changeBoard(NoteBoard.home.id, name: "Home", color: .cream, background: .linen)
+        XCTAssertEqual(manager().boards.map(\.background), [.linen, .chalk])
+
+        // One from a newer version becomes cork; the names and the notes stay.
+        let text = try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "\"chalk\"", with: "\"marble\"")
+        try Data(text.utf8).write(to: file)
+        XCTAssertEqual(manager().boards.map(\.name), ["Home", "College"])
+        XCTAssertEqual(manager().boards[1].background, .cork)
+        XCTAssertEqual(manager().activeNotes(on: NoteBoard.home.id).map(\.text), ["milk"])
+    }
+
     // MARK: - Deleting a board
 
     func testADeletedBoardComesBackWithItsNotes() throws {

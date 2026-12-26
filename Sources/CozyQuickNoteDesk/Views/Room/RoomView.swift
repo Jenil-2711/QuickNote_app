@@ -20,6 +20,8 @@ struct RoomLook: Equatable {
     var catName: String?
     /// The leaves and the small plants; nil when seasons are switched off.
     var season: Season?
+    /// Only for the picture of the board.
+    var background = BoardBackground.cork
     /// The candle may flicker.
     var candleMoves = false
 }
@@ -169,7 +171,7 @@ final class RoomNSView: NSView {
         switch part {
         case .room:  return renderer.picture(light, desk: look.desk, shelf: look.shelf, window: look.window, catName: look.catName, season: look.season,
                                               lamp: look.lampFrame, blurred: look.blurred)
-        case .board: return renderer.board(light, lamp: look.lampFrame)
+        case .board: return renderer.board(light, look.background, lamp: look.lampFrame)
         case .front: return renderer.thingsInFront(light, desk: look.desk, season: look.season, lamp: look.lampFrame)
         }
     }

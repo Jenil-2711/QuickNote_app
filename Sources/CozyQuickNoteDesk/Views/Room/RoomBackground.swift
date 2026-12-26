@@ -51,6 +51,7 @@ struct RoomBackground: View {
     var dim: Double = 0
     var isBlurred = false
     var part = RoomPart.room
+    var board = BoardBackground.cork
 
     /// Whether something on the desk reaches up in front of the resting board.
     static func hasThingsInFront(_ desk: DeskLayout) -> Bool {
@@ -100,6 +101,7 @@ struct RoomBackground: View {
             window: part == .room ? scene.look : nil,
             catName: part == .room ? companion.cat?.name : nil,
             season: part == .board ? nil : season.current,
+            background: board,
             candleMoves: part == .room && !reduceMotion
         )
     }

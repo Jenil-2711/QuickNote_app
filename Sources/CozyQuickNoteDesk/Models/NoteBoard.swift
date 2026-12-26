@@ -8,16 +8,24 @@ struct NoteBoard: Identifiable, Codable, Equatable {
     var color: NoteColor
     /// When the board was deleted. It is remembered as long as a note could still come back to it.
     var deletedAt: Date?
+    /// Nil is cork; older files have no such field.
+    var surface: BoardBackground?
+
+    var background: BoardBackground {
+        get { surface ?? .cork }
+        set { surface = newValue == .cork ? nil : newValue }
+    }
 
     static let most = 8
     static let longestName = 20
     static let home = NoteBoard(id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)), name: "Home", color: .cream)
 
-    init(id: UUID = UUID(), name: String, color: NoteColor, deletedAt: Date? = nil) {
+    init(id: UUID = UUID(), name: String, color: NoteColor, deletedAt: Date? = nil, background: BoardBackground = .cork) {
         self.id = id
         self.name = name
         self.color = color
         self.deletedAt = deletedAt
+        self.background = background
     }
 
     /// The name as it is kept: one line, not empty and not too long.

@@ -376,19 +376,21 @@ final class NoteManager: ObservableObject {
 
     /// A new, empty board, which is then the one in the room; nil when there are as many as fit.
     @discardableResult
-    func addBoard(name: String, color: NoteColor) -> NoteBoard? {
+    func addBoard(name: String, color: NoteColor, background: BoardBackground = .cork) -> NoteBoard? {
         guard boards.count < NoteBoard.most else { return nil }
-        let new = NoteBoard(name: NoteBoard.tidyName(name, instead: "Board \(boards.count + 1)"), color: color)
+        let new = NoteBoard(name: NoteBoard.tidyName(name, instead: "Board \(boards.count + 1)"), color: color, background: background)
         allBoards.append(new)
         show(new.id)
         saveNow()
         return new
     }
 
-    func changeBoard(_ id: UUID, name: String, color: NoteColor) {
+    /// Without a background, it keeps the one it has.
+    func changeBoard(_ id: UUID, name: String, color: NoteColor, background: BoardBackground? = nil) {
         guard let i = allBoards.firstIndex(where: { $0.id == id }) else { return }
         allBoards[i].name = NoteBoard.tidyName(name, instead: allBoards[i].name)
         allBoards[i].color = color
+        if let background { allBoards[i].background = background }
         saveNow()
     }
 

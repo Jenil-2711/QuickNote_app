@@ -48,6 +48,7 @@ final class CatCompanionTests: XCTestCase {
         XCTAssertEqual(make(defaults).cat?.name, "Luna")
         companion.letGo()
         XCTAssertNil(make(defaults).cat)
+        XCTAssertEqual(make(defaults).remembered?.name, "Luna")          // it can come back as it was
     }
 
     func testEveryKittenCanBePainted() throws {

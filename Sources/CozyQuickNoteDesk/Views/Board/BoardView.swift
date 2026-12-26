@@ -150,7 +150,7 @@ struct BoardView: View {
                     .offset(x: place.frame.minX + 3, y: place.frame.maxY - 4 * place.scale)
                     .allowsHitTesting(false)
             }
-            RoomBackground(part: .board)
+            RoomBackground(part: .board, board: manager.board.background)
                 .frame(width: place.frame.width, height: place.frame.height)
                 .offset(x: place.frame.minX, y: place.frame.minY)
 

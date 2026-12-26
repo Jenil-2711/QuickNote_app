@@ -69,10 +69,10 @@ final class AppNavigation: ObservableObject {
         BoardSelection.shared.clear()
     }
 
-    func addBoard(name: String, color: NoteColor, moving notes: Set<UUID>) {
+    func addBoard(name: String, color: NoteColor, background: BoardBackground = .cork, moving notes: Set<UUID>) {
         finishWriting()
         let manager = NoteManager.shared, before = manager.board.id
-        guard let new = manager.addBoard(name: name, color: color) else { return }
+        guard let new = manager.addBoard(name: name, color: color, background: background) else { return }
         tab = .board
         if notes.isEmpty { return }
         // You stay where you are; the notes go.

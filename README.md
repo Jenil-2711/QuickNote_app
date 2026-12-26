@@ -69,7 +69,7 @@ A leaf appears in the menu bar and the shortcut works from any app.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
 - 🧶 **Yarn**: tie notes that belong together with a string of red or natural wool.
 - 📷 **Pictures on notes**: drag one in or press `⌘V`, on the board and on the leaf. Everything stays on your Mac.
-- 🗂️ **Several boards**: for example Home, College and Ideas, as paper tabs on the board (`⌃⌘1` to `⌃⌘8`).
+- 🗂️ **Several boards**: for example Home, College and Ideas, as paper tabs on the board (`⌃⌘1` to `⌃⌘8`), each on cork, felt, linen, a chalkboard or a white pinboard.
 - 🍂 **Seasons**: blossoms in spring, red leaves in autumn, a little snow in winter. They follow the calendar where you are.
 - 🐱 **A kitten**, only if you say yes: it has a little house on the wall, comes when you ring for it, likes to be petted, and otherwise is quiet.
 - ⏱️ **Focus timer**: a small clock on the desk shows how much of your round is left, and ends it softly.
@@ -125,7 +125,7 @@ Sources/CozyQuickNoteDesk/
     Archive/      index-card archive
     Settings/     settings sheet
     Shared/       resource loading
-  Resources/      room*.jpg, window_glass.png, wall_*, view_*.jpg, weather_clouds.png, board.jpg, item_*.png, season_*, cat_*.png, front_*.png, light_*.jpg, book_titles.txt, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, sound_*.wav, ambient_*.wav
+  Resources/      room*.jpg, window_glass.png, wall_*, view_*.jpg, weather_clouds.png, board.jpg, board_*.jpg, item_*.png, season_*, cat_*.png, front_*.png, light_*.jpg, book_titles.txt, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, sound_*.wav, ambient_*.wav
 Tests/            XCTest suites
 scripts/          generate_assets.py, studio_lib.py, generate_notes.py, generate_leaf.py, build_app.sh
 docs/             DESIGN.md
@@ -137,6 +137,7 @@ There are **no photographs** in this repository. The room, wood, cork, paper, st
 ```bash
 pip install pillow numpy
 python3 scripts/generate_assets.py   # room.jpg, wood.jpg, paper.jpg + layout constants
+python3 scripts/generate_boards.py   # the other backgrounds for a board; after generate_assets.py
 python3 scripts/generate_seasons.py  # the leaves of each season; after generate_assets.py
 python3 scripts/generate_views.py    # the other walls, and what is seen through the window
 python3 scripts/generate_cat.py      # the kitten and its house (takes a minute)

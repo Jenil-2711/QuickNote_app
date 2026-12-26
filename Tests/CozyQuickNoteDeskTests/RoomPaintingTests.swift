@@ -57,6 +57,21 @@ final class RoomPaintingTests: XCTestCase {
                        Double(RoomLayout.boardFrame.width * RoomLayout.imageSize.width / (RoomLayout.boardFrame.height * RoomLayout.imageSize.height)), accuracy: 0.01)
     }
 
+    func testEveryBackgroundHasTheSameFrameAndDarkensWithTheRoom() throws {
+        let day = light(LightColor(red: 1, green: 1, blue: 1)), night = light(LightColor(red: 0.3, green: 0.3, blue: 0.4))
+        let surface = CGRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4), wood = CGRect(x: 0.2, y: 0.005, width: 0.6, height: 0.012)
+        let cork = renderer.board(day)
+        for background in BoardBackground.allCases {
+            let picture = renderer.board(day, background)
+            XCTAssertNotNil(AppResources.bundle.url(forResource: background.picture, withExtension: "jpg"), background.label)
+            XCTAssertEqual(try average(picture, wood).brightness, try average(cork, wood).brightness, accuracy: 0.02, background.label)
+            XCTAssertLessThan(try average(renderer.board(night, background), surface).brightness, try average(picture, surface).brightness * 0.6, background.label)
+        }
+        XCTAssertGreaterThan(try average(renderer.board(day, .white), surface).brightness, try average(cork, surface).brightness + 0.1)
+        XCTAssertLessThan(try average(renderer.board(day, .chalk), surface).brightness, try average(cork, surface).brightness - 0.1)
+        XCTAssertGreaterThan(try average(renderer.board(day, .felt), surface).green, try average(renderer.board(day, .felt), surface).red)
+    }
+
     func testOnlyTheThingsStandInFrontOfTheBoard() throws {
         let day = light(LightColor(red: 1, green: 1, blue: 1))
         let picture = try XCTUnwrap(renderer.thingsInFront(day, desk: .standard))

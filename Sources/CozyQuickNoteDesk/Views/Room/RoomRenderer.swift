@@ -31,7 +31,7 @@ final class RoomRenderer: @unchecked Sendable {
     private let photos: PhotoStore
 
     init(photos: PhotoStore = PhotoStore()) { self.photos = photos }
-    private lazy var unlitBoard = AppResources.cgImage("board")
+    private var unlitBoard: (background: BoardBackground, image: CGImage)?
     private lazy var maps: [String: CGImage] = ["ambient", "lamp", "bulbs"].reduce(into: [:]) {
         $0[$1] = AppResources.cgImage("light_\($1)")
     }
@@ -65,14 +65,15 @@ final class RoomRenderer: @unchecked Sendable {
         return blurred ? blur(sharp) : sharp
     }
 
-    /// The cork board in the same light, as it falls on the board's usual place.
-    func board(_ light: RoomLight, lamp: CGRect = RoomLayout.frame(of: .lamp)) -> CGImage? {
+    /// The board in the same light, as it falls on the board's usual place.
+    func board(_ light: RoomLight, _ background: BoardBackground = .cork, lamp: CGRect = RoomLayout.frame(of: .lamp)) -> CGImage? {
+        if unlitBoard?.background != background { unlitBoard = AppResources.cgImage(background.picture).map { (background: background, image: $0) } }
         guard let unlitBoard, let shine = paintLight(light, lamp: lamp) else { return nil }
         let part = RoomLayout.boardFrame, room = Self.size
         let size = CGSize(width: (part.width * room.width).rounded(), height: (part.height * room.height).rounded())
         guard let context = context(size) else { return nil }
         context.interpolationQuality = .high
-        context.draw(unlitBoard, in: CGRect(origin: .zero, size: size))
+        context.draw(unlitBoard.image, in: CGRect(origin: .zero, size: size))
         context.setBlendMode(.multiply)
         context.draw(shine, in: CGRect(x: -part.minX * room.width, y: -(1 - part.maxY) * room.height, width: room.width, height: room.height))
         return context.makeImage()
