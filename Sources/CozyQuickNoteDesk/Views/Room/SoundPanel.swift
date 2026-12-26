@@ -2,6 +2,17 @@ import SwiftUI
 
 /// The panel behind the note at the top: what is heard in the room.
 struct SoundPanel: View {
+    var body: some View {
+        SoundChoices()
+            .padding(18)
+            .frame(width: 330)
+            .background(PaperSurface())
+            .modifier(DimmedPanel(cornerRadius: 0))
+    }
+}
+
+/// What can be chosen for it, in the panel and in Settings.
+struct SoundChoices: View {
     @ObservedObject private var ambient = AmbientPlayer.shared
     @State private var typed = ""
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
@@ -41,10 +52,6 @@ struct SoundPanel: View {
                 .font(Theme.hand(13)).foregroundColor(Theme.ink.opacity(0.9)).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundColor(Theme.ink)
-        .padding(18)
-        .frame(width: 330)
-        .background(PaperSurface())
-        .modifier(DimmedPanel(cornerRadius: 0))
         .onAppear { ambient.loadMusic() }
     }
 

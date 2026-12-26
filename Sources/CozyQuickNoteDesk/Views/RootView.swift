@@ -25,7 +25,7 @@ struct RootView: View {
         .overlay { if companion.showChooser { CatChooser() } }
         .modifier(BoardQuestions())
         .overlay { if let picture = navigation.largePicture { LargePicture(picture: picture) } }
-        .frame(minWidth: 900, minHeight: 620)
+        .frame(minWidth: 920, minHeight: 620)
         .background(Theme.walnut)
         .overlay {
             if navigation.showWelcome {
@@ -86,79 +86,88 @@ struct TopBar: View {
                 }
             }
             Spacer()
-            Button { navigation.showWindowPanel = true } label: {
-                Image(systemName: "cloud.sun").frame(height: 16)
-            }
-            .buttonStyle(CozyButtonStyle(kind: .plain))
-            .help("Wall, window, weather and light")
-            .accessibilityLabel("Wall, window, weather and light")
-            .popover(isPresented: $navigation.showWindowPanel, arrowEdge: .bottom) { WindowPanel() }
+            HStack(spacing: 8) {
+                Button { navigation.showWindowPanel = true } label: {
+                    Image(systemName: "cloud.sun").frame(height: 16)
+                }
+                .buttonStyle(CozyButtonStyle(kind: .plain))
+                .help("Wall, window, weather and light")
+                .accessibilityLabel("Wall, window, weather and light")
+                .popover(isPresented: $navigation.showWindowPanel, arrowEdge: .bottom) { WindowPanel() }
 
-            Button { showSound = true } label: {
-                Image(systemName: "music.note").frame(height: 16)
-            }
-            .buttonStyle(CozyButtonStyle(kind: ambient.isOn ? .primary : .plain))
-            .help(ambient.isOn ? "Sound in the room: \(ambient.sound.label)" : "Sound in the room: off")
-            .accessibilityLabel("Sound in the room")
-            .popover(isPresented: $showSound, arrowEdge: .bottom) { SoundPanel() }
+                Button { showSound = true } label: {
+                    Image(systemName: "music.note").frame(height: 16)
+                }
+                .buttonStyle(CozyButtonStyle(kind: ambient.isOn ? .primary : .plain))
+                .help(ambient.isOn ? "Sound in the room: \(ambient.sound.label)" : "Sound in the room: off")
+                .accessibilityLabel("Sound in the room")
+                .popover(isPresented: $showSound, arrowEdge: .bottom) { SoundPanel() }
 
-            Button {
-                tab = .board
-                BoardSelection.shared.clear()
-                desk.begin()
-            } label: {
-                Image(systemName: "chair.lounge").frame(height: 16)
-            }
-            .buttonStyle(CozyButtonStyle(kind: .plain))
-            .help("Edit room: arrange the things on the desk")
-            .accessibilityLabel("Edit room")
+                Button {
+                    tab = .board
+                    BoardSelection.shared.clear()
+                    desk.begin()
+                } label: {
+                    Image(systemName: "chair.lounge").frame(height: 16)
+                }
+                .buttonStyle(CozyButtonStyle(kind: .plain))
+                .help("Edit room: arrange the things on the desk")
+                .accessibilityLabel("Edit room")
 
-            Button { showTidy = true } label: {
-                Label("Tidy", systemImage: "square.grid.2x2")
-            }
-            .buttonStyle(CozyButtonStyle(kind: .plain))
-            .disabled(tab != .board || manager.activeNotes.count < 2)
-            .opacity(tab != .board || manager.activeNotes.count < 2 ? 0.5 : 1)
-            .help("Put the notes on the board in neat rows")
-            .popover(isPresented: $showTidy, arrowEdge: .bottom) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Tidy the board").font(Theme.serif(16)).foregroundColor(Theme.ink)
-                    ForEach(TidyOrder.allCases) { order in
-                        Button {
-                            showTidy = false
-                            AppNavigation.shared.tidy(order)
-                        } label: {
-                            Text(order.label).frame(maxWidth: .infinity)
+                Button { showTidy = true } label: {
+                    Label("Tidy", systemImage: "square.grid.2x2")
+                }
+                .buttonStyle(CozyButtonStyle(kind: .plain))
+                .disabled(tab != .board || manager.activeNotes.count < 2)
+                .opacity(tab != .board || manager.activeNotes.count < 2 ? 0.5 : 1)
+                .help("Put the notes on the board in neat rows")
+                .popover(isPresented: $showTidy, arrowEdge: .bottom) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Tidy the board").font(Theme.serif(16)).foregroundColor(Theme.ink)
+                        ForEach(TidyOrder.allCases) { order in
+                            Button {
+                                showTidy = false
+                                AppNavigation.shared.tidy(order)
+                            } label: {
+                                Text(order.label).frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(CozyButtonStyle(kind: .plain))
                         }
-                        .buttonStyle(CozyButtonStyle(kind: .plain))
+                    }
+                    .padding(16)
+                    .frame(width: 230)
+                    .background(PaperSurface())
+                    .modifier(DimmedPanel(cornerRadius: 0))
+                }
+
+                Button {
+                    AppNavigation.shared.addBlankNote()
+                } label: {
+                    Label("New Note", systemImage: "plus")
+                }
+                .buttonStyle(CozyButtonStyle(kind: .plain))
+                .help("Pin a blank sticky note")
+                .accessibilityLabel("New note")
+
+                Button { showTemplates = true } label: {
+                    Image(systemName: "chevron.down").frame(height: 16)
+                }
+                .buttonStyle(CozyButtonStyle(kind: .plain))
+                .help("New note from a template")
+                .accessibilityLabel("New note from a template")
+                .popover(isPresented: $showTemplates, arrowEdge: .bottom) {
+                    TemplatePicker { template in
+                        showTemplates = false
+                        AppNavigation.shared.addNote(from: template)
                     }
                 }
-                .padding(16)
-                .frame(width: 230)
-                .background(PaperSurface())
-                .modifier(DimmedPanel(cornerRadius: 0))
-            }
 
-            Button {
-                AppNavigation.shared.addBlankNote()
-            } label: {
-                Label("New Note", systemImage: "plus")
-            }
-            .buttonStyle(CozyButtonStyle(kind: .plain))
-            .help("Pin a blank sticky note")
-            .accessibilityLabel("New note")
-
-            Button { showTemplates = true } label: {
-                Image(systemName: "chevron.down").frame(height: 16)
-            }
-            .buttonStyle(CozyButtonStyle(kind: .plain))
-            .help("New note from a template")
-            .accessibilityLabel("New note from a template")
-            .popover(isPresented: $showTemplates, arrowEdge: .bottom) {
-                TemplatePicker { template in
-                    showTemplates = false
-                    AppNavigation.shared.addNote(from: template)
+                Button { SettingsWindowController.shared.show() } label: {
+                    Image(systemName: "gearshape").frame(height: 16)
                 }
+                .buttonStyle(CozyButtonStyle(kind: .plain))
+                .help("Settings: everything you can change (⌘,)")
+                .accessibilityLabel("Settings")
             }
     }
 

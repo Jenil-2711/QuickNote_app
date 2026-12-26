@@ -62,7 +62,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
-        window.contentMinSize = NSSize(width: 900, height: 620)
+        window.contentMinSize = NSSize(width: 920, height: 620)
         window.setContentSize(NSSize(width: 1200, height: 780))
         window.center()
         window.setFrameAutosaveName("StudyRoomWindow")     // remembers where you left it

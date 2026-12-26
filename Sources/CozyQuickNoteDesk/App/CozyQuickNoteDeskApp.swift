@@ -58,10 +58,10 @@ struct MenuBarContent: View {
             }
         }
         if manager.backupProblem != nil {
-            Button("⚠︎ Today's backup could not be made…") { SettingsWindowController.shared.show() }
+            Button("⚠︎ Today's backup could not be made…") { SettingsWindowController.shared.show(.backups) }
         }
         ForEach([captureShortcut, searchShortcut].compactMap(\.launchProblem), id: \.self) { problem in
-            Button("⚠︎ \(problem)") { SettingsWindowController.shared.show() }
+            Button("⚠︎ \(problem)") { SettingsWindowController.shared.show(.shortcuts) }
         }
         Button("Drop a Leaf of Thought  (\(captureShortcut.display))") {
             LeafCaptureController.shared.show()

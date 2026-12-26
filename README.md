@@ -67,6 +67,7 @@ A leaf appears in the menu bar and the shortcut works from any app.
 - 🔔 **Reminders**: a bell on each note sets a countdown or an exact time; macOS notifies you, and clicking the notification opens the note.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
+- ⚙️ **Settings with everything in one place**: light, window, sounds, kitten, boards, every shortcut and tips, behind the gear at the top or `⌘,`.
 - 🧶 **Yarn**: tie notes that belong together with a string of red or natural wool.
 - 📷 **Pictures on notes**: drag one in or press `⌘V`, on the board and on the leaf. Everything stays on your Mac.
 - 🗂️ **Several boards**: for example Home, College and Ideas, as paper tabs on the board (`⌃⌘1` to `⌃⌘8`), each on cork, felt, linen, a chalkboard or a white pinboard.
@@ -148,7 +149,7 @@ python3 scripts/generate_sounds.py   # the soft sounds and the ambient ones
 Want a different mood? Edit the colours and object positions in `scripts/generate_assets.py` and re-run it. The cork-board position and light positions are exported to Swift automatically.
 
 ## Customising
-- **Shortcut:** change it in Settings (⌘,): click the shortcut, then press the keys you want.
+- **Shortcut:** change it in Settings (the gear at the top, or ⌘,): click the shortcut, then press the keys you want.
 - **Palette and fonts:** `Theme/Theme.swift`.
 - **Room:** `scripts/generate_assets.py`.
 - **Note designs:** `scripts/generate_notes.py` (paper layout, stickers, and where text may be written).

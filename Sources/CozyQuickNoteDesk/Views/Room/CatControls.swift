@@ -168,13 +168,84 @@ enum CatPortrait {
     static func forget() { known = [:] }
 }
 
+/// The colours of a kitten, its bow and its cushion, in the panel and in Settings.
+struct CatColours: View {
+    @Binding var draft: Cat
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
+
+    var body: some View {
+        VStack(spacing: 16) {
+            LazyVGrid(columns: columns, spacing: 10) {
+                ForEach(Cat.Coat.allCases) { coat in
+                    let isChosen = draft.coat == coat
+                    Button { draft.coat = coat } label: {
+                        VStack(spacing: 2) {
+                            if let picture = CatPortrait.image(Cat(coat: coat, bow: draft.bow)) {
+                                Image(decorative: picture, scale: 1).resizable().scaledToFit().frame(height: 86)
+                            }
+                            Text(coat.label).font(Theme.serif(12, weight: .regular)).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(6)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(isChosen ? Theme.beige : Theme.cream))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.walnut.opacity(isChosen ? 0.8 : 0.25), lineWidth: isChosen ? 2 : 1))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(coat.label)
+                    .accessibilityAddTraits(isChosen ? .isSelected : [])
+                }
+            }
+
+            HStack(spacing: 10) {
+                Text("Bow").font(Theme.serif(14))
+                ForEach(Cat.Bow.allCases) { bow in
+                    let isChosen = draft.bow == bow
+                    Button { draft.bow = bow } label: {
+                        Circle()
+                            .fill(bow.color?.color ?? Theme.cream)
+                            .overlay { if bow == .none { Image(systemName: "nosign").foregroundColor(Theme.ink.opacity(0.7)) } }
+                            .overlay(Circle().strokeBorder(Theme.walnut.opacity(isChosen ? 0.9 : 0.3), lineWidth: isChosen ? 2.5 : 1))
+                            .frame(width: 24, height: 24)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(bow.label)
+                    .accessibilityLabel(bow.label)
+                    .accessibilityAddTraits(isChosen ? .isSelected : [])
+                }
+                Spacer(minLength: 0)
+            }
+
+            HStack(spacing: 10) {
+                Text("Cushion").font(Theme.serif(14))
+                ForEach(CushionColor.allCases) { color in
+                    let isChosen = draft.cushion == color
+                    Button { draft.cushion = color } label: {
+                        Capsule()
+                            .fill(color.light.color)
+                            .overlay(Capsule().strokeBorder(Theme.walnut.opacity(isChosen ? 0.9 : 0.3), lineWidth: isChosen ? 2.5 : 1))
+                            .frame(width: 40, height: 20)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .help(color.label)
+                    .accessibilityLabel("\(color.label) cushion")
+                    .accessibilityAddTraits(isChosen ? .isSelected : [])
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .onDisappear { CatPortrait.forget() }
+    }
+}
+
 /// Choose the colour, the bow and the name.
 struct CatChooser: View {
     @ObservedObject private var companion = CatCompanion.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft = Cat()
     @State private var name = ""
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
 
     var body: some View {
         ZStack {
@@ -182,66 +253,7 @@ struct CatChooser: View {
             VStack(spacing: 16) {
                 Text(companion.cat == nil ? "Choose your kitten" : "Your kitten").font(Theme.serif(20))
 
-                LazyVGrid(columns: columns, spacing: 10) {
-                    ForEach(Cat.Coat.allCases) { coat in
-                        let isChosen = draft.coat == coat
-                        Button { draft.coat = coat } label: {
-                            VStack(spacing: 2) {
-                                if let picture = CatPortrait.image(Cat(coat: coat, bow: draft.bow)) {
-                                    Image(decorative: picture, scale: 1).resizable().scaledToFit().frame(height: 86)
-                                }
-                                Text(coat.label).font(Theme.serif(12, weight: .regular)).lineLimit(1)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(6)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(isChosen ? Theme.beige : Theme.cream))
-                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.walnut.opacity(isChosen ? 0.8 : 0.25), lineWidth: isChosen ? 2 : 1))
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(coat.label)
-                        .accessibilityAddTraits(isChosen ? .isSelected : [])
-                    }
-                }
-
-                HStack(spacing: 10) {
-                    Text("Bow").font(Theme.serif(14))
-                    ForEach(Cat.Bow.allCases) { bow in
-                        let isChosen = draft.bow == bow
-                        Button { draft.bow = bow } label: {
-                            Circle()
-                                .fill(bow.color?.color ?? Theme.cream)
-                                .overlay { if bow == .none { Image(systemName: "nosign").foregroundColor(Theme.ink.opacity(0.7)) } }
-                                .overlay(Circle().strokeBorder(Theme.walnut.opacity(isChosen ? 0.9 : 0.3), lineWidth: isChosen ? 2.5 : 1))
-                                .frame(width: 24, height: 24)
-                                .contentShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .help(bow.label)
-                        .accessibilityLabel(bow.label)
-                        .accessibilityAddTraits(isChosen ? .isSelected : [])
-                    }
-                    Spacer(minLength: 0)
-                }
-
-                HStack(spacing: 10) {
-                    Text("Cushion").font(Theme.serif(14))
-                    ForEach(CushionColor.allCases) { color in
-                        let isChosen = draft.cushion == color
-                        Button { draft.cushion = color } label: {
-                            Capsule()
-                                .fill(color.light.color)
-                                .overlay(Capsule().strokeBorder(Theme.walnut.opacity(isChosen ? 0.9 : 0.3), lineWidth: isChosen ? 2.5 : 1))
-                                .frame(width: 40, height: 20)
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .help(color.label)
-                        .accessibilityLabel("\(color.label) cushion")
-                        .accessibilityAddTraits(isChosen ? .isSelected : [])
-                    }
-                    Spacer(minLength: 0)
-                }
+                CatColours(draft: $draft)
 
                 HStack(spacing: 10) {
                     Text("Name").font(Theme.serif(14))
@@ -256,10 +268,8 @@ struct CatChooser: View {
                 HStack(spacing: 10) {
                     if companion.cat != nil {
                         Button("Say goodbye") {
-                            let name = companion.cat?.name ?? Cat.usualName
-                            companion.letGo()
+                            AppNavigation.shared.sayGoodbyeToTheKitten()
                             close()
-                            AppNavigation.shared.tell("Goodbye, \(name)! To have a kitten again, choose Room > Get a Kitten in the menu bar.")
                         }
                         .buttonStyle(CozyButtonStyle(kind: .danger))
                         .help("The kitten and its house leave the room")
@@ -282,7 +292,6 @@ struct CatChooser: View {
             draft = known ?? Cat()
             name = known?.name ?? ""
         }
-        .onDisappear { CatPortrait.forget() }
     }
 
     private func save() {

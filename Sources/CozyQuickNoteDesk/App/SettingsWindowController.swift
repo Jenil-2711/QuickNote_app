@@ -9,7 +9,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     private var window: NSWindow?
 
-    func show() {
+    /// Opens Settings, at one of its pages if you name it.
+    func show(_ page: SettingsPage? = nil) {
+        if let page { SettingsPages.shared.current = page }
         let window = self.window ?? makeWindow()
         self.window = window
         NSApp.activate(ignoringOtherApps: true)

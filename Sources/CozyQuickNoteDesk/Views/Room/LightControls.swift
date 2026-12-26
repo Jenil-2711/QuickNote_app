@@ -116,6 +116,17 @@ struct Switchboard: View {
 
 /// The remote's panel: brightness, colour, mode and speed, and how light the room is.
 struct LightRemote: View {
+    var body: some View {
+        LightChoices()
+            .padding(18)
+            .frame(width: 310)
+            .background(PaperSurface())
+            .modifier(DimmedPanel(cornerRadius: 0))
+    }
+}
+
+/// What can be chosen for the light, on the remote and in Settings.
+struct LightChoices: View {
     @ObservedObject private var lighting = RoomLighting.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -158,10 +169,6 @@ struct LightRemote: View {
         }
         .font(Theme.serif(13, weight: .regular))
         .foregroundColor(Theme.ink)
-        .padding(18)
-        .frame(width: 310)
-        .background(PaperSurface())
-        .modifier(DimmedPanel(cornerRadius: 0))
     }
 
     private var line: some View {

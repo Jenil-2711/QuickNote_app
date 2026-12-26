@@ -38,6 +38,12 @@ final class AppNavigation: ObservableObject {
     /// The panel for the window, the weather and the light is open.
     @Published var showWindowPanel = false
 
+    func sayGoodbyeToTheKitten() {
+        guard let name = CatCompanion.shared.cat?.name else { return }
+        CatCompanion.shared.letGo()
+        tell("Goodbye, \(name)! To have a kitten again, choose Room > Get a Kitten in the menu bar, or look in Settings.")
+    }
+
     @Published var boardEditor: BoardEditor?
     /// The picture that is shown large.
     @Published var largePicture: NotePicture?

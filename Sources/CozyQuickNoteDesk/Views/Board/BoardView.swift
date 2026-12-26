@@ -400,10 +400,10 @@ struct BoardView: View {
                 warningTag(message, button: "Dismiss") { manager.warning = nil }
             }
             if let problem = manager.backupProblem {
-                warningTag(problem, button: "Settings…") { SettingsWindowController.shared.show() }
+                warningTag(problem, button: "Settings…") { SettingsWindowController.shared.show(.backups) }
             }
             ForEach([captureShortcut, searchShortcut].compactMap(\.launchProblem), id: \.self) { problem in
-                warningTag(problem, button: "Settings…") { SettingsWindowController.shared.show() }
+                warningTag(problem, button: "Settings…") { SettingsWindowController.shared.show(.shortcuts) }
             }
         }
         .padding(14)

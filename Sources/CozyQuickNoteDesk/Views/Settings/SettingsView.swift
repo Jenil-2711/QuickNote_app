@@ -1,14 +1,51 @@
 import SwiftUI
 
-/// Only the essentials, dressed like the rest of the room: a walnut header over a paper sheet.
+/// The pages of Settings, always in view on the left: so you know what can be changed.
+enum SettingsPage: String, CaseIterable, Identifiable {
+    case general, notes, room, window, sounds, focus, kitten, shortcuts, backups, tips
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .general:   return "General"
+        case .notes:     return "Notes and boards"
+        case .room:      return "Room and light"
+        case .window:    return "Window and seasons"
+        case .sounds:    return "Sounds and music"
+        case .focus:     return "Focus timer"
+        case .kitten:    return "Kitten"
+        case .shortcuts: return "Shortcuts"
+        case .backups:   return "Backups"
+        case .tips:      return "Tips"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .general:   return "gearshape"
+        case .notes:     return "note.text"
+        case .room:      return "lamp.desk"
+        case .window:    return "cloud.sun"
+        case .sounds:    return "music.note"
+        case .focus:     return "timer"
+        case .kitten:    return "pawprint"
+        case .shortcuts: return "keyboard"
+        case .backups:   return "clock.arrow.circlepath"
+        case .tips:      return "lightbulb"
+        }
+    }
+}
+
+/// The page that is open; it stays open for the next time.
+@MainActor
+final class SettingsPages: ObservableObject {
+    static let shared = SettingsPages()
+    @Published var current = SettingsPage.general
+}
+
+/// Everything you can change, dressed like the rest of the room: a walnut header over a paper sheet.
 struct SettingsView: View {
-    @ObservedObject private var lighting = RoomLighting.shared
-    @AppStorage("noteFontSize") private var noteFontSize = 15.0
-    @ObservedObject private var captureShortcut = ShortcutSettings.capture
-    @ObservedObject private var searchShortcut = ShortcutSettings.search
-    @ObservedObject private var sounds = SoundEffects.shared
-    @State private var openAtLogin = LoginItem.isEnabled
-    @State private var startupMessage: String?
+    @ObservedObject private var pages = SettingsPages.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -16,128 +53,109 @@ struct SettingsView: View {
                 .font(Theme.serif(18))
                 .foregroundColor(Theme.cream)
                 .frame(maxWidth: .infinity)
-                .frame(height: 48)
+                .frame(height: 44)
                 .background(WoodSurface())
 
-            ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                section("Shortcuts") {
-                    shortcutRow(captureShortcut)
-                    shortcutRow(searchShortcut)
-                    Text("Click a shortcut, then press the keys you want. Esc cancels, Delete resets it.")
-                        .font(Theme.hand(13))
-                        .foregroundColor(Theme.ink.opacity(0.9))
-                }
-
-                section("Startup") {
-                    Toggle("Open at login", isOn: openAtLoginBinding)
-                        .toggleStyle(.switch)
-                        .tint(Theme.sage)
-                        .disabled(!LoginItem.isAvailable)
-                    if let message = startupMessage {
-                        Text(message)
-                            .font(Theme.hand(13))
-                            .foregroundColor(Theme.terracotta)
+            HStack(spacing: 0) {
+                list
+                Rectangle().fill(Theme.walnut.opacity(0.3)).frame(width: 1)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        Text(pages.current.label).font(Theme.serif(24)).accessibilityAddTraits(.isHeader)
+                        page
                     }
-                    Text(LoginItem.isAvailable
-                         ? "Keeps the app quietly in the menu bar after you log in, so the shortcut always works."
-                         : "Available once the app is installed in your Applications folder.")
-                        .font(Theme.hand(13))
-                        .foregroundColor(Theme.ink.opacity(0.9))
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 22)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-
-                section("Appearance") {
-                    Picker("Light in the room", selection: $lighting.time) {
-                        ForEach(RoomTime.allCases) { Text($0.label).tag($0) }
-                    }
-                    Toggle("String of lights", isOn: $lighting.lightsOn)
-                        .toggleStyle(.switch)
-                        .tint(Theme.sage)
-                    Stepper("Note text size: \(Int(noteFontSize))", value: $noteFontSize, in: 12...22)
-                    WoolItems()
-                }
-
-                section("Sounds") {
-                    Toggle("Soft sounds", isOn: Binding(get: { sounds.isOn }, set: { sounds.isOn = $0; sounds.play(.pin) }))
-                        .toggleStyle(.switch)
-                        .tint(Theme.sage)
-                    HStack(spacing: 10) {
-                        Image(systemName: "speaker.fill").accessibilityHidden(true)
-                        Slider(value: $sounds.volume, in: 0.05...1) { editing in
-                            if !editing { sounds.play(.pin) }          // hear the new volume once you let go
-                        }
-                        .accessibilityLabel("Volume of the sounds")
-                        Image(systemName: "speaker.wave.2.fill").accessibilityHidden(true)
-                    }
-                    .disabled(!sounds.isOn)
-                    .opacity(sounds.isOn ? 1 : 0.5)
-                    Text("A pin, a pencil tick and a rustle of paper when you pin, finish or delete a note.")
-                        .font(Theme.hand(13))
-                        .foregroundColor(Theme.ink.opacity(0.9))
-                }
-
-                section("Backups") { BackupSettings() }
-
-                section("Help") {
-                    Button("Show the welcome tour") {
-                        AppNavigation.shared.replayWelcome()
-                        MainWindowController.shared.show()
-                    }
-                    .buttonStyle(CozyButtonStyle(kind: .plain))
-                }
+                .id(pages.current)                       // each page begins at its top
             }
             .font(Theme.serif(14, weight: .regular))
             .foregroundColor(Theme.ink)
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
             .background(PaperSurface())
         }
-        .frame(width: 500, height: 680)
+        .frame(width: 780, height: 620)
         .modifier(DimmedPanel(cornerRadius: 0))
         .modifier(InSystemLight())
     }
 
-    private func shortcutRow(_ settings: ShortcutSettings) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Text(settings.action.title)
-                    .font(Theme.serif(14, weight: .regular))
-                    .frame(width: 110, alignment: .leading)
-                ShortcutRecorder(settings: settings)
+    private var list: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(SettingsPage.allCases) { item in
+                let isOpen = pages.current == item
+                Button { pages.current = item } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: item.icon).frame(width: 20).accessibilityHidden(true)
+                        Text(item.label).font(Theme.serif(14, weight: isOpen ? .semibold : .regular)).lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundColor(isOpen ? Theme.cream : Theme.ink)
+                    .padding(.horizontal, 10)
+                    .frame(height: 34)
+                    .background(RoundedRectangle(cornerRadius: 9).fill(isOpen ? Theme.walnut.opacity(0.85) : .clear))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOpen ? .isSelected : [])
             }
-            if let message = settings.message {
-                Text(message)
-                    .font(Theme.hand(13))
-                    .foregroundColor(Theme.terracotta)
-            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(width: 208)
+        .background(Theme.beige.opacity(0.45))
+    }
+
+    @ViewBuilder private var page: some View {
+        switch pages.current {
+        case .general:   GeneralSettings()
+        case .notes:     NotesSettings()
+        case .room:      RoomSettings()
+        case .window:    WindowChoices(hasLight: false)
+        case .sounds:    SoundSettings()
+        case .focus:     FocusChoices()
+        case .kitten:    KittenSettings()
+        case .shortcuts: ShortcutsSettings()
+        case .backups:   BackupSettings()
+        case .tips:      TipsSettings()
         }
     }
+}
 
-    private var openAtLoginBinding: Binding<Bool> {
-        Binding(
-            get: { openAtLogin },
-            set: { wanted in
-                do {
-                    try LoginItem.setEnabled(wanted)
-                    startupMessage = LoginItem.needsApproval
-                        ? "Also allow it in System Settings → General → Login Items."
-                        : nil
-                } catch {
-                    startupMessage = "Couldn't change this: \(error.localizedDescription)"
-                }
-                openAtLogin = LoginItem.isEnabled
-            }
-        )
-    }
+/// A part of a page with its title.
+struct SettingsGroup<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(Theme.serif(16))
-                .foregroundColor(Theme.walnut)
+            Text(title).font(Theme.serif(16)).foregroundColor(Theme.walnut).accessibilityAddTraits(.isHeader)
             Rectangle().fill(Theme.walnut.opacity(0.25)).frame(height: 1)
             content()
         }
+    }
+}
+
+/// A line of explanation.
+struct SettingsHint: View {
+    let text: String
+    var isProblem = false
+
+    var body: some View {
+        Text(text)
+            .font(Theme.hand(13))
+            .foregroundColor(isProblem ? Theme.terracotta : Theme.ink.opacity(0.9))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A switch at the right end of its line.
+struct SettingsSwitch: View {
+    let title: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) { Text(title).frame(maxWidth: .infinity, alignment: .leading) }
+            .toggleStyle(.switch)
+            .tint(Theme.sage)
     }
 }

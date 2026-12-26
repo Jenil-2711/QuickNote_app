@@ -1,0 +1,287 @@
+import SwiftUI
+
+@MainActor
+struct GeneralSettings: View {
+    @State private var openAtLogin = LoginItem.isEnabled
+    @State private var startupMessage: String?
+
+    var body: some View {
+        SettingsGroup(title: "Start") {
+            SettingsSwitch(title: "Open at login", isOn: openAtLoginBinding).disabled(!LoginItem.isAvailable)
+            if let startupMessage { SettingsHint(text: startupMessage, isProblem: true) }
+            SettingsHint(text: LoginItem.isAvailable
+                         ? "Keeps the app quietly in the menu bar after you log in, so the shortcut always works."
+                         : "Available once the app is installed in your Applications folder.")
+        }
+        SettingsGroup(title: "Help") {
+            Button("Show the welcome tour") {
+                AppNavigation.shared.replayWelcome()
+                MainWindowController.shared.show()
+            }
+            .buttonStyle(CozyButtonStyle(kind: .plain))
+            SettingsHint(text: "All the things you can do are on the page “Tips”, and all keys on “Shortcuts”.")
+        }
+        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+            SettingsHint(text: "\(AppConstants.appName) \(version). Your notes, pictures and settings stay on this Mac.")
+        }
+    }
+
+    private var openAtLoginBinding: Binding<Bool> {
+        Binding(
+            get: { openAtLogin },
+            set: { wanted in
+                do {
+                    try LoginItem.setEnabled(wanted)
+                    startupMessage = LoginItem.needsApproval
+                        ? "Also allow it in System Settings → General → Login Items."
+                        : nil
+                } catch {
+                    startupMessage = "Couldn't change this: \(error.localizedDescription)"
+                }
+                openAtLogin = LoginItem.isEnabled
+            }
+        )
+    }
+}
+
+@MainActor
+struct NotesSettings: View {
+    @AppStorage("noteFontSize") private var noteFontSize = 15.0
+    @ObservedObject private var manager = NoteManager.shared
+    @ObservedObject private var library = TemplateLibrary.shared
+    @State private var message: String?
+
+    var body: some View {
+        SettingsGroup(title: "Notes") {
+            Stepper("Size of the words: \(Int(noteFontSize))", value: $noteFontSize, in: 12...22)
+            WoolItems()
+        }
+        SettingsGroup(title: "Boards") {
+            ForEach(manager.boards) { board in
+                HStack(spacing: 12) {
+                    Circle().fill(board.color.color)
+                        .overlay(Circle().strokeBorder(Theme.walnut.opacity(0.45), lineWidth: 1))
+                        .frame(width: 16, height: 16)
+                    Text(board.name).lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(board.background.label).font(Theme.hand(13)).foregroundColor(Theme.ink.opacity(0.9))
+                    Button("Change…") { edit(.change(board.id)) }
+                        .buttonStyle(CozyButtonStyle(kind: .plain))
+                        .accessibilityLabel("Change the board \(board.name)")
+                }
+            }
+            if manager.boards.count < NoteBoard.most {
+                Button("New board…") { edit(.new([])) }.buttonStyle(CozyButtonStyle(kind: .plain))
+            }
+            SettingsHint(text: "Name, colour and background. Right-click a tab on the board to move or delete it.")
+        }
+        SettingsGroup(title: "My templates") {
+            ForEach(library.saved) { template in
+                HStack(spacing: 12) {
+                    RoundedRectangle(cornerRadius: 3).fill(template.color.color)
+                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
+                        .frame(width: 14, height: 18)
+                    Text(template.name).lineLimit(1)
+                    Spacer(minLength: 8)
+                    Button("Remove") { message = library.remove(id: template.id) }
+                        .buttonStyle(CozyButtonStyle(kind: .plain))
+                        .accessibilityLabel("Remove the template \(template.name)")
+                }
+            }
+            if let message { SettingsHint(text: message) }
+            if library.saved.isEmpty { SettingsHint(text: "Right-click a note on the board and choose “Save as Template” to add your own.") }
+        }
+    }
+
+    /// The panel for a board opens in the room.
+    private func edit(_ editor: BoardEditor) {
+        AppNavigation.shared.tab = .board
+        MainWindowController.shared.show()
+        AppNavigation.shared.boardEditor = editor
+    }
+}
+
+@MainActor
+struct RoomSettings: View {
+    @ObservedObject private var desk = DeskArrangement.shared
+
+    var body: some View {
+        LightChoices()
+        SettingsGroup(title: "Desk") {
+            HStack(spacing: 10) {
+                Button("Edit room…") { RoomTip.Place.editRoom.show() }
+                    .buttonStyle(CozyButtonStyle(kind: .plain))
+                Button("Put everything back") { desk.reset() }
+                    .buttonStyle(CozyButtonStyle(kind: .plain))
+                    .disabled(desk.layout == .standard)
+                    .opacity(desk.layout == .standard ? 0.5 : 1)
+            }
+            SettingsHint(text: "In “Edit room” you drag the things on the desk where you like them, or put them away.")
+        }
+    }
+}
+
+@MainActor
+struct SoundSettings: View {
+    @ObservedObject private var sounds = SoundEffects.shared
+
+    var body: some View {
+        SoundChoices()
+        SettingsGroup(title: "Notes") {
+            SettingsSwitch(title: "Soft sounds", isOn: Binding(get: { sounds.isOn }, set: { sounds.isOn = $0; sounds.play(.pin) }))
+            HStack(spacing: 10) {
+                Image(systemName: "speaker.fill").accessibilityHidden(true)
+                Slider(value: $sounds.volume, in: 0.05...1) { editing in
+                    if !editing { sounds.play(.pin) }          // hear the new volume once you let go
+                }
+                .accessibilityLabel("Volume of the sounds")
+                Image(systemName: "speaker.wave.2.fill").accessibilityHidden(true)
+            }
+            .disabled(!sounds.isOn)
+            .opacity(sounds.isOn ? 1 : 0.5)
+            SettingsHint(text: "A pin, a pencil tick and a rustle of paper when you pin, finish or delete a note.")
+        }
+    }
+}
+
+@MainActor
+struct KittenSettings: View {
+    @ObservedObject private var companion = CatCompanion.shared
+    @State private var name = ""
+    @State private var isLeaving = false
+
+    var body: some View {
+        if let cat = companion.cat {
+            // What you choose is seen in the room at once.
+            CatColours(draft: Binding(get: { companion.cat ?? cat }, set: { companion.welcome($0) }))
+            HStack(spacing: 10) {
+                Text("Name").font(Theme.serif(14))
+                TextField(Cat.usualName, text: $name)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 180)
+                    .onChange(of: name) { typed in
+                        if typed.count > Cat.longestName { name = String(typed.prefix(Cat.longestName)); return }
+                        guard var renamed = companion.cat else { return }
+                        renamed.rename(typed)
+                        if renamed != companion.cat { companion.welcome(renamed) }
+                    }
+                    .accessibilityLabel("Name of the kitten")
+                Spacer(minLength: 0)
+            }
+            .onAppear { name = cat.name }
+            SettingsSwitch(title: "Sounds of the kitten", isOn: $companion.soundOn)
+            SettingsHint(text: "The bell, and a meow now and then when you pet it.")
+            Button("Say goodbye…") { isLeaving = true }
+                .buttonStyle(CozyButtonStyle(kind: .danger))
+                .alert("Say goodbye to \(cat.name)?", isPresented: $isLeaving) {
+                    Button("Stay", role: .cancel) {}
+                    Button("Say goodbye", role: .destructive) { AppNavigation.shared.sayGoodbyeToTheKitten() }
+                } message: {
+                    Text("The kitten, its house and its cushion leave the room. It can come back just as it was.")
+                }
+        } else {
+            SettingsHint(text: "A kitten can live in your room. It comes when you ring for it, and otherwise it is quiet.")
+            Button("Get a kitten…") {
+                RoomTip.Place.room.show()
+                companion.showChooser = true
+            }
+            .buttonStyle(CozyButtonStyle(kind: .primary))
+        }
+    }
+}
+
+@MainActor
+struct ShortcutsSettings: View {
+    @ObservedObject private var capture = ShortcutSettings.capture
+    @ObservedObject private var search = ShortcutSettings.search
+
+    var body: some View {
+        SettingsGroup(title: "From any app") {
+            row(capture)
+            row(search)
+            SettingsHint(text: "Click a shortcut, then press the keys you want. Esc cancels, Delete resets it.")
+        }
+        ForEach(ShortcutGuide.groups) { group in
+            SettingsGroup(title: group.name) {
+                ForEach(group.entries) { entry in
+                    HStack(spacing: 6) {
+                        Text(entry.title)
+                        Spacer(minLength: 8)
+                        ForEach(entry.keys.components(separatedBy: " "), id: \.self) { keys in
+                            Text(keys)
+                                .font(.system(size: 13, weight: .medium))
+                                .padding(.horizontal, keys == "…" ? 0 : 8)
+                                .padding(.vertical, 3)
+                                .background(RoundedRectangle(cornerRadius: 6).fill(keys == "…" ? .clear : Theme.cream))
+                                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.walnut.opacity(keys == "…" ? 0 : 0.35), lineWidth: 1))
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
+    private func row(_ settings: ShortcutSettings) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                Text(settings.action.title)
+                Spacer(minLength: 8)
+                ShortcutRecorder(settings: settings)
+            }
+            if let message = settings.message { SettingsHint(text: message, isProblem: true) }
+        }
+    }
+}
+
+@MainActor
+struct TipsSettings: View {
+    var body: some View {
+        SettingsHint(text: "What you can do with the mouse. Click a line, and the app takes you there.")
+        ForEach(RoomTip.groups) { group in
+            SettingsGroup(title: group.name) {
+                ForEach(group.tips) { tip in
+                    Button { tip.place.show() } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Circle().fill(Theme.sage).frame(width: 6, height: 6).accessibilityHidden(true)
+                            Text(tip.text).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+                                .foregroundColor(Theme.ink.opacity(0.6)).accessibilityHidden(true)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
+
+extension RoomTip.Place {
+    /// Shows the room at the place where this can be tried.
+    @MainActor
+    func show() {
+        if self == .leaf { return LeafCaptureController.shared.show() }
+        let navigation = AppNavigation.shared
+        navigation.tab = .board
+        MainWindowController.shared.show()
+        switch self {
+        case .board:
+            navigation.liftBoard()
+        case .room:
+            navigation.restBoard()
+        case .window:
+            navigation.restBoard()
+            navigation.showWindowPanel = true
+        case .remote:
+            navigation.restBoard()
+            RoomLighting.shared.showRemote = true
+        case .editRoom:
+            BoardSelection.shared.clear()
+            DeskArrangement.shared.begin()
+        case .leaf:
+            break
+        }
+    }
+}

@@ -2,6 +2,19 @@ import SwiftUI
 
 /// The panel for what is behind the board: a wall or a window, the weather, the light and the candle.
 struct WindowPanel: View {
+    var body: some View {
+        WindowChoices()
+            .padding(18)
+            .frame(width: 340)
+            .background(PaperSurface())
+            .modifier(DimmedPanel(cornerRadius: 0))
+    }
+}
+
+/// What can be chosen for it, in the panel and in Settings.
+struct WindowChoices: View {
+    /// Settings has the light in another place.
+    var hasLight = true
     @ObservedObject private var scene = RoomWindow.shared
     @ObservedObject private var lighting = RoomLighting.shared
     @ObservedObject private var season = RoomSeason.shared
@@ -32,8 +45,10 @@ struct WindowPanel: View {
 
             line
 
-            Picker("Light", selection: $lighting.time) {
-                ForEach(RoomTime.allCases) { Text($0.label).tag($0) }
+            if hasLight {
+                Picker("Light", selection: $lighting.time) {
+                    ForEach(RoomTime.allCases) { Text($0.label).tag($0) }
+                }
             }
             toggle("Seasons in the room", $season.isOn)
             Picker("Season", selection: $season.choice) {
@@ -50,10 +65,6 @@ struct WindowPanel: View {
         }
         .font(Theme.serif(13, weight: .regular))
         .foregroundColor(Theme.ink)
-        .padding(18)
-        .frame(width: 340)
-        .background(PaperSurface())
-        .modifier(DimmedPanel(cornerRadius: 0))
     }
 
     @ViewBuilder private func choices(_ views: [WindowView]) -> some View {

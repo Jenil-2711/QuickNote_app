@@ -71,11 +71,24 @@ private struct Wedge: Shape {
 
 /// Start, pause and stop, and how long a round and a break take.
 struct FocusPanel: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Focus timer").font(Theme.serif(17)).foregroundColor(Theme.ink)
+            FocusChoices()
+        }
+        .padding(18)
+        .frame(width: 300)
+        .background(PaperSurface())
+        .modifier(DimmedPanel(cornerRadius: 0))
+    }
+}
+
+/// What can be done with it, in the panel and in Settings.
+struct FocusChoices: View {
     @ObservedObject private var timer = FocusTimer.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Focus timer").font(Theme.serif(17))
             if let clock = timer.clock {
                 running(clock)
             } else {
@@ -95,10 +108,6 @@ struct FocusPanel: View {
         }
         .font(Theme.serif(13, weight: .regular))
         .foregroundColor(Theme.ink)
-        .padding(18)
-        .frame(width: 300)
-        .background(PaperSurface())
-        .modifier(DimmedPanel(cornerRadius: 0))
         .onChange(of: timer.notifies) { if $0 { Task { _ = await SystemReminders.shared.prepare() } } }
     }
 
