@@ -2,7 +2,8 @@ import AppKit
 import ImageIO
 import UniformTypeIdentifiers
 
-/// The app's own small copies of the photos in the picture frames, in a "Photos" folder beside the notes.
+/// The app's own small copies of your pictures, in a folder beside the notes: "Photos" for the frames, the wall and
+/// the window, "Pictures" for the notes.
 /// A copy holds only the picture: where and when it was taken is not kept.
 struct PhotoStore {
     let folder: URL
@@ -14,17 +15,48 @@ struct PhotoStore {
         var errorDescription: String? { "This file could not be opened as a picture." }
     }
 
-    init(directory: URL = JSONNoteStore.defaultDirectory) {
-        folder = directory.appendingPathComponent("Photos", isDirectory: true)
+    init(directory: URL = JSONNoteStore.defaultDirectory, name: String = "Photos") {
+        folder = directory.appendingPathComponent(name, isDirectory: true)
     }
 
     /// Makes a small copy and returns its name.
     func add(_ original: URL, longestSide: Int = PhotoStore.longestSide) throws -> String {
+        try write(Self.small(CGImageSourceCreateWithURL(original as CFURL, nil), longestSide))
+    }
+
+    /// Large enough to read a screenshot.
+    static let longestNoteSide = 2400
+
+    func addPicture(_ original: URL) throws -> NotePicture { try addPicture(CGImageSourceCreateWithURL(original as CFURL, nil)) }
+    func addPicture(_ data: Data) throws -> NotePicture { try addPicture(CGImageSourceCreateWithData(data as CFData, nil)) }
+
+    private func addPicture(_ source: CGImageSource?) throws -> NotePicture {
+        let image = try Self.onWhite(Self.small(source, Self.longestNoteSide))
+        return NotePicture(file: try write(image), aspect: Double(image.width) / Double(max(1, image.height)))
+    }
+
+    private static func small(_ source: CGImageSource?, _ longestSide: Int) throws -> CGImage {
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                         kCGImageSourceCreateThumbnailWithTransform: true,        // the right way up
                                         kCGImageSourceThumbnailMaxPixelSize: longestSide]
-        guard let source = CGImageSourceCreateWithURL(original as CFURL, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { throw Problem.notAPicture }
+        guard let source, let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { throw Problem.notAPicture }
+        return image
+    }
+
+    /// A JPEG has no clear parts; without this they would turn black.
+    private static func onWhite(_ image: CGImage) -> CGImage {
+        guard ![.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo),
+              let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return image }
+        let all = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(all)
+        context.draw(image, in: all)
+        return context.makeImage() ?? image
+    }
+
+    private func write(_ image: CGImage) throws -> String {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let name = UUID().uuidString + ".jpg"
         guard let target = CGImageDestinationCreateWithURL(folder.appendingPathComponent(name) as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
@@ -32,6 +64,12 @@ struct PhotoStore {
         CGImageDestinationAddImage(target, image, [kCGImageDestinationLossyCompressionQuality: 0.88] as CFDictionary)
         guard CGImageDestinationFinalize(target) else { throw CocoaError(.fileWriteUnknown) }
         return name
+    }
+
+    /// The picture, no larger than needed.
+    func image(_ name: String, longestSide: Int) -> CGImage? {
+        guard isOwn(name) else { return nil }
+        return try? Self.small(CGImageSourceCreateWithURL(folder.appendingPathComponent(name) as CFURL, nil), longestSide)
     }
 
     func image(_ name: String) -> CGImage? {

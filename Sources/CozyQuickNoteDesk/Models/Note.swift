@@ -23,6 +23,8 @@ struct Note: Identifiable, Codable, Equatable {
     var deletedAt: Date? = nil
     /// The board it is pinned to; nil is the first one, "Home". Older files have no such field.
     var boardID: UUID? = nil
+    /// Older files have no such field.
+    var picture: NotePicture? = nil
 
     var board: UUID {
         get { boardID ?? NoteBoard.home.id }
@@ -53,7 +55,7 @@ struct Note: Identifiable, Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, text, color, isCompleted, createdAt, updatedAt, completedAt
-        case positionX, positionY, tiltDegrees, displayOrder, isImportant, reminderDate, deletedAt, boardID
+        case positionX, positionY, tiltDegrees, displayOrder, isImportant, reminderDate, deletedAt, boardID, picture
         case design = "shape"       // key name kept so notes saved by older versions still load
     }
 }
@@ -79,5 +81,7 @@ extension Note {
         reminderDate = try values.decodeIfPresent(Date.self, forKey: .reminderDate)
         deletedAt = try values.decodeIfPresent(Date.self, forKey: .deletedAt)
         boardID = try values.decodeIfPresent(UUID.self, forKey: .boardID)
+        // A picture that cannot be read must not make the notes count as damaged.
+        picture = try? values.decodeIfPresent(NotePicture.self, forKey: .picture)
     }
 }

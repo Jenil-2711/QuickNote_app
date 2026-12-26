@@ -3,7 +3,7 @@ import SwiftUI
 /// The last thing that took notes away or changed several at once, and how those notes were before it.
 struct UndoableStep: Identifiable {
     /// What undoing gives back. Everything else, such as words typed since then, stays as it is.
-    enum Part { case state, places, look, board }
+    enum Part { case state, places, look, board, picture }
 
     let id = UUID()
     let date = Date()
@@ -129,10 +129,11 @@ final class NoteManager: ObservableObject {
 
     /// Without a board, the note goes to the one in the room.
     @discardableResult
-    func addNote(text: String, color: NoteColor, design: NoteDesign = NoteDesign.random(), on chosen: UUID? = nil) -> Note {
+    func addNote(text: String, color: NoteColor, design: NoteDesign = NoteDesign.random(), on chosen: UUID? = nil,
+                 picture: NotePicture? = nil, at place: CGPoint? = nil) -> Note {
         let target = boards.first { $0.id == chosen }?.id ?? board.id
         if activeNotes(on: target).isEmpty { useUsualSize(on: target) }
-        let spot = freeSpot(on: target)
+        let spot = place.map(Self.withinReach) ?? freeSpot(on: target)
         let now = Date()
         var note = Note(
             id: UUID(), text: text, color: color, design: design,
@@ -142,6 +143,7 @@ final class NoteManager: ObservableObject {
             displayOrder: nextDisplayOrder()
         )
         note.board = target
+        note.picture = picture
         notes.append(note)
         saveNow()                      // adding is saved immediately
         play(.pin)
@@ -150,8 +152,8 @@ final class NoteManager: ObservableObject {
 
     /// Adds a note only if it really reaches the disk. When it does not, the note is taken off the
     /// board again and false is returned, so the caller can keep the text where it was written.
-    func addNoteIfSaved(text: String, color: NoteColor, on board: UUID? = nil) -> Bool {
-        let note = addNote(text: text, color: color, on: board)
+    func addNoteIfSaved(text: String, color: NoteColor, on board: UUID? = nil, picture: NotePicture? = nil) -> Bool {
+        let note = addNote(text: text, color: color, on: board, picture: picture)
         if warning == nil {
             show(note.board)
             return true
@@ -188,10 +190,24 @@ final class NoteManager: ObservableObject {
         scheduleSave()
     }
 
+    /// Pictures that "Undo" could bring back, or that are not yet saved.
+    var picturesInUse: [String] { (notes + (lastStep?.before ?? [])).compactMap { $0.picture?.file } }
+
+    /// Puts a picture on a note, instead of the one it has, or takes it off (nil).
+    func setPicture(_ picture: NotePicture?, of id: UUID) {
+        guard let i = index(of: id), notes[i].picture != picture else { return }
+        let message = picture == nil ? "Picture removed." : notes[i].picture == nil ? "Picture added." : "Picture replaced."
+        lastStep = UndoableStep(message: message, before: [notes[i]], part: .picture)
+        notes[i].picture = picture
+        notes[i].updatedAt = Date()
+        saveNow()
+    }
+
     func move(id: UUID, toX x: Double, y: Double) {
         guard let i = index(of: id) else { return }
-        notes[i].positionX = min(max(x, Self.reachX.lowerBound), Self.reachX.upperBound)      // always reachable on the cork
-        notes[i].positionY = min(max(y, Self.reachY.lowerBound), Self.reachY.upperBound)
+        let place = Self.withinReach(CGPoint(x: x, y: y))
+        notes[i].positionX = Double(place.x)
+        notes[i].positionY = Double(place.y)
         notes[i].updatedAt = Date()
         scheduleSave()
     }
@@ -217,6 +233,11 @@ final class NoteManager: ObservableObject {
     /// Where the middle of a note may be put by hand.
     private static let reachX = 0.05...0.95
     private static let reachY = 0.08...0.84
+
+    /// Always reachable on the cork.
+    private static func withinReach(_ point: CGPoint) -> CGPoint {
+        CGPoint(x: min(max(Double(point.x), reachX.lowerBound), reachX.upperBound), y: min(max(Double(point.y), reachY.lowerBound), reachY.upperBound))
+    }
 
     /// Moves a note a small step (keyboard and VoiceOver), as fractions of the board.
     func nudge(id: UUID, dx: Double, dy: Double) {
@@ -535,6 +556,8 @@ final class NoteManager: ObservableObject {
                 notes[i].positionX = old.positionX
                 notes[i].positionY = old.positionY
                 notes[i].displayOrder = old.displayOrder
+            case .picture:
+                notes[i].picture = old.picture
             case .look:
                 notes[i].color = old.color
                 notes[i].isImportant = old.isImportant

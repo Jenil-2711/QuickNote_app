@@ -100,6 +100,10 @@ struct SearchView: View {
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
+            if note.picture != nil {
+                Image(systemName: "photo").foregroundColor(Theme.ink.opacity(0.7))
+            }
+
             if note.isImportant {
                 Image(systemName: "star.fill")
                     .foregroundColor(Theme.gold)

@@ -43,8 +43,10 @@ final class JSONNoteStore: NoteStoring {
         var notes: [Note]
         var boards: [NoteBoard]?
 
-        init(_ file: NotesFile) {
-            version = file.hasOnlyHome ? 1 : 2
+        /// A file never goes back to an older format, so that there is one copy from before each change.
+        init(_ file: NotesFile, atLeast oldest: Int) {
+            let needed = file.notes.contains { $0.picture != nil } ? 3 : file.hasOnlyHome ? 1 : 2
+            version = max(needed, min(oldest, JSONNoteStore.currentVersion))
             notes = file.notes
             boards = file.hasOnlyHome ? nil : file.boards
         }
@@ -60,9 +62,9 @@ final class JSONNoteStore: NoteStoring {
         var file: NotesFile { NotesFile(notes: notes, boards: boards ?? []) }
     }
 
-    /// The newest file format this version understands completely. 1 has only notes; 2 has boards too, and is
-    /// written only when there is something about boards to write.
-    private static let currentVersion = 2
+    /// The newest file format this version understands completely. 1 has only notes, 2 has boards and 3 has
+    /// pictures too. A newer format is written only when there is something in it to write.
+    private static let currentVersion = 3
 
     let fileURL: URL
 
@@ -122,9 +124,9 @@ final class JSONNoteStore: NoteStoring {
             at: fileURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        let new = FileFormat(file)
+        let new = FileFormat(file, atLeast: openedVersion ?? 1)
         let data = try makeEncoder().encode(new)
-        // The first board after "Home" changes the format: the file from before it is kept.
+        // The first extra board or picture changes the format: the file from before it is kept.
         if case .none = protection, let openedVersion, openedVersion < new.version { protection = .copyFirst(openedVersion) }
         try protectExistingFile()
         try data.write(to: fileURL, options: .atomic)

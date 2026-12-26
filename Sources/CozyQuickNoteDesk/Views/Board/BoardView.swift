@@ -96,6 +96,8 @@ struct BoardView: View {
             .frame(width: geo.size.width, height: geo.size.height)
             .coordinateSpace(name: "board")
             .clipped()
+            .onDrop(of: PictureDrop.types, delegate: PictureDrop(hover: { pictureHovers(at: $0, on: place) },
+                                                                take: { drop($1, at: $0, on: place) }))
             .overlay(alignment: .top) {
                 VStack(spacing: 0) {
                     warningTags
@@ -246,11 +248,39 @@ struct BoardView: View {
         BoardSelection.shared.clear()
     }
 
+    /// The note in front at this point.
+    private func note(at point: CGPoint, on place: BoardPlace) -> Note? {
+        let spots = move.isLifted ? [:] : restingSpots(on: place)
+        return manager.activeNotes
+            .filter { frame(of: $0, on: place, spot: spots[$0.id] ?? .init(), paperOnly: true).contains(point) }
+            .max { Self.depth(of: $0) < Self.depth(of: $1) }
+    }
+
+    /// A picture is dragged over the board: the note it would land on is outlined.
+    private func pictureHovers(at point: CGPoint?, on place: BoardPlace) -> Bool {
+        let isFree = !desk.isEditing && navigation.largePicture == nil && navigation.boardEditor == nil
+        let target = isFree ? point.flatMap { note(at: $0, on: place) }?.id : nil
+        if navigation.pictureTarget != target { navigation.pictureTarget = target }
+        guard isFree, let point else { return false }
+        return target != nil || place.frame.contains(point)
+    }
+
+    /// On a note, the picture goes there; on the empty cork, it becomes a new note.
+    private func drop(_ source: PictureSource, at point: CGPoint, on place: BoardPlace) {
+        if let note = note(at: point, on: place) {
+            NotePictures.shared.put(source, on: note.id)
+            return
+        }
+        let spot = CGPoint(x: (point.x - place.cork.minX) / place.cork.width, y: (point.y - place.cork.minY) / place.cork.height)
+        let board = manager.board.id
+        NotePictures.shared.take(source) {
+            manager.addNote(text: "", color: NoteColor.allCases.randomElement() ?? .cream, on: board, picture: $0, at: spot)
+        }
+    }
+
     /// A click on the resting board ticks a box, or lifts the board; on a note, that note also gets the cursor.
     private func tapResting(at point: CGPoint, on place: BoardPlace) {
-        let note = manager.activeNotes
-            .filter { frame(of: $0, on: place, spot: restingSpots(on: place)[$0.id] ?? .init(), paperOnly: true).contains(point) }
-            .max { Self.depth(of: $0) < Self.depth(of: $1) }
+        let note = note(at: point, on: place)
         if let note, let box = NoteTextView.view(for: note.id), let click = NSApp.currentEvent?.locationInWindow,
            box.visibleRect.contains(box.convert(click, from: nil)), box.tickBox(at: box.convert(click, from: nil)) {
             return

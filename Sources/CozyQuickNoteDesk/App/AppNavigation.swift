@@ -39,6 +39,10 @@ final class AppNavigation: ObservableObject {
     @Published var showWindowPanel = false
 
     @Published var boardEditor: BoardEditor?
+    /// The picture that is shown large.
+    @Published var largePicture: NotePicture?
+    /// The note on which a picture would land.
+    @Published var pictureTarget: UUID?
     /// The board you are asked about before it is deleted.
     @Published var boardToDelete: NoteBoard?
 

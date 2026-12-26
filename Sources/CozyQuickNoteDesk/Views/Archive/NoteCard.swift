@@ -17,8 +17,15 @@ struct NoteCard: View {
                 .frame(width: 12)
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
 
+            if let picture = note.picture {
+                let shape = CGFloat(min(max(picture.aspect, 0.5), 2)), height: CGFloat = 60
+                NotePhoto(picture: picture, size: CGSize(width: height * shape, height: height), side: 200, hasTape: false)
+                    .onTapGesture { AppNavigation.shared.largePicture = picture }
+                    .accessibilityLabel("Picture")
+            }
+
             VStack(alignment: .leading, spacing: 5) {
-                Text(note.text.isEmpty ? "(empty note)" : note.plainText)
+                Text(note.text.isEmpty ? (note.picture == nil ? "(empty note)" : "(only a picture)") : note.plainText)
                     .font(Theme.hand(17))
                     .foregroundColor(Theme.ink)
                     .lineLimit(4)

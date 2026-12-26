@@ -11,6 +11,8 @@ struct LeafCaptureView: View {
     @State private var chosenBoard: UUID? = LeafDraft.board
     @State private var saveFailed = false
     @ObservedObject private var manager = NoteManager.shared
+    @ObservedObject private var pictures = NotePictures.shared
+    @State private var isTarget = false
     @FocusState private var focused: Bool
 
     // The writing area, as fractions of the leaf image (the pale patch in leaf.png).
@@ -71,9 +73,15 @@ struct LeafCaptureView: View {
                         .focused($focused)
                 }
                 .frame(width: geo.size.width * writing.width,
-                       height: geo.size.height * writing.height)
+                       height: geo.size.height * writing.height * (pictures.onLeaf == nil ? 1 : Self.wordsShare))
                 .offset(x: geo.size.width * writing.minX,
                         y: geo.size.height * writing.minY)
+
+                if let picture = pictures.onLeaf {
+                    let room = CGSize(width: geo.size.width * writing.width, height: geo.size.height * writing.height * (1 - Self.wordsShare) - 6)
+                    leafPicture(picture, in: room)
+                        .position(x: geo.size.width * writing.midX, y: geo.size.height * writing.maxY - room.height / 2)
+                }
 
                 if manager.boards.count > 1 {
                     boardLabel
@@ -81,6 +89,42 @@ struct LeafCaptureView: View {
                 }
             }
         )
+        .overlay {
+            // A golden edge while a picture is held over the leaf.
+            RoundedRectangle(cornerRadius: 24)
+                .strokeBorder(Color(red: 1.0, green: 0.84, blue: 0.35), lineWidth: 4)
+                .opacity(isTarget ? 1 : 0)
+                .allowsHitTesting(false)
+        }
+        .onDrop(of: PictureDrop.types, delegate: PictureDrop(hover: { point in
+            if isTarget != (point != nil) { isTarget = point != nil }
+            return point != nil
+        }, take: { _, source in pictures.take(source) { pictures.onLeaf = $0 } }))
+    }
+
+    /// The part of the writing area that is left for words when there is a picture.
+    private static let wordsShare: CGFloat = 0.5
+
+    private func leafPicture(_ picture: NotePicture, in room: CGSize) -> some View {
+        let shape = CGFloat(min(max(picture.aspect, 0.2), 8)), width = min(room.width, room.height * shape)
+        return NotePhoto(picture: picture, size: CGSize(width: width, height: width / shape), side: 300, hasTape: false)
+            .colorMultiply(tone.color)
+            .accessibilityElement()
+            .accessibilityLabel("Picture")
+            .overlay(alignment: .topTrailing) {
+                Button { pictures.onLeaf = nil } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(Theme.cream)
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(Theme.walnut))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .offset(x: 9, y: -9)
+                .help("Take the picture off")
+                .accessibilityLabel("Take the picture off")
+            }
     }
 
     /// The board you used last, unless you choose another here.

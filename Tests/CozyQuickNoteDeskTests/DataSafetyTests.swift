@@ -76,7 +76,7 @@ final class DataSafetyTests: XCTestCase {
         let directory = makeDirectory()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let json = """
-        {"version":3,"notes":[{"id":"\(UUID().uuidString)","text":"from the future","color":"sage",
+        {"version":99,"notes":[{"id":"\(UUID().uuidString)","text":"from the future","color":"sage",
         "shape":"a-design-that-does-not-exist","pinned":true,"isCompleted":false,
         "createdAt":"2026-12-01T10:00:00Z","updatedAt":"2026-12-01T10:00:00Z",
         "positionX":0.5,"positionY":0.5,"tiltDegrees":1,"displayOrder":1}]}

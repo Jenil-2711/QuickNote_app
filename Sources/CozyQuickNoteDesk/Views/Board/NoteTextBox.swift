@@ -70,6 +70,7 @@ struct NoteTextBox: NSViewRepresentable {
     private func update(_ view: NoteTextView, context: Context) {
         context.coordinator.box = self
         NoteTextView.register(view, for: noteID)
+        view.noteID = noteID
         view.onFocus = { [weak coordinator = context.coordinator] in coordinator?.box.onFocus($0) }
         view.onShiftClick = { [weak coordinator = context.coordinator] in coordinator?.box.onShiftClick() }
         view.onSaveAsTemplate = { [weak coordinator = context.coordinator] in coordinator?.box.onSaveAsTemplate() }
@@ -162,6 +163,7 @@ final class NoteTextView: NSTextView {
     var onSaveAsTemplate: () -> Void = {}
     var movingIDs: () -> Set<UUID> = { [] }
     var onShiftClick: () -> Void = {}
+    var noteID: UUID?
     private var hasLook = false
     private var isStyling = false
     /// The formatted words the cursor is in: their marks are shown, so that they can be edited.
@@ -396,6 +398,69 @@ final class NoteTextView: NSTextView {
     }
 
     /// Right-click: formatting, and opening a link without the keyboard.
+    // MARK: - Pictures
+
+    override func paste(_ sender: Any?) {
+        if let noteID, PictureSource.isForPasting(.general), let source = PictureSource.find(in: .general) {
+            NotePictures.shared.put(source, on: noteID)
+        } else {
+            super.paste(sender)
+        }
+    }
+
+    override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
+        if item.action == #selector(paste(_:)), noteID != nil, PictureSource.isForPasting(.general) { return true }
+        return super.validateUserInterfaceItem(item)
+    }
+
+    // A picture held over the words belongs to the note; dragged words are still taken by the text.
+
+    private func takesPicture(_ drag: NSDraggingInfo) -> Bool {
+        noteID != nil && AppNavigation.shared.largePicture == nil && !DeskArrangement.shared.isEditing && PictureSource.isIn(drag.draggingPasteboard)
+    }
+
+    private func forgetTarget() {
+        if AppNavigation.shared.pictureTarget == noteID { AppNavigation.shared.pictureTarget = nil }
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard takesPicture(sender) else { return super.draggingEntered(sender) }
+        AppNavigation.shared.pictureTarget = noteID
+        return .copy
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        takesPicture(sender) ? .copy : super.draggingUpdated(sender)
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        forgetTarget()
+        super.draggingExited(sender)
+    }
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        takesPicture(sender) || super.prepareForDragOperation(sender)
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard takesPicture(sender) else { return super.performDragOperation(sender) }
+        forgetTarget()
+        guard let noteID, let source = PictureSource.find(in: sender.draggingPasteboard) else { return false }
+        NotePictures.shared.put(source, on: noteID)
+        return true
+    }
+
+    override func concludeDragOperation(_ sender: NSDraggingInfo?) {
+        if let sender, takesPicture(sender) { return }
+        super.concludeDragOperation(sender)
+    }
+
+    private func pictureItem() -> NSMenuItem {
+        let id = noteID
+        let hasPicture = NoteManager.shared.notes.contains { $0.id == id && $0.picture != nil }
+        return MenuAction.item(hasPicture ? "Replace Picture…" : "Add Picture…") { if let id { NotePictures.shared.choose(for: id) } }
+    }
+
     /// "Move to Board" with your other boards.
     private func boardItem() -> NSMenuItem {
         let manager = NoteManager.shared, navigation = AppNavigation.shared, ids = movingIDs()
@@ -417,6 +482,7 @@ final class NoteTextView: NSTextView {
         var items = [MenuAction.item("Bold") { [weak self] in self?.toggle(.bold) },
                      MenuAction.item("Italic") { [weak self] in self?.toggle(.italic) },
                      MenuAction.item("Save as Template") { [weak self] in self?.onSaveAsTemplate() },
+                     pictureItem(),
                      boardItem(),
                      NSMenuItem.separator()]
         if let url = link(at: convert(event.locationInWindow, from: nil)) {

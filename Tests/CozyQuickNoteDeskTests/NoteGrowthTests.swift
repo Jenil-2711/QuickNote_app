@@ -2,6 +2,15 @@ import XCTest
 @testable import CozyQuickNoteDesk
 
 final class NoteGrowthTests: XCTestCase {
+    func testAPictureMakesRoomForItself() {
+        let empty = NoteGrowth.scale(text: "", design: .spiralBear, picture: 1.5, side: 150, fontSize: 15, maxScale: 2.2)
+        XCTAssertEqual(empty, NotePicture.growth, accuracy: 0.001)
+        let words = String(repeating: "some more words ", count: 8)
+        XCTAssertGreaterThan(NoteGrowth.scale(text: words, design: .spiralBear, picture: 1, side: 150, fontSize: 15, maxScale: 2.2),
+                             NoteGrowth.scale(text: words, design: .spiralBear, side: 150, fontSize: 15, maxScale: 2.2))
+        XCTAssertEqual(NoteGrowth.scale(text: "", design: .spiralBear, picture: 1, side: 150, fontSize: 15, maxScale: 1.2), 1.2, accuracy: 0.001)
+    }
+
     private let side: CGFloat = 150
     private let longText = String(repeating: "Remember to revise the operating systems chapter and push the project to GitHub. ", count: 4)
 

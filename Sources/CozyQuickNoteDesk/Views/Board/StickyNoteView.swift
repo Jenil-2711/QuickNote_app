@@ -63,7 +63,7 @@ struct StickyNoteView: View {
     private var wordSize: CGFloat {
         let size = CGFloat(fontSize) * zoom
         guard isResting else { return size }
-        return NoteGrowth.readingSize(text: note.text, design: note.design, side: side, smallest: size, largest: max(size, CGFloat(fontSize)))
+        return NoteGrowth.readingSize(text: note.text, design: note.design, picture: note.picture?.aspect, side: side, smallest: size, largest: max(size, CGFloat(fontSize)))
     }
 
     private var pinColor: Color {
@@ -107,7 +107,7 @@ struct StickyNoteView: View {
     // MARK: - Paper
 
     private var paper: some View {
-        let tr = note.design.textRect
+        let places = note.places, tr = places.words
         return ZStack {
             NoteArt(design: note.design, tint: note.color.color)
                 .colorMultiply(tone.color)          // the paper darkens with the room
@@ -143,6 +143,21 @@ struct StickyNoteView: View {
             .frame(width: tr.width * side, height: tr.height * side)
             .position(x: tr.midX * side, y: tr.midY * side)
 
+            if let picture = note.picture, let area = places.picture {
+                NotePhoto(picture: picture, size: CGSize(width: area.width * side, height: area.height * side), side: side)
+                    .colorMultiply(tone.color)
+                    .onTapGesture {
+                        if NSEvent.modifierFlags.contains(.shift) { selection.toggle(note.id) } else { navigation.largePicture = picture }
+                    }
+                    .contextMenu { PictureItems(note: note) }
+                    .position(x: area.midX * side, y: area.midY * side)
+                    .accessibilityElement()
+                    .accessibilityLabel("Picture")
+                    .accessibilityHint("Shows it large")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { navigation.largePicture = picture }
+            }
+
             if isSelected {
                 let paper = note.design.paperRect
                 RoundedRectangle(cornerRadius: 8)
@@ -153,7 +168,7 @@ struct StickyNoteView: View {
                     .allowsHitTesting(false)
             }
 
-            if navigation.highlightedNoteID == note.id {
+            if navigation.highlightedNoteID == note.id || navigation.pictureTarget == note.id {
                 RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(Color(red: 1.0, green: 0.84, blue: 0.35), lineWidth: 5)
                     .shadow(color: Color(red: 1.0, green: 0.78, blue: 0.2), radius: 12)
@@ -192,6 +207,8 @@ struct StickyNoteView: View {
         .contentShape(Rectangle())
         .gesture(dragGesture)
         .contextMenu {
+            PictureItems(note: note)
+            Divider()
             Button("Save as Template") { saveAsTemplate() }
             MoveToBoardMenu(ids: movingIDs) { Text("Move to Board") }
         }

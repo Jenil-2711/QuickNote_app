@@ -37,6 +37,16 @@ final class LeafCaptureController: NSObject {
 
         panel.setFrameOrigin(origin(on: screenUnderMouse()))
         panel.makeKeyAndOrderFront(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.letPicturesThrough() }
+    }
+
+    /// The text box would write the name of a dropped file; without its own interest in drops, the leaf gets the picture.
+    private func letPicturesThrough() {
+        var views = [panel?.contentView].compactMap { $0 }
+        while let view = views.popLast() {
+            if view is NSTextView { view.unregisterDraggedTypes() }
+            views += view.subviews
+        }
     }
 
     func hide() {
@@ -50,10 +60,12 @@ final class LeafCaptureController: NSObject {
     /// draft is kept, so the text is never only in memory.
     private func save(text: String, color: NoteColor, board: UUID) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty {
-            guard NoteManager.shared.addNoteIfSaved(text: trimmed, color: color, on: board) else { return false }
+        let picture = NotePictures.shared.onLeaf
+        if !trimmed.isEmpty || picture != nil {
+            guard NoteManager.shared.addNoteIfSaved(text: trimmed, color: color, on: board, picture: picture) else { return false }
             LeafDraft.clearText()
             LeafDraft.board = nil
+            NotePictures.shared.onLeaf = nil
         }
         hide()
         return true

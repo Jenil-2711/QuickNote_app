@@ -24,6 +24,7 @@ struct RootView: View {
         }
         .overlay { if companion.showChooser { CatChooser() } }
         .modifier(BoardQuestions())
+        .overlay { if let picture = navigation.largePicture { LargePicture(picture: picture) } }
         .frame(minWidth: 900, minHeight: 620)
         .background(Theme.walnut)
         .overlay {

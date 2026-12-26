@@ -51,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             UNUserNotificationCenter.current().delegate = SystemReminders.delegate
         }
         NoteManager.shared.syncReminders()
+        NotePictures.shared.cleanUp()
         Task { await ReminderPermission.shared.refresh() }
 
         // A round of the focus timer may have been running when the app was closed.
@@ -58,7 +59,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // The app can run for weeks: let go of old trash each day, not only at start-up.
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
-            Task { @MainActor in NoteManager.shared.removeExpiredTrash() }
+            Task { @MainActor in
+                NoteManager.shared.removeExpiredTrash()
+                NotePictures.shared.cleanUp()
+            }
         }
 
         // Started by you: show the room. Started by macOS at login: stay silent in the menu bar.
@@ -137,7 +141,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return nil
             }
 
+            // A copied picture goes onto the leaf; copied words are pasted as usual.
+            if window is LeafPanel, event.charactersIgnoringModifiers?.lowercased() == "v",
+               event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command,
+               PictureSource.isForPasting(.general), let source = PictureSource.find(in: .general) {
+                NotePictures.shared.take(source) { NotePictures.shared.onLeaf = $0 }
+                return nil
+            }
+
             guard event.keyCode == 53 else { return event }
+            if AppNavigation.shared.largePicture != nil, MainWindowController.shared.owns(window) {
+                AppNavigation.shared.largePicture = nil
+                return nil
+            }
             if window.firstResponder is NSTextView {
                 window.makeFirstResponder(nil)
                 return nil
