@@ -5,7 +5,8 @@ Usage:  python3 scripts/generate_cat.py
 Needs:  pip install pillow numpy
 Output: Sources/CozyQuickNoteDesk/Resources/cat_<colour>.png   every pose of a kitten on one sheet
         Sources/CozyQuickNoteDesk/Resources/cat_bow.png        the bow for each pose, white; the app colours it
-        Sources/CozyQuickNoteDesk/Resources/cat_house.png, cat_step.png, cat_bell.png
+        Sources/CozyQuickNoteDesk/Resources/cat_house.png, cat_step.png, cat_bell.png, cat_ledge.png
+        Sources/CozyQuickNoteDesk/Resources/item_cushion.png, cat_ball.png   nearly white; the app colours them
         Sources/CozyQuickNoteDesk/Models/CatSheet.swift        where each pose is on the sheet
 
 Fur is drawn hair by hair: each part of the kitten is a shape with a map of colours, a direction in which its
@@ -29,9 +30,12 @@ S = 3                                   # drawn three times as large as the numb
 CELL = (372, 352)                       # one pose on the sheet, in pixels
 FOOT = 344                              # the feet stand here in the cell
 SCALE = 0.9                             # pixels on the sheet for one unit of the drawing
+LONG = 0.76                             # the long poses are this much smaller, so that they fit into a cell
 COLUMNS = 4
 STEPS = 6                               # pictures for one round of walking
-POSES = ["sit", "blink", "happy", "sleep"] + [f"walk{i}" for i in range(STEPS)] + ["peek", "doze"]
+LONG_POSES = ("lie", "lieBlink", "lieHappy", "flat", "roll", "reach", "rollHappy", "window", "windowTail")
+POSES = ["sit", "blink", "happy", "sleep"] + [f"walk{i}" for i in range(STEPS)] + ["peek", "doze",
+         "lie", "lieBlink", "lieHappy", "flat", "roll", "reach", "rollHappy", "window", "windowTail"]
 
 COLOURS = {
     "cream": dict(base=(236, 206, 168), stripe=(196, 150, 104), light=(252, 240, 222), iris=(92, 74, 48), nose=(206, 120, 112), stripes=0.45),
@@ -412,36 +416,179 @@ def peeking(name):
     return HEAD, None, None, (0, (155, 160), (0, 0)), (236, 155)
 
 
+def around(line, wide):
+    """The outline of a tail along `line`."""
+    n, one, other = len(line), [], []
+    for q, (x, y) in enumerate(line):
+        a, b = line[min(q + 1, n - 1)], line[max(q - 1, 0)]
+        dx, dy = a[0] - b[0], a[1] - b[1]
+        size = math.hypot(dx, dy) or 1
+        one.append((x - dy / size * wide[q], y + dx / size * wide[q]))
+        other.append((x + dy / size * wide[q], y - dx / size * wide[q]))
+    return one + other[::-1]
+
+
+@functools.lru_cache(None)
+def lying(name, flat):
+    """Flat on its belly, the front legs stretched out; `flat` with its head on its paws."""
+    c = COLOURS[name]
+    paws, f = c.get("points") or c["light"], Fur(440, 244, seed=21)
+    t = tail_colours(f, c, [([(358, 176 - 20 * q), (388, 172 - 20 * q)], 7) for q in range(3)])
+    line = curve([(318, 196), (350, 200), (370, 182), (374, 152), (364, 128)], 10, False)
+    f.part(around(line, [12 + 3 * math.sin(math.pi * q / len(line)) for q in range(len(line))]), t, lambda x, y: np.where(y > 188, 0.1, -1.4) + 0 * x,
+           24, 3.2, 12, first=lambda x, y: -(x - y), shadow=0.3)
+    m = mix(f.plain(c["base"]), c["stripe"],
+            f.stripes([([(170 + 32 * q, 92 + abs(q - 2) * 4), (178 + 32 * q, 118), (174 + 32 * q, 146)], 9) for q in range(5)], 3) * c["stripes"])
+    if "patches" in c:
+        m = mix(mix(m, c["patches"][0], f.spot(230, 110, 50, 36, 2)), c["patches"][1], f.spot(310, 150, 34, 44, 2))
+    f.part(curve([(66, 172), (90, 124), (146, 98), (216, 88), (284, 96), (328, 128), (342, 170), (330, 204), (250, 212), (150, 212), (84, 206)], 10), m,
+           lambda x, y: np.arctan2(y - 190, x - 150) + 0.7, 25, 3.0, 32, dark=0.70)
+    f.wisps(curve([(146, 98), (216, 88), (284, 96), (328, 128), (342, 170), (328, 128), (284, 96), (216, 88)], 8), m,
+            lambda x, y: np.arctan2(y - 170, x - 190), 30, 380)
+    f.part(curve([(236, 150), (266, 126), (308, 134), (328, 166), (318, 202), (272, 212), (240, 200), (228, 176)], 10), m,
+           lambda x, y: np.arctan2(y - 130, x - 250) + 0.4, 14, 2.4, 24, shadow=0.35)
+    f.part(curve([(206, 206), (220, 194), (258, 194), (280, 204), (274, 216), (226, 219)], 8), f.plain(paws), straight(math.pi - 0.1), 6, 2, 8, shadow=0.4)
+    g = Fur(440, 244, seed=22)
+    for dx, dy in ((30, -9), (0, 4)):                                                               # front legs, the far one first
+        leg = mix(g.plain(c["base"]), c["stripe"], g.stripes([([(118 + dx, 176 + dy), (112 + dx, 206 + dy)], 6)]) * c["stripes"] * 0.7)
+        leg = mix(leg, paws, np.clip((92 + dx - g.x) / 16, 0, 1))
+        g.part(curve([(x + dx, y + dy) for x, y in ((140, 176), (104, 180), (70, 186), (56, 197), (62, 210), (86, 215), (120, 212), (146, 206))], 10), leg,
+               straight(math.pi + 0.12), 9, 2.6, 12, shadow=0.35)
+
+        def toes(d, image, dx=dx, dy=dy):
+            for q in (-5, 3):
+                d.line(scaled(curve([(70 + dx, 199 + dy + q), (64 + dx, 200 + dy + q), (59 + dx, 201 + dy + q)], 6, False)), fill=(90, 62, 52, 120), width=int(1.2 * S))
+        g.paint(toes)
+    return (490, 312), (f.image(), (40, 62)), (g.image(), (40, 62)), (3, (155, 160), (-2, 28)) if flat else (-5, (155, 160), (-2, 4)), (291, 236)
+
+
+@functools.lru_cache(None)
+def rolling(name, reach):
+    """On its back, its paws in the air; `reach` moves the front paws up and the hind paws down."""
+    c = COLOURS[name]
+    paws, f = c.get("points") or c["light"], Fur(460, 250, seed=23)
+    t = tail_colours(f, c, [([(330 + 18 * q, 196), (326 + 18 * q, 224)], 7) for q in range(4)])
+    line = curve([(300, 204), (340, 212), (376, 208), (402, 190)], 10, False)
+    f.part([(x, y - 12) for x, y in line] + [(414, 184)] + [(x, y + 11) for x, y in line[::-1]], t, straight(-0.1), 24, 3.2, 12,
+           first=lambda x, y: x, shadow=0.3)
+    m = mix(f.plain(c["base"]), c["stripe"], f.stripes([([(170 + 34 * q, 206), (178 + 34 * q, 186)], 8) for q in range(5)], 3) * c["stripes"])
+    if "patches" in c:
+        m = mix(m, c["patches"][0], f.spot(270, 190, 44, 30, 2))
+
+    def leg(x0, y0, x1, y1, wide, far):
+        dim = 0.86 if far else 1
+        colours = mix(m * dim, np.array(paws, float) * dim, np.clip((y1 + 22 - f.y) / 12, 0, 1))
+        size = math.hypot(x1 - x0, y1 - y0)
+        ux, uy = (x1 - x0) / size, (y1 - y0) / size
+        nx, ny, mx, my = -uy * wide, ux * wide, (x0 + x1) / 2, (y0 + y1) / 2
+        f.part(curve([(x0 + nx * 1.2, y0 + ny * 1.2), (mx + nx, my + ny), (x1 + nx, y1 + ny), (x1 + ux * wide * 0.9, y1 + uy * wide * 0.9), (x1 - nx, y1 - ny),
+                      (mx - nx, my - ny), (x0 - nx * 1.2, y0 - ny * 1.2)], 10), colours, straight(math.atan2(-uy, -ux)), 9, 2.5, 12, shadow=0.3)
+    leg(214, 160, 222, 98 - reach, 15, True)
+    leg(318, 166, 346, 110 + reach * 0.6, 18, True)
+    f.part(curve([(120, 186), (140, 150), (190, 132), (256, 130), (314, 144), (340, 178), (332, 212), (270, 226), (180, 226), (130, 214)], 10), m,
+           lambda x, y: np.arctan2(y - 120, x - 220), 24, 3.0, 30, dark=0.70)
+    belly, up = mix(f.plain(c["base"]), c["light"], np.full(f.x.shape, 0.92)), lambda x, y: -math.pi / 2 + (x - 230) / 110
+    f.part(curve([(136, 176), (152, 150), (196, 135), (256, 133), (306, 146), (322, 170), (284, 186), (210, 190), (156, 192)], 10), belly, up, 26, 3.0, 24,
+           shadow=0.1, wild=0.6, thick=1.3, dark=0.84)
+    f.wisps(curve([(152, 150), (196, 135), (256, 133), (306, 146), (256, 133), (196, 135)], 8), belly, up, 24, 300, 1.2)
+    leg(176, 172, 178, 106 + reach, 16, False)
+    leg(290, 182, 306, 118 - reach * 0.5, 20, False)
+
+    def pads(d, image):
+        pink, x, y = (120, 90, 84, 235) if "points" in c else (226, 150, 142, 235), 306, 118 - reach * 0.5
+        d.ellipse(((x - 6) * S, (y - 3) * S, (x + 6) * S, (y + 7) * S), fill=pink)
+        for dx, dy in ((-8, -7), (0, -10), (8, -7)):
+            d.ellipse(((x + dx - 2.7) * S, (y + dy - 2.7) * S, (x + dx + 2.7) * S, (y + dy + 2.7) * S), fill=pink)
+    f.paint(pads)
+    return (570, 330), (f.image(), (96, 76)), None, (66, (155, 152), (-8, 64)), (314, 279)
+
+
+HANGS = 126                             # how far the tail hangs below the ledge, in units of the drawing
+
+
+@functools.lru_cache(None)
+def at_window(name, sway):
+    """Asleep on the ledge, seen from behind; its tail hangs over the edge, at y = 232."""
+    c = COLOURS[name]
+    points, f, x0 = c.get("points"), Fur(260, 430, seed=31, top=34), 118
+    base = f.plain(c["base"])
+    m = mix(base, c["stripe"], f.stripes([([(x0 + s * q, 58), (x0 + s * q * 0.9, 80), (x0 + s * q * 0.7, 106)], 5.4 - 0.1 * q) for s in (-1, 1) for q in (5, 16, 27)], 2.2) * c["stripes"])
+    if "patches" in c:
+        m = mix(mix(m, c["patches"][0], f.spot(x0 + 36, 78, 34, 32, 2.2)), c["patches"][1], f.spot(x0 - 40, 80, 32, 30, 2.2))
+    for s in (-1, 1):                                                                               # ears from behind: only fur
+        ear_ = curve([(x0 + s * x, y) for x, y in ((18, 78), (32, 48), (51, 28), (66, 52), (69, 88), (43, 98))], 10)
+        colour = mix(f.plain(points or c["base"]), tuple(v * 0.8 for v in (points or c["stripe"])), f.spot(x0 + s * 50, 58, 18, 32) * 0.5)
+        up = lambda x, y, s=s: np.arctan2(y - 104, x - (x0 + s * 38))                               # noqa: E731
+        f.part(ear_, colour, up, 9, 2.6, 8, shadow=0.2)
+        f.wisps(ear_, colour, up, 14, 90)
+    head_ = curve([(x0 - 19, 60), (x0 + 19, 60), (x0 + 50, 71), (x0 + 67, 97), (x0 + 72, 122), (x0 + 58, 148), (x0, 162), (x0 - 58, 148), (x0 - 72, 122), (x0 - 67, 97), (x0 - 50, 71)], 10)
+    away = lambda x, y: np.arctan2(y - 104, x - x0)                                                 # noqa: E731
+    f.part(head_, m, away, lambda x, y: 7 + 22 * np.clip(np.hypot((x - x0) / 72, (y - 112) / 54) - 0.3, 0, 1), 2.8, 22, first=lambda x, y: np.hypot(x - x0, y - 106), dark=0.70)
+    f.wisps(head_, m, away, 26, 480)
+    lines = [([(x0 + s * q, 126 + q * 0.12), (x0 + s * (q + 9), 164), (x0 + s * (q + 8), 206)], 7) for s in (-1, 1) for q in (20, 46, 70)]
+    b = mix(base, c["stripe"], f.stripes(lines + [([(x0, 120), (x0 + 2, 164), (x0, 214)], 7.5)], 2.6) * c["stripes"])
+    if "patches" in c:
+        b = mix(mix(b, c["patches"][0], f.spot(x0 - 44, 172, 36, 38, 2)), c["patches"][1], f.spot(x0 + 54, 180, 32, 40, 2))
+    body = curve([(x0 - 40, 126), (x0, 114), (x0 + 40, 126), (x0 + 70, 154), (x0 + 87, 194), (x0 + 84, 226), (x0 + 44, 236), (x0 - 44, 236), (x0 - 84, 226), (x0 - 87, 194), (x0 - 70, 154)], 10)
+    down = lambda x, y: np.arctan2(y - 60, (x - x0) * 1.1)                                          # noqa: E731
+    f.part(body, b, down, 23, 3.1, 30, shadow=0.42, dark=0.68)
+    f.wisps(body, b, down, 27, 600)
+    g, k = Fur(260, 430, seed=32, top=34), sway
+    line = curve([(x0 + 40, 206), (x0 + 55, 230), (x0 + 60 + 3 * k, 262), (x0 + 57 + 8 * k, 296), (x0 + 63 + 14 * k, 326), (x0 + 76 + 18 * k, 340)], 10, False)
+    t = tail_colours(g, c, [([(x0 + 36 + 2 * q + 4 * k, 246 + 21 * q), (x0 + 86 + 2 * q + 4 * k, 248 + 21 * q)], 7) for q in range(4)])
+    g.part(around(line, [12.5 + 3 * math.sin(math.pi * q / len(line)) for q in range(len(line))]), t, lambda x, y: math.pi / 2 - 0.1 + 0 * x, 23, 3.3, 11,
+           first=lambda x, y: y, shadow=0.2)
+    g.wisps(line, t, straight(math.pi / 2), 25, 210)
+    return (280, 470), (f.image(), (10, 6)), (g.image(), (10, 6)), None, (272 + HANGS, 10 + x0)
+
+
 def build(pose, name, only_bow=False):
     kind = "walk" if pose.startswith("walk") else pose
-    size, body, front, (angle, pivot, place), (foot, middle) = {
+    size, body, front, turn, (foot, middle) = {
         "sit": sitting, "blink": sitting, "happy": sitting, "sleep": sleeping, "peek": peeking, "doze": peeking,
-        "walk": lambda n: walking(n, int(pose[4:]) / STEPS)}[kind](name)
+        "walk": lambda n: walking(n, int(pose[4:]) / STEPS),
+        "lie": lambda n: lying(n, False), "lieBlink": lambda n: lying(n, False), "lieHappy": lambda n: lying(n, False), "flat": lambda n: lying(n, True),
+        "roll": lambda n: rolling(n, 0), "reach": lambda n: rolling(n, 12), "rollHappy": lambda n: rolling(n, 6),
+        "window": lambda n: at_window(n, 0), "windowTail": lambda n: at_window(n, 1)}[kind](name)
+    scale = SCALE * (LONG if kind in LONG_POSES else 1)
     canvas = Image.new("RGBA", (size[0] * S, size[1] * S))
 
     def turned(image):
+        angle, pivot, place = turn
         layer = Image.new("RGBA", canvas.size)
-        layer.alpha_composite(image.rotate(angle, Image.BICUBIC, center=(pivot[0] * S, pivot[1] * S)), (place[0] * S, place[1] * S))
+        x, y = place[0] * S, place[1] * S
+        image = image.rotate(angle, Image.BICUBIC, center=(pivot[0] * S, pivot[1] * S))
+        layer.alpha_composite(image.crop((max(0, -x), max(0, -y), image.width, image.height)), (max(0, x), max(0, y)))
         return layer
     if only_bow:
-        canvas = turned(bow())
+        if turn:
+            canvas = turned(bow())                                              # from behind there is no bow to be seen
     else:
         if body:
             canvas.alpha_composite(body[0], (body[1][0] * S, body[1][1] * S))
-        eyes = {"blink": "closed", "sleep": "closed", "doze": "closed", "happy": "happy"}.get(kind, "open")
-        top = turned(head(name, eyes))
-        canvas = darken(canvas, top.getchannel("A"), 0.40, down=9)
-        canvas.alpha_composite(top)
+        eyes = {"blink": "closed", "sleep": "closed", "doze": "closed", "happy": "happy", "lieBlink": "closed", "lieHappy": "happy", "flat": "closed",
+                "rollHappy": "happy"}.get(kind, "open")
+
+        def lay_head(canvas):
+            top = turned(head(name, eyes))
+            canvas = darken(canvas, top.getchannel("A"), 0.40, down=9)
+            canvas.alpha_composite(top)
+            return canvas
+        on_paws = kind in ("lie", "lieBlink", "lieHappy", "flat")                # the head lies over the front legs
+        if turn and not on_paws:
+            canvas = lay_head(canvas)
         if front:
             over = Image.new("RGBA", canvas.size)
             over.alpha_composite(front[0], (front[1][0] * S, front[1][1] * S))
             canvas = darken(canvas, over.getchannel("A"), 0.32, 5, -3)
             canvas.alpha_composite(over)
+        if on_paws:
+            canvas = lay_head(canvas)
     if kind in ("peek", "doze"):
         canvas = canvas.crop((0, 0, canvas.width, foot * S))                   # the edge of the door hides the rest
-    small = canvas.resize((round(canvas.width / S * SCALE), round(canvas.height / S * SCALE)), Image.LANCZOS)
+    small = canvas.resize((round(canvas.width / S * scale), round(canvas.height / S * scale)), Image.LANCZOS)
     cell = Image.new("RGBA", CELL)
-    x, y = round(CELL[0] / 2 - middle * SCALE), round(FOOT - foot * SCALE)
+    x, y = round(CELL[0] / 2 - middle * scale), round(FOOT - foot * scale)
     cell.alpha_composite(small.crop((max(0, -x), max(0, -y), min(small.width, CELL[0] - x), min(small.height, CELL[1] - y))), (max(0, x), max(0, y)))
     return cell
 
@@ -520,6 +667,84 @@ def step():
     return image.resize((126 * 2, 44 * 2), Image.LANCZOS)
 
 
+def ledge():
+    """250 x 40: a plank with a mat, on two brackets."""
+    image = Image.new("RGBA", (250 * Q, 40 * Q))
+    for x in (40, 176):
+        board(image, x, 14, x + 34, 38, DARK_OAK, 43 + x, 7)
+    board(image, 3, 9, 247, 24, OAK, 46, 5)
+    cushion(image, 14, 2, 196, 12, (238, 222, 204))
+    return image.resize((250 * 2, 40 * 2), Image.LANCZOS)
+
+
+def desk_cushion():
+    """330 x 119, plump and nearly white: the app multiplies it with a colour."""
+    w, h = 330 * Q, 119 * Q
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    u, r = (x - w / 2) / (w / 2 * 0.985), np.random.RandomState(4)
+
+    def noise(scale):
+        small = r.rand(max(2, h // scale), max(2, w // scale))
+        return np.asarray(Image.fromarray((small * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), float) / 255 - 0.5
+    top = h * 0.03 + h * 0.40 * (1 - np.sqrt(np.clip(1 - np.abs(u) ** 2.6, 0, 1))) * (1 + 0.012 * np.sin(u * 9 + 1) + 0.008 * np.sin(u * 17))
+    bottom = h * 0.97 - h * 0.42 * (1 - np.sqrt(np.clip(1 - np.abs(u) ** 2.8, 0, 1)))
+    inside = (y > top) & (y < bottom) & (np.abs(u) < 1)
+    seam = h * 0.58 - h * 0.10 * (1 - np.sqrt(np.clip(1 - u ** 2, 0, 1)))
+    above, low = (y - top) / np.maximum(1, seam - top), np.clip((y - seam) / np.maximum(1, bottom - seam), 0, 1)
+    cx, cy = (x - w / 2) / (w * 0.5), (y - h * 0.30) / (h * 0.30)
+    d, turn = np.hypot(cx, cy), np.arctan2(cy * 0.7, cx)
+    folds = 0.045 * np.sin(turn * 11 + np.sin(turn * 3)) * np.clip(1 - np.abs(d - 0.45) / 0.45, 0, 1)
+    upper = 1.10 - 0.34 * np.exp(-(d / 0.42) ** 2) + 0.07 * np.exp(-((d - 0.72) / 0.22) ** 2) + folds - 0.10 * np.clip((above - 0.75) / 0.25, 0, 1)
+    lower = 0.98 - 0.52 * low ** 1.25 + 0.05 * np.sin(u * 24 + np.sin(u * 7) * 1.5) * np.clip(1 - low * 1.3, 0, 1)
+    light = np.where(y < seam, upper, lower) - 0.16 * np.exp(-((y - seam) / (h * 0.012)) ** 2) - 0.22 * np.clip((np.abs(u) - 0.86) / 0.14, 0, 1) ** 2
+    light = np.clip((light + noise(3) * 0.05 + noise(40) * 0.05) / 1.17, 0, 1) * 255
+    image = Image.fromarray(np.dstack([light, light, light, inside * 255]).astype(np.uint8), "RGBA").filter(ImageFilter.GaussianBlur(Q * 0.4))
+    ImageDraw.Draw(image).ellipse((w / 2 - 6 * Q, h * 0.30 - 3.4 * Q, w / 2 + 6 * Q, h * 0.30 + 3.4 * Q), fill=(134, 134, 134, 255))
+    return image.resize((330 * 2, 119 * 2), Image.LANCZOS)
+
+
+def ball():
+    """60 x 60: a furry ball of yarn, nearly white; the app gives it the colour of the wool."""
+    k, size, c, radius = 8, 60 * 8, 30 * 8, 20 * 8
+    r = np.random.RandomState(3)
+    image = Image.new("RGBA", (size, size))
+    d = ImageDraw.Draw(image)
+    d.ellipse((c - radius, c - radius, c + radius, c + radius), fill=(168, 168, 168, 255))
+    strands = Image.new("L", (size, size), 168)
+    s = ImageDraw.Draw(strands)
+    for turn in range(5):
+        t = r.uniform(0, math.pi)
+        for j in range(-6, 7):
+            if abs(j) >= 7 - turn:
+                continue
+            points = []
+            for q in np.linspace(-1, 1, 24):
+                across = j * radius / 6.5 + math.cos(q * 1.5) * radius * 0.25
+                points.append((c + math.cos(t) * radius * q - math.sin(t) * across, c + math.sin(t) * radius * q + math.cos(t) * across))
+            s.line(points, fill=int(np.clip(232 - 8 * abs(j) + r.uniform(-16, 10), 0, 255)), width=int(radius * 0.13))
+            s.line([(x + k * 0.8, y + k * 0.8) for x, y in points], fill=130, width=k // 2)
+    y, x = np.mgrid[0:size, 0:size]
+    light = np.clip(1.14 - 0.40 * (np.hypot(x - c * 0.85, y - c * 0.78) / radius) ** 2, 0.45, 1.1)
+    tone = np.clip(np.asarray(strands, float) * light, 0, 255)
+    a = np.asarray(image).copy()
+    inside = a[..., 3] > 0
+    for channel in range(3):
+        a[..., channel] = np.where(inside, tone, 0)
+    image = Image.fromarray(a, "RGBA")
+    fluff = Image.new("RGBA", image.size)
+    f = ImageDraw.Draw(fluff)
+    for _ in range(5200):                                                      # short loose fibres all over, and past its edge
+        t, far = r.uniform(0, 2 * math.pi), radius * math.sqrt(r.uniform(0.02, 1.04))
+        px, py = c + math.cos(t) * far, c + math.sin(t) * far
+        way, long = t + r.normal(0, 0.9), radius * r.uniform(0.10, 0.34)
+        bend = way + r.normal(0, 0.8)
+        mid = (px + math.cos(way) * long * 0.6, py + math.sin(way) * long * 0.6)
+        shade = int(np.clip(r.uniform(190, 262) * (1.05 - 0.30 * ((py - c) / radius + 0.2)), 60, 255))
+        f.line([(px, py), mid, (mid[0] + math.cos(bend) * long * 0.5, mid[1] + math.sin(bend) * long * 0.5)], fill=(shade, shade, shade, int(r.uniform(90, 175))), width=3)
+    image.alpha_composite(fluff)
+    return image.resize((180, 180), Image.LANCZOS)
+
+
 def bell():
     """44 x 52, hanging from the middle of its upper edge."""
     y, x = np.mgrid[0:52 * Q, 0:44 * Q] / Q
@@ -541,7 +766,8 @@ SWIFT = f"""import CoreGraphics
 
 /// Where each pose is on the sheets cat_<colour>.png and cat_bow.png. Generated by scripts/generate_cat.py.
 enum CatPose: String, CaseIterable {{
-    case {", ".join(POSES)}
+    case {", ".join(POSES[:12])},
+         {", ".join(POSES[12:])}
 
     static let walk: [CatPose] = [{", ".join(f".walk{i}" for i in range(STEPS))}]
 
@@ -554,6 +780,11 @@ enum CatPose: String, CaseIterable {{
     static let size = CGSize(width: {CELL[0]}, height: {CELL[1]})
     /// The feet stand this far above the lower edge of a cell, as a fraction of its height.
     static let foot = {(CELL[1] - FOOT) / CELL[1]:.5f}
+    /// The ledge is this far above the lower edge, below the kitten and beside its tail.
+    static let ledge = {(CELL[1] - FOOT + HANGS * SCALE * LONG) / CELL[1]:.5f}
+    /// The long poses are drawn this much smaller, to fit into their cells.
+    static let long: CGFloat = {LONG}
+    var isLong: Bool {{ Self.allCases.firstIndex(of: self)! >= {POSES.index(LONG_POSES[0])} }}
 }}
 """
 
@@ -561,6 +792,9 @@ if __name__ == "__main__":
     house().save(RES / "cat_house.png", optimize=True)
     step().save(RES / "cat_step.png", optimize=True)
     bell().save(RES / "cat_bell.png", optimize=True)
+    ledge().save(RES / "cat_ledge.png", optimize=True)
+    desk_cushion().save(RES / "item_cushion.png", optimize=True)
+    ball().save(RES / "cat_ball.png", optimize=True)
     (ROOT / "Sources/CozyQuickNoteDesk/Models/CatSheet.swift").write_text(SWIFT)
     names, failed = list(COLOURS) + ["bow"], 0
     for start in range(0, len(names), 4):

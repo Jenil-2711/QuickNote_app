@@ -73,3 +73,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 57 | [Pictures on notes](57-pictures-on-notes.md) | Feature |
 | 58 | [Yarn between notes](58-yarn-between-notes.md) | Feature |
 | 59 | [Board backgrounds](59-board-backgrounds.md) | Feature |
+| 60 | [A cushion and a window ledge for the kitten](60-cushion-and-ledge.md) | Feature |

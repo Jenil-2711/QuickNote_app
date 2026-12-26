@@ -95,6 +95,7 @@ private struct CatItems: View {
             .keyboardShortcut("r", modifiers: [.command, .option])
             Button("Send \(cat.name) Home") { companion.goHome(isStill: Self.isStill) }
                 .disabled(companion.doing == .home || companion.doing.isWalking)
+            SeatItems(cat: cat, isStill: Self.isStill)
         }
         Button(companion.cat == nil ? "Get a Kitten…" : "Change the Kitten…") {
             show()

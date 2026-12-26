@@ -56,6 +56,13 @@ final class DeskArrangement: ObservableObject {
     func putAway(_ item: DeskItem) { layout.putAway(item) }
     func bringBack(_ item: DeskItem) { layout.bringBack(item) }
     func reset() { layout = .standard }
+
+    /// With the cushion, if there is a kitten to lie on it.
+    var shown: DeskLayout {
+        var all = layout
+        all.cushion = CatCompanion.shared.cat?.cushion
+        return all
+    }
 }
 
 extension DeskItem {
@@ -70,6 +77,7 @@ extension DeskItem {
         case .remote: return "Light remote"
         case .clock: return "Focus timer"
         case .plant: return "Plant"
+        case .cushion: return "Cushion"
         }
     }
 }
@@ -79,15 +87,16 @@ struct DeskPieces: View {
     let room: RoomGeometry
     @ObservedObject private var desk = DeskArrangement.shared
     @ObservedObject private var lighting = RoomLighting.shared
+    @ObservedObject private var companion = CatCompanion.shared
     @Environment(\.daylight) private var daylight
 
     var body: some View {
         let tone = Daylight.onDesk(in: daylight, lamp: lighting.lampOn && !desk.layout.isPutAway(.lamp) ? lighting.lampLevel : 0,
                                    bulbs: lighting.lightsOn ? lighting.lightsLevel : 0, bulbsColor: lighting.lightsColor)
         ZStack(alignment: .topLeading) {
-            ForEach(desk.layout.visible, id: \.item) { entry in
+            ForEach(desk.shown.visible, id: \.item) { entry in
                 DeskPiece(item: entry.item, frame: room.rect(entry.frame), room: room, isEditing: desk.isEditing)
-                    .colorMultiply(tone.color)
+                    .colorMultiply(entry.item == .cushion ? (companion.cat?.cushion ?? .pink).light.lit(by: tone).color : tone.color)
             }
         }
         .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
@@ -171,13 +180,13 @@ struct DeskEditControls: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Text(desk.layout.away.isEmpty ? "Drag things on the desk, or put them away with ✕" : "Put away, click to bring back:")
+            Text(desk.shown.away.isEmpty ? "Drag things on the desk, or put them away with ✕" : "Put away, click to bring back:")
                 .font(Theme.serif(13))
                 .foregroundColor(Theme.cream)
                 .lineLimit(1)
 
             HStack(spacing: 6) {
-                ForEach(desk.layout.away, id: \.self) { item in
+                ForEach(desk.shown.away, id: \.self) { item in
                     Button { desk.bringBack(item) } label: {
                         Group {
                             if let image = AppResources.image("item_\(item.rawValue)") {

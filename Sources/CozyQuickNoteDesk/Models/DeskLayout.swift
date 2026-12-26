@@ -7,6 +7,11 @@ struct DeskLayout: Codable, Equatable {
     /// The middle of an item's foot. Only items that were moved are listed.
     private(set) var feet: [String: CGPoint] = [:]
     private(set) var putAway: Set<String> = []
+    /// The colour of the kitten's cushion; nil when there is no kitten, and then no cushion either. It belongs to
+    /// the kitten and is not saved here.
+    var cushion: CushionColor?
+
+    private enum CodingKeys: String, CodingKey { case feet, putAway }
 
     static let standard = DeskLayout()
 
@@ -21,12 +26,14 @@ struct DeskLayout: Codable, Equatable {
 
     /// The items on the desk, farthest back first, so that nearer things are drawn in front.
     var visible: [(item: DeskItem, frame: CGRect)] {
-        DeskItem.allCases.filter { !isPutAway($0) }
+        existing.filter { !isPutAway($0) }
             .map { ($0, frame(of: $0)) }
             .sorted { ($0.1.maxY, $0.0.rawValue) < ($1.1.maxY, $1.0.rawValue) }
     }
 
-    var away: [DeskItem] { DeskItem.allCases.filter(isPutAway) }
+    var away: [DeskItem] { existing.filter(isPutAway) }
+
+    private var existing: [DeskItem] { DeskItem.allCases.filter { $0 != .cushion || cushion != nil } }
 
     /// Moves an item by fractions of the room, to the nearest place where it may stand.
     mutating func move(_ item: DeskItem, dx: CGFloat, dy: CGFloat) {

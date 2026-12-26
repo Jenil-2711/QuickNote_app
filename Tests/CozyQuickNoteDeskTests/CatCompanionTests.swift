@@ -51,12 +51,73 @@ final class CatCompanionTests: XCTestCase {
         XCTAssertEqual(make(defaults).remembered?.name, "Luna")          // it can come back as it was
     }
 
+    func testCushionAndLedge() async throws {
+        let defaults = try makeDefaults(), companion = make(defaults)
+        companion.welcome(Cat(name: "Luna"), isStill: true)
+        companion.go(to: .cushion, isStill: true)
+        XCTAssertEqual(companion.seat, .cushion)
+        XCTAssertEqual(companion.doing, .sitting)
+        companion.pet()
+        XCTAssertEqual(companion.doing, .playing)                  // only when you click it
+        companion.noteDone()
+        XCTAssertEqual(companion.doing, .playing)
+
+        companion.go(to: .ledge, isStill: true)
+        XCTAssertEqual(companion.doing, .sleeping)
+        companion.noteDone()                                       // it sleeps on
+        XCTAssertEqual(companion.doing, .sleeping)
+        XCTAssertEqual(make(defaults).seat, .ledge)                // also after the app was closed
+
+        companion.go(to: .cushion, isStill: true)
+        companion.cushionIsGone()
+        XCTAssertEqual(companion.seat, .desk)
+        companion.noteDone()
+        XCTAssertEqual(companion.doing, .happy)
+        XCTAssertTrue(played.isEmpty)                              // happy without a sound
+
+        companion.go(to: .ledge)
+        XCTAssertTrue(companion.doing.isWalking)
+        companion.go(to: .cushion)                                 // first it finishes its way
+        XCTAssertEqual(companion.seat, .ledge)
+        companion.letGo()
+        XCTAssertEqual(companion.seat, .home)
+    }
+
+    func testAClickOnTheHouseSendsItHome() throws {
+        let companion = make(try makeDefaults())
+        companion.welcome(Cat(name: "Luna"), isStill: true)
+        for seat in [CatSeat.desk, .cushion, .ledge] {
+            companion.go(to: seat, isStill: true)
+            companion.clickHouse(isStill: true)
+            XCTAssertEqual(companion.seat, .home)
+            XCTAssertFalse(companion.showChooser)
+        }
+        companion.go(to: .desk)
+        companion.clickHouse()                                     // it is on its way: nothing happens
+        XCTAssertFalse(companion.showChooser)
+        companion.letGo()
+        companion.welcome(Cat(name: "Luna"), isStill: true)
+        companion.goHome(isStill: true)
+        companion.clickHouse()                                     // it is at home: you can change it
+        XCTAssertTrue(companion.showChooser)
+    }
+
+    func testAKittenFromBeforeStaysWhereItWas() throws {
+        let defaults = try makeDefaults()
+        defaults.set(try JSONEncoder().encode(Cat(name: "Luna")), forKey: "cat.kitten")
+        defaults.set(true, forKey: "cat.onDesk")
+        XCTAssertEqual(make(defaults).seat, .desk)
+        XCTAssertEqual(make(defaults).doing, .sleeping)
+    }
+
     func testEveryKittenCanBePainted() throws {
         for coat in Cat.Coat.allCases {
             let poses = CatPainter.poses(Cat(coat: coat, bow: .red), tone: .white)
             XCTAssertEqual(poses.count, CatPose.allCases.count, coat.rawValue)
         }
         XCTAssertNotNil(CatPainter.bell(tone: .white))
+        for wool in Wool.allCases { XCTAssertNotNil(CatPainter.ball(wool, tone: .white)) }
+        for color in CushionColor.allCases { XCTAssertNotNil(CatPainter.colored("item_cushion", color.light)) }
     }
 
     func testItRestsWhenNobodyIsLooking() async throws {

@@ -5,6 +5,11 @@ import SwiftUI
 struct CatLook: Equatable {
     var cat: Cat
     var doing: CatCompanion.Doing
+    var seat = CatSeat.desk
+    /// Where its cushion lies, in points of the room picture.
+    var cushion = CatPlace.cushion
+    /// The colour of its ball of yarn.
+    var wool = Wool.red
     var isDozing: Bool
     var rings: Int
     /// The light on the desk.
@@ -41,6 +46,14 @@ enum CatPainter {
 
     static func bell(tone: LightColor) -> CGImage? {
         AppResources.cgImage("cat_bell").flatMap { lit([($0, tone)], size: CGSize(width: $0.width, height: $0.height)) }
+    }
+
+    /// The furry ball of yarn it plays with.
+    static func ball(_ wool: Wool, tone: LightColor) -> CGImage? { colored("cat_ball", wool.light.lit(by: tone)) }
+
+    /// A picture that is nearly white, in a colour.
+    static func colored(_ name: String, _ color: LightColor) -> CGImage? {
+        AppResources.cgImage(name).flatMap { lit([($0, color)], size: CGSize(width: $0.width, height: $0.height)) }
     }
 
     /// Pictures on top of each other, each multiplied by its colour, on a clear background.
@@ -80,8 +93,9 @@ final class CatNSView: NSView {
     /// The kitten itself: it breathes, and is turned over when it walks to the right.
     private let body = CALayer()
     private let bell = CALayer()
+    private let ball = CALayer()
     private var poses: [CatPose: CGImage] = [:]
-    private var painted: (cat: Cat, tone: LightColor)?
+    private var painted: (cat: Cat, tone: LightColor, wool: Wool)?
     private var request = 0
     private var observers: [NSObjectProtocol] = []
     private static let queue = DispatchQueue(label: "room.cat", qos: .userInitiated)
@@ -102,6 +116,8 @@ final class CatNSView: NSView {
         layer?.addSublayer(place)
         place.addSublayer(ground)
         place.addSublayer(body)
+        place.addSublayer(ball)
+        ball.isHidden = true
         for name in [NSWindow.didChangeOcclusionStateNotification, NSApplication.didBecomeActiveNotification,
                      NSApplication.didResignActiveNotification, .NSProcessInfoPowerStateDidChange] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -131,16 +147,20 @@ final class CatNSView: NSView {
     private func refresh(_ old: CatLook?) {
         guard let look else { return }
         if let old, look.rings != old.rings { swingBell() }
-        if painted?.cat.coat != look.cat.coat || painted?.cat.bow != look.cat.bow || painted?.tone != look.tone {
+        if painted?.cat.coat != look.cat.coat || painted?.cat.bow != look.cat.bow || painted?.tone != look.tone || painted?.wool != look.wool {
             request += 1
             let wanted = request
             Self.queue.async { [weak self] in
                 let poses = CatPainter.poses(look.cat, tone: look.tone), bell = CatPainter.bell(tone: look.tone)
+                let ball = CatPainter.ball(look.wool, tone: look.tone)
                 DispatchQueue.main.async {
                     guard let self, wanted == self.request else { return }
                     self.poses = poses
-                    self.painted = (look.cat, look.tone)
-                    self.without { self.bell.contents = bell }
+                    self.painted = (look.cat, look.tone, look.wool)
+                    self.without {
+                        self.bell.contents = bell
+                        self.ball.contents = ball
+                    }
                     self.show(softly: false)
                 }
             }
@@ -158,15 +178,17 @@ final class CatNSView: NSView {
         guard let look, !poses.isEmpty, bounds.width > 0 else { return }
         let room = RoomGeometry(size: bounds.size), desk = CatPlace.desk
         let size = CGSize(width: CatPose.size.width * desk.size * room.scale, height: CatPose.size.height * desk.size * room.scale)
-        var pose = CatPose.sit, spot = desk, isTurned = false
-        switch look.doing {
-        case .home:     (pose, spot) = (look.isDozing ? .doze : .peek, CatPlace.door)
-        case .sitting:  (pose, spot) = (.sit, desk)
-        case .happy:    (pose, spot) = (.happy, desk)
-        case .sleeping: (pose, spot) = (.sleep, desk)
-        case .coming:   (pose, spot, isTurned) = (.walk0, desk, true)
-        case .going:    (pose, spot) = (.walk0, CatPlace.door)
+        let pose = Self.pose(look)
+        var spot: CatPlace.Spot
+        switch look.seat {
+        case .home:    spot = CatPlace.door
+        case .desk:    spot = desk
+        case .cushion: spot = CatPlace.on(look.cushion)
+        case .ledge:   spot = CatPlace.atWindow
         }
+        // The long poses are smaller on their sheet.
+        if pose.isLong { spot.size /= CatPose.long }
+        let isAtWindow = pose == .window
         place.removeAllAnimations()
         body.removeAllAnimations()
         isMoving = false
@@ -177,12 +199,18 @@ final class CatNSView: NSView {
             body.add(fade, forKey: "fade")
         }
         without {
+            body.anchorPoint = CGPoint(x: 0.5, y: CGFloat(isAtWindow ? CatPose.ledge : CatPose.foot))
             body.bounds = CGRect(origin: .zero, size: size)
             body.position = .zero
-            body.transform = CATransform3DMakeScale(isTurned ? -1 : 1, 1, 1)
+            body.transform = CATransform3DIdentity
             body.contents = poses[pose]
             ground.frame = CGRect(x: -size.width * 0.40, y: -size.height * 0.055, width: size.width * 0.80, height: size.height * 0.11)
-            ground.isHidden = look.doing == .home
+            ground.isHidden = look.doing == .home || isAtWindow
+            // Between its front paws.
+            let pixel = size.width / CatPose.size.width, side = 88 * pixel
+            ball.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+            ball.position = CGPoint(x: 12 * pixel, y: 114 * pixel)
+            ball.isHidden = look.doing != .playing && look.doing != .played
             place.position = point(spot, room)
             place.transform = CATransform3DMakeScale(spot.size / desk.size, spot.size / desk.size, 1)
             let area = CatPlace.bell
@@ -190,9 +218,24 @@ final class CatNSView: NSView {
             bell.position = point(.init(x: area.midX, y: area.minY, size: 1), room)
         }
         switch look.doing {
-        case .coming(let start): walk(CatPlace.wayOut, since: start, room)
-        case .going(let start):  walk(CatPlace.wayHome, since: start, room)
+        case .walking(let trip): walk(trip.way, since: trip.start, room)
         default: updateMovement()
+        }
+    }
+
+    private static func pose(_ look: CatLook) -> CatPose {
+        if look.doing.isWalking { return .walk0 }
+        switch (look.seat, look.doing) {
+        case (.home, _):             return look.isDozing ? .doze : .peek
+        case (.ledge, _):            return .window
+        case (.cushion, .sleeping):  return .flat
+        case (.cushion, .happy):     return .lieHappy
+        case (.cushion, .playing):   return .roll
+        case (.cushion, .played):    return .rollHappy
+        case (.cushion, _):          return .lie
+        case (.desk, .sleeping):     return .sleep
+        case (.desk, .sitting):      return .sit
+        case (.desk, _):             return .happy
         }
     }
 
@@ -209,7 +252,7 @@ final class CatNSView: NSView {
         let seconds = CatPlace.seconds(way), passed = Date().timeIntervalSince(start)
         guard passed < seconds else { return }
         let count = max(2, Int(seconds * 24))
-        let spots = (0...count).map { CatPlace.spot(on: way, after: seconds * Double($0) / Double(count)).spot }
+        let stops = (0...count).map { CatPlace.spot(on: way, after: seconds * Double($0) / Double(count)) }, spots = stops.map(\.spot)
         let move = CAKeyframeAnimation(keyPath: "position")
         move.values = spots.map { NSValue(point: point($0, room)) }
         let size = CAKeyframeAnimation(keyPath: "transform.scale")
@@ -219,7 +262,11 @@ final class CatNSView: NSView {
         steps.calculationMode = .discrete
         steps.duration = 0.66
         steps.repeatCount = .infinity
-        for animation in [move, size] {
+        // Turned over where it goes to the right.
+        let turns = CAKeyframeAnimation(keyPath: "transform.scale.x")
+        turns.values = stops.map { $0.goesRight ? -1 : 1 }
+        turns.calculationMode = .discrete
+        for animation in [move, size, turns] {
             animation.duration = seconds
             animation.beginTime = place.convertTime(CACurrentMediaTime(), from: nil) - passed
             animation.fillMode = .both
@@ -228,6 +275,7 @@ final class CatNSView: NSView {
         place.add(move, forKey: "move")
         place.add(size, forKey: "size")
         body.add(steps, forKey: "steps")
+        body.add(turns, forKey: "turns")
         isMoving = true
     }
 
@@ -244,8 +292,11 @@ final class CatNSView: NSView {
         guard wanted != isMoving else { return }
         isMoving = wanted
         body.removeAnimation(forKey: "breath")
-        body.removeAnimation(forKey: "blink")
+        for key in ["blink", "play", "tail"] { body.removeAnimation(forKey: key) }
+        ball.removeAnimation(forKey: "play")
         guard wanted else { return }
+        if look.doing == .playing { return playWithTheBall() }
+        if look.seat == .ledge { swayTail(isHappy: look.doing == .happy) }
         let breath = CABasicAnimation(keyPath: "transform.scale.y")
         breath.fromValue = 1
         breath.toValue = look.doing == .sleeping ? 1.022 : 1.012
@@ -257,8 +308,9 @@ final class CatNSView: NSView {
         body.add(breath, forKey: "breath")
 
         let isAwakeAtHome = look.doing == .home && !look.isDozing
-        guard look.doing == .sitting || isAwakeAtHome,
-              let open = poses[isAwakeAtHome ? .peek : .sit], let closed = poses[isAwakeAtHome ? .doze : .blink] else { return }
+        guard look.doing == .sitting || isAwakeAtHome else { return }
+        let eyes: (open: CatPose, closed: CatPose) = isAwakeAtHome ? (.peek, .doze) : look.seat == .cushion ? (.lie, .lieBlink) : (.sit, .blink)
+        guard let open = poses[eyes.open], let closed = poses[eyes.closed] else { return }
         let blink = CAKeyframeAnimation(keyPath: "contents")
         blink.values = [open, closed, open, closed, open]
         blink.keyTimes = [0, 0.38, 0.393, 0.80, 0.813, 1]          // twice in 13 seconds
@@ -267,6 +319,53 @@ final class CatNSView: NSView {
         blink.repeatCount = .infinity
         blink.preferredFrameRateRange = Self.calm
         body.add(blink, forKey: "blink")
+    }
+
+    /// Its paws and the ball go up and down in turn, and it rocks a little.
+    private func playWithTheBall() {
+        guard let one = poses[.roll], let other = poses[.reach] else { return }
+        let paws = CAKeyframeAnimation(keyPath: "contents")
+        paws.values = [one, other, one]
+        paws.keyTimes = [0, 0.5, 1]                   // one picture melts into the other
+        let rock = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        rock.values = [0, 0.030, 0, -0.022, 0]
+        let play = CAAnimationGroup()
+        play.animations = [paws, rock]
+        paws.duration = 1.0
+        paws.repeatCount = 2
+        rock.duration = 2.0
+        play.duration = 2.0
+        play.repeatCount = .infinity
+        play.preferredFrameRateRange = CAFrameRateRange(minimum: 12, maximum: 24, preferred: 20)
+        body.add(play, forKey: "play")
+
+        let toss = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        toss.values = [0, ball.bounds.height * 0.20, 0]
+        toss.keyTimes = [0, 0.5, 1]
+        toss.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeIn)]
+        toss.duration = 1.0
+        let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+        spin.byValue = Double.pi
+        spin.duration = 2.0
+        let bounce = CAAnimationGroup()
+        toss.repeatCount = 2
+        bounce.animations = [toss, spin]
+        bounce.duration = 2.0
+        bounce.repeatCount = .infinity
+        bounce.preferredFrameRateRange = play.preferredFrameRateRange
+        ball.add(bounce, forKey: "play")
+    }
+
+    /// Asleep, the tail moves a little now and then; when it is petted, it does so at once.
+    private func swayTail(isHappy: Bool) {
+        guard let still = poses[.window], let moved = poses[.windowTail] else { return }
+        let sway = CAKeyframeAnimation(keyPath: "contents")
+        sway.values = isHappy ? [still, moved, still, moved, still] : [still, still, moved, still]
+        sway.keyTimes = isHappy ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.74, 0.86, 1]
+        sway.duration = isHappy ? 2.4 : 11
+        sway.repeatCount = .infinity
+        sway.preferredFrameRateRange = Self.calm
+        body.add(sway, forKey: "tail")
     }
 
     private func swingBell() {

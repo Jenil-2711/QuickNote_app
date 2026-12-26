@@ -14,6 +14,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
+- **A cushion and a window ledge for the kitten**: click one, and the kitten walks there. On the cushion it lies flat, sleeps, and plays with a ball of yarn when you click it. On the ledge it sleeps facing the window. A click on its house sends it home. It is happy for a moment when you finish a note.
 - **Board backgrounds**: cork, dark cork, green felt, chalkboard, linen or a white pinboard, for each board.
 - After a goodbye, the kitten can come back as it was, and a message says where.
 - **Yarn between notes**: move the mouse over a note, and pull a string from one of its four points to a point of another note. It follows its notes and is made of red or natural wool.

@@ -83,7 +83,7 @@ struct BoardView: View {
                     .opacity(move.opacity)
 
                 // The pencils and other things stand in front of the resting board.
-                if !move.isLifted && desk.mode == .off && RoomBackground.hasThingsInFront(desk.layout) {
+                if !move.isLifted && desk.mode == .off && RoomBackground.hasThingsInFront(desk.shown) {
                     let strip = room.rect(RoomRenderer.front)
                     RoomBackground(part: .front)
                         .frame(width: strip.width, height: strip.height)

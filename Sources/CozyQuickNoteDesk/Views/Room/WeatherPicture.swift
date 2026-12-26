@@ -9,6 +9,8 @@ struct WeatherLook: Equatable {
     var desk: DeskLayout?
     /// So do its leaves.
     var season: Season?
+    /// And the ledge of the kitten.
+    var hasKitten = false
     var moves: Bool
 }
 
@@ -80,7 +82,7 @@ final class WeatherNSView: NSView {
         let wanted = request
         let renderer = renderer
         Self.queue.async { [weak self] in
-            let free = renderer.freeGlass(look.desk, season: look.season)
+            let free = renderer.freeGlass(look.desk, season: look.season, hasHouse: look.hasKitten)
             let painted = WeatherSheet.sheets(for: look.weather).map { ($0, renderer.paint($0, look.sky)) }
             DispatchQueue.main.async {
                 guard let self, wanted == self.request else { return }

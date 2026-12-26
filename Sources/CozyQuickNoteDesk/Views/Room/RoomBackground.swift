@@ -73,7 +73,7 @@ struct RoomBackground: View {
             .overlay {
                 if part == .room, !isBlurred, let window = scene.look, window.view.isWindow, !WeatherSheet.sheets(for: window.weather).isEmpty {
                     WeatherPicture(look: WeatherLook(weather: window.weather, sky: Sky(in: daylight),
-                                                     desk: desk.isEditing ? nil : desk.layout, season: season.current,
+                                                     desk: desk.isEditing ? nil : desk.shown, season: season.current, hasKitten: companion.cat != nil,
                                                      moves: scene.weatherMoves && !reduceMotion))
                 }
             }
@@ -95,7 +95,7 @@ struct RoomBackground: View {
             mode: mode,
             speed: lighting.lightsSpeed, blurred: isBlurred,
             // The board looks the same whatever stands around it.
-            desk: part == .board ? .standard : desk.isEditing && !isBlurred ? nil : desk.layout,
+            desk: part == .board ? .standard : desk.isEditing && !isBlurred ? nil : desk.shown,
             lampFrame: desk.layout.frame(of: .lamp),
             shelf: part == .room ? shelf.content : .empty,
             window: part == .room ? scene.look : nil,

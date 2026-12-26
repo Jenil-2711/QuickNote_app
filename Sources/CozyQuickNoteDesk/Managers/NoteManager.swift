@@ -50,6 +50,8 @@ final class NoteManager: ObservableObject {
     private let defaults: UserDefaults
     /// Plays a soft sound; set by the app, silent in tests.
     var play: @MainActor (SoundEffect) -> Void = { _ in }
+    /// You ticked a note; the kitten is happy about it.
+    var onDone: @MainActor () -> Void = {}
 
     private let store: NoteStoring
     private let saveDelay: TimeInterval
@@ -270,6 +272,7 @@ final class NoteManager: ObservableObject {
     func complete(id: UUID, afterFade seconds: TimeInterval) {
         completing.insert(id)
         play(.tick)
+        onDone()
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard let self, self.completing.contains(id) else { return }
@@ -473,6 +476,7 @@ final class NoteManager: ObservableObject {
             }
         }
         play(.tick)
+        onDone()
         saveNow()
     }
 

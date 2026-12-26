@@ -72,6 +72,21 @@ final class RoomPaintingTests: XCTestCase {
         XCTAssertGreaterThan(try average(renderer.board(day, .felt), surface).green, try average(renderer.board(day, .felt), surface).red)
     }
 
+    func testTheCushionAndTheLedgeComeWithTheKitten() throws {
+        let day = light(LightColor(red: 1, green: 1, blue: 1)), sea = WindowLook(view: .sea, weather: .clear)
+        let cushion = CatPlace.part(CatPlace.cushion.insetBy(dx: 60, dy: 40)), plank = CatPlace.part(CGRect(x: 1870, y: 903, width: 100, height: 8))
+        var desk = DeskLayout.standard
+        let without = renderer.picture(day, desk: desk, window: sea, blurred: false)
+        desk.cushion = .blue
+        let blue = renderer.picture(day, desk: desk, window: sea, catName: "Mo", blurred: false)
+        desk.cushion = .pink
+        let pink = renderer.picture(day, desk: desk, window: sea, catName: "Mo", blurred: false)
+        XCTAssertGreaterThan(try average(blue, cushion).blue, try average(without, cushion).blue + 0.1)
+        XCTAssertGreaterThan(try average(pink, cushion).red, try average(blue, cushion).red + 0.1)
+        XCTAssertGreaterThan(try average(blue, plank).red, try average(blue, plank).blue + 0.1)              // wood in front of the sea
+        XCTAssertLessThan(try average(without, plank).red, try average(without, plank).blue)
+    }
+
     func testOnlyTheThingsStandInFrontOfTheBoard() throws {
         let day = light(LightColor(red: 1, green: 1, blue: 1))
         let picture = try XCTUnwrap(renderer.thingsInFront(day, desk: .standard))

@@ -88,7 +88,7 @@ final class RoomLightingTests: XCTestCase {
             XCTAssertTrue(CGRect(x: 0, y: 0, width: 1, height: 1).contains(frame), "\(item)")
             XCTAssertFalse(frame.intersects(cork), "\(item)")
         }
-        XCTAssertEqual(Set(RoomLayout.items.map(\.item)), Set(DeskItem.allCases))
+        XCTAssertEqual(Set(RoomLayout.items.map(\.item)), Set(DeskItem.allCases.filter { $0 != .cushion }))
         XCTAssertFalse(RoomLayout.switchboard.intersects(cork))
     }
 

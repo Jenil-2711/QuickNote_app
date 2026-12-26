@@ -6,6 +6,7 @@ struct CatLayer: View {
     @ObservedObject private var companion = CatCompanion.shared
     @ObservedObject private var lighting = RoomLighting.shared
     @ObservedObject private var desk = DeskArrangement.shared
+    @ObservedObject private var basket = YarnBasket.shared
     @Environment(\.daylight) private var daylight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -14,16 +15,22 @@ struct CatLayer: View {
             let tone = Daylight.onDesk(in: daylight, lamp: lighting.lampOn && !desk.layout.isPutAway(.lamp) ? lighting.lampLevel : 0,
                                        bulbs: lighting.lightsOn && lighting.lightsMode != .flow ? lighting.lightsLevel : 0, bulbsColor: lighting.lightsColor)
             ZStack(alignment: .topLeading) {
-                CatPicture(look: CatLook(cat: cat, doing: companion.doing, isDozing: companion.isDozing, rings: companion.rings,
+                CatPicture(look: CatLook(cat: cat, doing: companion.doing, seat: companion.seat, cushion: cushion, wool: basket.wool, isDozing: companion.isDozing, rings: companion.rings,
                                          tone: tone, moves: !reduceMotion))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
 
                 spot(CatPlace.house) {
-                    Button { companion.showChooser = true } label: { Color.clear.contentShape(Rectangle()) }
+                    Button { companion.clickHouse(isStill: reduceMotion) } label: { Color.clear.contentShape(Rectangle()) }
                         .buttonStyle(.plain)
-                        .help("\(cat.name)’s house: change the kitten")
+                        .contextMenu {
+                            Button("Send \(cat.name) Home") { companion.goHome(isStill: reduceMotion) }
+                                .disabled(companion.seat == .home || companion.doing.isWalking)
+                            Button("Change the Kitten…") { companion.showChooser = true }
+                        }
+                        .help(companion.seat == .home ? "\(cat.name)’s house: change the kitten" : "\(cat.name)’s house: click, and \(cat.name) goes home")
                         .accessibilityLabel("\(cat.name)’s house")
+                        .accessibilityAction(named: "Change the kitten") { companion.showChooser = true }
                 }
                 spot(CatPlace.bell.insetBy(dx: -8, dy: -3)) {
                     Button { companion.ring(isStill: reduceMotion) } label: { Color.clear.contentShape(Rectangle()) }
@@ -31,17 +38,47 @@ struct CatLayer: View {
                         .help("Ring for \(cat.name)")
                         .accessibilityLabel("Ring for \(cat.name)")
                 }
+                if companion.seat != .cushion && !desk.layout.isPutAway(.cushion) {
+                    way(to: .cushion, cushion, "\(cat.name)’s cushion: click, and \(cat.name) lies down there")
+                }
+                if companion.seat != .ledge {
+                    way(to: .ledge, CatPlace.ledge.insetBy(dx: 0, dy: -14), "\(cat.name)’s place at the window: click, and \(cat.name) sleeps there")
+                }
                 if companion.doing != .home && !companion.doing.isWalking { kitten(cat) }
             }
             .frame(width: room.size.width, height: room.size.height, alignment: .topLeading)
+            .onChange(of: desk.layout.isPutAway(.cushion)) { if $0 { companion.cushionIsGone() } }
+        }
+    }
+
+    /// Where the cushion lies now, in points of the room picture.
+    private var cushion: CGRect { CatPlace.inRoom(desk.layout.frame(of: .cushion)) }
+
+    private func way(to seat: CatSeat, _ area: CGRect, _ help: String) -> some View {
+        spot(area) {
+            Button { companion.go(to: seat, isStill: reduceMotion) } label: { Color.clear.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .help(help)
+                .accessibilityLabel(help)
+        }
+    }
+
+    /// Where the kitten is seen, in points of the room picture.
+    private var kittenArea: CGRect {
+        func around(_ place: CatPlace.Spot, _ width: CGFloat, _ height: CGFloat) -> CGRect {
+            CGRect(x: place.x - width / 2, y: place.y - height, width: width, height: height)
+        }
+        switch companion.seat {
+        case .cushion: return around(CatPlace.on(cushion), 270, 165)
+        case .ledge:   return around(CatPlace.atWindow, 110, 130)
+        case .desk, .home: return companion.doing == .sleeping ? around(CatPlace.desk, 190, 120) : around(CatPlace.desk, 140, 190)
         }
     }
 
     /// A click pets it; press and hold sends it home.
     private func kitten(_ cat: Cat) -> some View {
-        let isAsleep = companion.doing == .sleeping, place = CatPlace.desk
-        let width: CGFloat = isAsleep ? 190 : 140, height: CGFloat = isAsleep ? 120 : 190
-        return spot(CGRect(x: place.x - width / 2, y: place.y - height, width: width, height: height)) {
+        let isAsleep = companion.doing == .sleeping
+        return spot(kittenArea) {
             Color.clear
                 .contentShape(Rectangle())
                 .gesture(LongPressGesture(minimumDuration: 0.8).onEnded { _ in companion.goHome(isStill: reduceMotion) }
@@ -49,6 +86,7 @@ struct CatLayer: View {
                 .contextMenu {
                     Button("Pet \(cat.name)") { companion.pet() }
                     Button("Send \(cat.name) Home") { companion.goHome(isStill: reduceMotion) }
+                    SeatItems(cat: cat, isStill: reduceMotion)
                     Button("Change the Kitten…") { companion.showChooser = true }
                 }
                 .help("Click to pet \(cat.name), press and hold to send it home")
@@ -63,6 +101,23 @@ struct CatLayer: View {
     private func spot<Content: View>(_ area: CGRect, @ViewBuilder _ content: () -> Content) -> some View {
         let frame = room.rect(CatPlace.part(area))
         return content().frame(width: frame.width, height: frame.height).offset(x: frame.minX, y: frame.minY)
+    }
+}
+
+/// The other places to which the kitten can go.
+struct SeatItems: View {
+    let cat: Cat
+    let isStill: Bool
+    @ObservedObject private var companion = CatCompanion.shared
+    @ObservedObject private var desk = DeskArrangement.shared
+
+    var body: some View {
+        if companion.seat != .cushion && !desk.layout.isPutAway(.cushion) {
+            Button("To the Cushion") { companion.go(to: .cushion, isStill: isStill) }.disabled(companion.doing.isWalking)
+        }
+        if companion.seat != .ledge {
+            Button("To the Window") { companion.go(to: .ledge, isStill: isStill) }.disabled(companion.doing.isWalking)
+        }
     }
 }
 
@@ -164,6 +219,25 @@ struct CatChooser: View {
                         .buttonStyle(.plain)
                         .help(bow.label)
                         .accessibilityLabel(bow.label)
+                        .accessibilityAddTraits(isChosen ? .isSelected : [])
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                HStack(spacing: 10) {
+                    Text("Cushion").font(Theme.serif(14))
+                    ForEach(CushionColor.allCases) { color in
+                        let isChosen = draft.cushion == color
+                        Button { draft.cushion = color } label: {
+                            Capsule()
+                                .fill(color.light.color)
+                                .overlay(Capsule().strokeBorder(Theme.walnut.opacity(isChosen ? 0.9 : 0.3), lineWidth: isChosen ? 2.5 : 1))
+                                .frame(width: 40, height: 20)
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .help(color.label)
+                        .accessibilityLabel("\(color.label) cushion")
                         .accessibilityAddTraits(isChosen ? .isSelected : [])
                     }
                     Spacer(minLength: 0)

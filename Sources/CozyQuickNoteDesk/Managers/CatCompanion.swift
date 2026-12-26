@@ -5,23 +5,31 @@ import SwiftUI
 final class CatCompanion: ObservableObject {
     static let shared = CatCompanion()
 
+    /// On its way from one seat to another since `start`.
+    struct Walk: Equatable {
+        let from: CatSeat
+        let to: CatSeat
+        /// Where the cushion lay when it set out.
+        let cushion: CGRect
+        let start: Date
+        var way: [CatPlace.Leg] { CatPlace.way(from: from, to: to, cushion: cushion) }
+    }
+
     enum Doing: Equatable {
         case home, sitting, sleeping, happy
-        /// On its way since that moment.
-        case coming(Date), going(Date)
+        /// On its back with the ball of yarn, and then content, with closed eyes.
+        case playing, played
+        case walking(Walk)
 
-        var isWalking: Bool {
-            switch self {
-            case .coming, .going: return true
-            default: return false
-            }
-        }
+        var isWalking: Bool { if case .walking = self { return true } else { return false } }
     }
 
     @Published private(set) var cat: Cat? {
         didSet { defaults.set(cat.flatMap { try? JSONEncoder().encode($0) }, forKey: "cat.kitten") }
     }
     @Published private(set) var doing: Doing
+    /// Where it is, or where it is going.
+    @Published private(set) var seat: CatSeat
     /// At home it looks out for a while, and then dozes.
     @Published private(set) var isDozing = true
     /// Counts the rings, so that the bell swings each time.
@@ -37,6 +45,8 @@ final class CatCompanion: ObservableObject {
 
     /// Replaced in tests.
     var play: (SoundEffect) -> Void = { _ in }
+    /// Where the cushion lies now; set in `init`.
+    var cushionPlace: () -> CGRect = { CatPlace.cushion }
     private let defaults: UserDefaults
     private var mood = CatMood()
     private var next: Task<Void, Never>?
@@ -46,10 +56,14 @@ final class CatCompanion: ObservableObject {
         self.defaults = defaults
         let known = defaults.data(forKey: "cat.kitten").flatMap { try? JSONDecoder().decode(Cat.self, from: $0) }
         cat = known
-        doing = defaults.bool(forKey: "cat.onDesk") ? .sleeping : .home
+        // Before there was a cushion, only this was remembered.
+        let place = defaults.string(forKey: "cat.seat").flatMap(CatSeat.init) ?? (defaults.bool(forKey: "cat.onDesk") ? .desk : .home)
+        seat = place
+        doing = place == .home ? .home : .sleeping
         soundOn = defaults.object(forKey: "cat.sound") as? Bool ?? true
         wasAsked = defaults.bool(forKey: "cat.asked")
         play = { SoundEffects.shared.play($0, evenWhenOff: true) }
+        cushionPlace = { CatPlace.inRoom(DeskArrangement.shared.layout.frame(of: .cushion)) }
     }
 
     var shouldAsk: Bool { cat == nil && !wasAsked }
@@ -67,8 +81,8 @@ final class CatCompanion: ObservableObject {
         wasAsked = true
         cat = new
         if isNew {
-            settle(.home)
-            come(isStill: isStill)
+            settle(.home, at: .home)
+            go(to: .desk, isStill: isStill)
         }
     }
 
@@ -77,7 +91,7 @@ final class CatCompanion: ObservableObject {
         quiet?.cancel()
         if let cat { defaults.set(try? JSONEncoder().encode(cat), forKey: "cat.before") }
         cat = nil
-        settle(.home)
+        settle(.home, at: .home)
     }
 
     // MARK: - What you can do
@@ -87,44 +101,77 @@ final class CatCompanion: ObservableObject {
         guard cat != nil else { return }
         rings += 1
         if soundOn { play(.bell) }
-        if doing == .home {
-            isDozing = false
-            after(isStill ? 0.2 : 0.8) { $0.come(isStill: isStill) }
-        }
+        guard seat != .desk, !doing.isWalking else { return }
+        isDozing = false
+        after(isStill ? 0.2 : 0.8) { $0.go(to: .desk, isStill: isStill) }
     }
 
+    /// It is happy; on the cushion it rolls over and plays.
     func pet() {
         guard cat != nil, doing != .home, !doing.isWalking else { return }
         if mood.pet(), soundOn { play(.meow) }
+        switch seat {
+        case .cushion:
+            if doing == .playing { return }
+            doing = .playing
+            after(6) { companion in
+                companion.doing = .played
+                companion.after(2.4) { $0.settle(.sitting, at: .cushion) }
+            }
+        case .ledge:
+            doing = .happy
+            after(2.4) { $0.settle(.sleeping, at: .ledge) }
+        case .desk, .home:
+            doing = .happy
+            after(2.4) { $0.settle(.sitting, at: .desk) }
+        }
+    }
+
+    /// You finished a note: it is happy for a moment, without a sound, and then does what it did before.
+    func noteDone() {
+        guard cat != nil, seat == .desk || seat == .cushion, doing == .sitting || doing == .sleeping else { return }
+        let before = doing, place = seat
         doing = .happy
-        after(2.4) { $0.settle(.sitting) }
+        after(2.4) { $0.settle(before, at: place) }
+    }
+
+    /// A click on its house: it goes home. When it is there already, the panel to change it opens.
+    func clickHouse(isStill: Bool = false) {
+        if doing.isWalking { return }
+        if seat == .home { showChooser = true } else { goHome(isStill: isStill) }
     }
 
     /// Press and hold: it walks home.
-    func goHome(isStill: Bool = false) {
-        guard cat != nil, doing != .home, !doing.isWalking else { return }
-        if isStill { return settle(.home) }
+    func goHome(isStill: Bool = false) { go(to: .home, isStill: isStill) }
+
+    /// It walks to one of its places. While it is on its way, it finishes that first.
+    func go(to target: CatSeat, isStill: Bool = false) {
+        guard cat != nil, target != seat, !doing.isWalking else { return }
+        let arrived: Doing = target == .home ? .home : target == .ledge ? .sleeping : .sitting
+        if isStill { return settle(arrived, at: target) }
         quiet?.cancel()
-        doing = .going(Date())
-        after(CatPlace.seconds(CatPlace.wayHome)) { $0.settle(.home) }
-    }
-
-    private func come(isStill: Bool) {
-        guard cat != nil, doing == .home else { return }
-        if isStill { return settle(.sitting) }
-        doing = .coming(Date())
-        after(CatPlace.seconds(CatPlace.wayOut)) { $0.settle(.sitting) }
-    }
-
-    /// It falls asleep when nothing happened for a while; sooner when it is dark or you are working.
-    private func settle(_ new: Doing) {
-        doing = new
         isDozing = false
-        defaults.set(new != .home, forKey: "cat.onDesk")
+        let walk = Walk(from: seat, to: target, cushion: cushionPlace(), start: Date())
+        doing = .walking(walk)
+        seat = target
+        after(CatPlace.seconds(walk.way)) { $0.settle(arrived, at: target) }
+    }
+
+    /// Its cushion was put away: it sits on the desk instead.
+    func cushionIsGone() {
+        if seat == .cushion { next?.cancel(); settle(.sitting, at: .desk) }
+    }
+
+    /// It falls asleep when nothing happened for a while; sooner on its cushion, or when you are working.
+    private func settle(_ new: Doing, at place: CatSeat) {
+        doing = new
+        seat = place
+        isDozing = false
+        defaults.set(place.rawValue, forKey: "cat.seat")
         quiet?.cancel()
         guard cat != nil else { return }
         quiet = Task { @MainActor [weak self] in
-            let minutes = FocusTimer.shared.clock?.isRunning == true ? 1.0 : 6.0
+            let minutes = place == .cushion ? 1.5 : FocusTimer.shared.clock?.isRunning == true ? 1.0 : 6.0
             try? await Task.sleep(nanoseconds: UInt64(minutes * 60 * 1_000_000_000))
             guard !Task.isCancelled, let self else { return }
             if self.doing == .sitting { self.doing = .sleeping }

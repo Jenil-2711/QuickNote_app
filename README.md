@@ -71,7 +71,7 @@ A leaf appears in the menu bar and the shortcut works from any app.
 - 📷 **Pictures on notes**: drag one in or press `⌘V`, on the board and on the leaf. Everything stays on your Mac.
 - 🗂️ **Several boards**: for example Home, College and Ideas, as paper tabs on the board (`⌃⌘1` to `⌃⌘8`), each on cork, felt, linen, a chalkboard or a white pinboard.
 - 🍂 **Seasons**: blossoms in spring, red leaves in autumn, a little snow in winter. They follow the calendar where you are.
-- 🐱 **A kitten**, only if you say yes: it has a little house on the wall, comes when you ring for it, likes to be petted, and otherwise is quiet.
+- 🐱 **A kitten**, only if you say yes: it has a little house on the wall, comes when you ring for it, likes to be petted, plays on its cushion, sleeps at the window, and otherwise is quiet.
 - ⏱️ **Focus timer**: a small clock on the desk shows how much of your round is left, and ends it softly.
 - 🧱 **Walls**: cream, dark wood, brick, hexagons with light behind them, or your own picture.
 - 🪟 **A window with a view**: sea, mountains, hills, city or your own picture, with the weather you choose. Nothing is looked up on the internet.

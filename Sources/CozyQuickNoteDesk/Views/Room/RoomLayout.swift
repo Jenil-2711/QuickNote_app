@@ -49,7 +49,8 @@ enum RoomLayout {
     ]
 
     static func frame(of item: DeskItem) -> CGRect {
-        items.first { $0.item == item }?.frame ?? .zero
+        if item == .cushion { return CatPlace.part(CatPlace.cushion) }
+        return items.first { $0.item == item }?.frame ?? .zero
     }
 
     /// Points on the lamp, as fractions (0...1) of its own frame: the middle of its shade, and the middle
@@ -76,4 +77,6 @@ enum RoomLayout {
 /// The things on the desk. The picture of each is Resources/item_<name>.png.
 enum DeskItem: String, CaseIterable {
     case lamp, pencils, mug, books, notebook, pen, remote, clock, plant
+    /// Only when there is a kitten (item_cushion.png is made by scripts/generate_cat.py).
+    case cushion
 }

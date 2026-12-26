@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ShortcutSettings.search.applyAtLaunch()
 
         NoteManager.shared.play = { SoundEffects.shared.play($0) }
+        NoteManager.shared.onDone = { CatCompanion.shared.noteDone() }
 
         // Reminders: a click on a notification opens its note, and the schedule is refreshed.
         if SystemReminders.isAvailable {
