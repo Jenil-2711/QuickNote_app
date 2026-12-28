@@ -57,6 +57,7 @@ struct NotesSettings: View {
             WoolItems()
         }
         LockChoices()
+        SafeChoices()
         SettingsGroup(title: "Boards") {
             ForEach(manager.boards) { board in
                 HStack(spacing: 12) {

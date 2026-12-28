@@ -122,6 +122,20 @@ if $INSTALL; then
   sleep 1
   rm -rf "/Applications/$NAME.app"
   cp -R "$APP" "/Applications/"
+  # Signed with your own free certificate, if this Mac has one, macOS recognises the app after each update, and the
+  # Keychain does not ask for your password again. Only this copy: a certificate contains the name of its owner,
+  # so the disk image and the zip above stay without it.
+  IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | awk '/"Apple Development/ && !found++ {print $2}' || true)"
+  if [[ -n "$IDENTITY" ]]; then
+    if codesign --force --sign "$IDENTITY" "/Applications/$NAME.app" > /dev/null 2>&1 \
+       && codesign --verify --strict "/Applications/$NAME.app" 2>/dev/null; then
+      echo "  ✓ signed for this Mac with your certificate"
+    else
+      echo "  ⚠︎ your certificate could not be used; the app works without it"
+      rm -rf "/Applications/$NAME.app"
+      cp -R "$APP" "/Applications/"
+    fi
+  fi
   xattr -dr com.apple.quarantine "/Applications/$NAME.app" 2>/dev/null || true
   # The disk image and zip already hold the app, so drop the extra copy (it would show up twice in Spotlight).
   rm -rf "$APP"

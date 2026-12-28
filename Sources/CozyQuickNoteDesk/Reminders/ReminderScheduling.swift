@@ -82,9 +82,9 @@ final class SystemReminders: ReminderScheduling, @unchecked Sendable {
         return settings.authorizationStatus != .denied
     }
 
-    /// With the lock switched on, a reminder does not show the words of its note.
+    /// With the lock or encryption switched on, the words of a note do not go to macOS.
     static func body(for text: String, defaults: UserDefaults = .standard) -> String {
-        defaults.bool(forKey: "lock.on") ? "You have a reminder." : preview(of: text)
+        defaults.bool(forKey: NotesLock.onKey) || defaults.bool(forKey: NotesSafe.onKey) ? "You have a reminder." : preview(of: text)
     }
 
     static func preview(of text: String) -> String {

@@ -70,6 +70,8 @@ final class NoteManager: ObservableObject {
     private var remindersNeedRefresh = false
     /// True while the notes file exists but could not be read; it is tried again before each save.
     private var earlierNotesMissing = false
+    /// The notes are encrypted and this Mac does not have their key. Nothing is written until it is there.
+    @Published private(set) var needsKey = false
     /// Notes that were just ticked and are still fading on the board.
     private var completing: Set<UUID> = []
 
@@ -89,7 +91,7 @@ final class NoteManager: ObservableObject {
             allBoards = file.boards
             yarns = file.yarns
         } catch {
-            loadNotice = error.localizedDescription
+            if case NoteStoreError.needsKey = error { (earlierNotesMissing, needsKey) = (true, true) } else { loadNotice = error.localizedDescription }
             if case NoteStoreError.unreadable = error { earlierNotesMissing = true }
         }
     }
@@ -816,14 +818,40 @@ final class NoteManager: ObservableObject {
             show(board.id)
             earlierNotesMissing = false
             loadNotice = nil
+            needsKey = false
             reminders.syncAll(notes)
             planReminderSweep()
+        } catch NoteStoreError.needsKey {
+            needsKey = true
         } catch NoteStoreError.unreadable {
             // Still closed; the store moves it aside before anything replaces it.
         } catch {
             earlierNotesMissing = false
             loadNotice = error.localizedDescription
         }
+    }
+
+    // MARK: - Encryption
+
+    /// The key may be there now.
+    func openAgain() {
+        guard needsKey else { return }
+        recoverEarlierNotes()
+        if !needsKey, !notes.isEmpty { saveNow() }
+    }
+
+    func recover(with key: RecoveryKey) throws {
+        guard let file = store as? JSONNoteStore else { return }
+        try file.recover(with: key)
+        openAgain()
+    }
+
+    /// Goes on without the encrypted notes, which are kept beside the new ones.
+    func beginWithoutLockedNotes() throws {
+        guard needsKey, let file = store as? JSONNoteStore else { return }
+        try file.setLockedNotesAside()
+        (needsKey, earlierNotesMissing, warning) = (false, false, nil)
+        if !notes.isEmpty { saveNow() }
     }
 
     // MARK: - Reminders

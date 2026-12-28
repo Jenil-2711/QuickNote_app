@@ -16,7 +16,7 @@ Nobody who sits down at your Mac or looks over your shoulder can read your notes
 The board, Archive, Trash, search, the names of boards, your own templates, the list of backups, and the words in reminders. New notes can still be written on the leaf or pinned with the shortcut; they are hidden at once.
 
 ## What it does not do
-The file with the notes is not encrypted by this. Someone who uses your Mac account can still open the file.
+The file with the notes is not encrypted by this. Someone who uses your Mac account can still open the file, unless [encryption](64-encrypted-notes.md) is on.
 
 ## Design choices
 - Behind closed curtains the board does not exist: it is not drawn, and a screen reader cannot find it either.

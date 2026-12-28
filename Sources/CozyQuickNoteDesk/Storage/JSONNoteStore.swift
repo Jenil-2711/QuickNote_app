@@ -19,6 +19,8 @@ enum NoteStoreError: LocalizedError {
     case unreadable(reason: String)
     /// The existing file could not be copied or moved to safety, so it was left alone and nothing was saved.
     case cannotProtectExistingFile(reason: String)
+    /// The notes are encrypted, and this Mac does not have the key.
+    case needsKey
 
     var errorDescription: String? {
         switch self {
@@ -29,6 +31,8 @@ enum NoteStoreError: LocalizedError {
             return "The notes file was damaged. It was set aside as \(url.lastPathComponent) and was not deleted."
         case .unreadable(let reason):
             return "Your notes file could not be opened (\(reason)). It has not been changed. If you write new notes before it can be opened again, the old file is kept beside them as notes.unreadable-<date>.json."
+        case .needsKey:
+            return "your notes are encrypted, and the recovery key is needed to open them"
         case .cannotProtectExistingFile(let reason):
             return "your earlier notes file could not be moved to safety, so it was left untouched: \(reason)"
         }
@@ -71,11 +75,13 @@ final class JSONNoteStore: NoteStoring {
     private static let currentVersion = 6
 
     let fileURL: URL
+    private let safe: NotesSafe
 
     /// What must happen to the file on disk before it may be replaced.
     private enum Protection {
         case none
         case moveAside         // its notes were never loaded: replacing it would lose them
+        case refuse            // it is encrypted and could not be opened: nothing may take its place
         case copyFirst(Int)    // written in another format: a copy is kept, whatever this version makes of it
     }
     private var protection = Protection.none
@@ -87,7 +93,8 @@ final class JSONNoteStore: NoteStoring {
         return base.appendingPathComponent("CozyQuickNoteDesk", isDirectory: true)
     }
 
-    init(directory: URL = JSONNoteStore.defaultDirectory, fileName: String = "notes.json") {
+    init(directory: URL = JSONNoteStore.defaultDirectory, fileName: String = "notes.json", safe: NotesSafe = .shared) {
+        self.safe = safe
         self.fileURL = directory.appendingPathComponent(fileName)
     }
 
@@ -105,10 +112,13 @@ final class JSONNoteStore: NoteStoring {
             throw NoteStoreError.unreadable(reason: error.localizedDescription)
         }
         do {
-            let file = try Self.makeDecoder().decode(FileFormat.self, from: data)
+            let file = try Self.makeDecoder().decode(FileFormat.self, from: safe.open(data))
             if file.version > Self.currentVersion { protection = .copyFirst(file.version) }
             openedVersion = file.version
             return file.file
+        } catch SafeProblem.needsKey {
+            protection = .refuse
+            throw NoteStoreError.needsKey
         } catch {
             let moved = try? setAside(as: "damaged")
             if moved == nil { protection = .moveAside }
@@ -117,8 +127,21 @@ final class JSONNoteStore: NoteStoring {
     }
 
     /// The contents of a notes file or a backup.
-    static func file(in data: Data) throws -> NotesFile {
-        try makeDecoder().decode(FileFormat.self, from: data).file
+    static func file(in data: Data, safe: NotesSafe = .shared) throws -> NotesFile {
+        try makeDecoder().decode(FileFormat.self, from: safe.open(data)).file
+    }
+
+    /// The recovery key opens the notes, and is remembered on this Mac.
+    func recover(with key: RecoveryKey) throws {
+        try safe.recover(Data(contentsOf: fileURL), with: key)
+    }
+
+    /// Begins without the encrypted notes. They are kept beside the new ones.
+    func setLockedNotesAside() throws {
+        if FileManager.default.fileExists(atPath: fileURL.path) { try setAside(as: "locked") }
+        protection = .none
+        openedVersion = nil
+        safe.letGo()
     }
 
     func save(_ notes: [Note]) throws { try save(NotesFile(notes: notes)) }
@@ -129,7 +152,7 @@ final class JSONNoteStore: NoteStoring {
             withIntermediateDirectories: true
         )
         let new = FileFormat(file, atLeast: openedVersion ?? 1)
-        let data = try makeEncoder().encode(new)
+        let data = try safe.seal(makeEncoder().encode(new))
         // The first extra board, picture or string changes the format: the file from before it is kept.
         if case .none = protection, let openedVersion, openedVersion < new.version { protection = .copyFirst(openedVersion) }
         try protectExistingFile()
@@ -146,11 +169,15 @@ final class JSONNoteStore: NoteStoring {
             switch protection {
             case .none:
                 return
+            case .refuse:
+                throw NoteStoreError.needsKey
             case .moveAside:
                 try setAside(as: "unreadable")
             case .copyFirst(let version):
                 try FileManager.default.copyItem(at: fileURL, to: siblingURL("version\(version)-backup"))
             }
+        } catch NoteStoreError.needsKey {
+            throw NoteStoreError.needsKey
         } catch {
             throw NoteStoreError.cannotProtectExistingFile(reason: error.localizedDescription)
         }

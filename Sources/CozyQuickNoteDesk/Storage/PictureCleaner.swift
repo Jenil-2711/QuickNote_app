@@ -9,7 +9,7 @@ enum PictureCleaner {
     ///   - kept: pictures that are in use but not yet in a file, such as one on the leaf
     /// - Returns: what was deleted. Nothing at all when any file could not be read.
     @discardableResult
-    static func clean(pictures: URL, notes directory: URL, keeping kept: Set<String> = [], now: Date = Date()) -> [String] {
+    static func clean(pictures: URL, notes directory: URL, keeping kept: Set<String> = [], now: Date = Date(), safe: NotesSafe = .shared) -> [String] {
         let files = FileManager.default
         // Without the notes file nobody knows what is needed.
         guard files.fileExists(atPath: directory.appendingPathComponent("notes.json").path),
@@ -27,7 +27,8 @@ enum PictureCleaner {
         for folder in files.fileExists(atPath: backups.path) ? [directory, backups] : [directory] {
             guard let all = try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return [] }
             for file in all where file.pathExtension == "json" {
-                guard let data = try? Data(contentsOf: file) else { return [] }
+                // The names cannot be seen in an encrypted file. If one stays closed, no picture is deleted.
+                guard let raw = try? Data(contentsOf: file), let data = try? safe.open(raw) else { return [] }
                 needed.append(data)
             }
         }

@@ -18,13 +18,15 @@ final class BackupStore {
     let folder: URL
     private let notesURL: URL
     private let calendar: Calendar
+    private let safe: NotesSafe
     /// The day already dealt with, so that saving stays quick.
     private var finishedDay: String?
 
     private static let dailyPrefix = "notes-"
     private static let beforeRestorePrefix = "before-restore-"
 
-    init(directory: URL = JSONNoteStore.defaultDirectory, calendar: Calendar = .current) {
+    init(directory: URL = JSONNoteStore.defaultDirectory, calendar: Calendar = .current, safe: NotesSafe = .shared) {
+        self.safe = safe
         notesURL = directory.appendingPathComponent("notes.json")
         folder = directory.appendingPathComponent("Backups", isDirectory: true)
         self.calendar = calendar
@@ -42,11 +44,11 @@ final class BackupStore {
             return
         }
         guard FileManager.default.fileExists(atPath: notesURL.path) else { return }
-        let data = try Data(contentsOf: notesURL)
+        let data = try safe.open(Data(contentsOf: notesURL))
         guard let file = try? JSONNoteStore.file(in: data), !file.notes.isEmpty else { return }
 
         // Nothing has changed since the last backup: a second copy would only push out an older day.
-        if let newest = files(prefix: Self.dailyPrefix).last, (try? Data(contentsOf: newest)) == data {
+        if let newest = files(prefix: Self.dailyPrefix).last, (try? safe.open(Data(contentsOf: newest))) == data {
             finishedDay = day
             return
         }
@@ -58,7 +60,7 @@ final class BackupStore {
     /// Copies the notes file just before a restore replaces it, so a restore can itself be undone.
     func backUpBeforeRestore(now: Date = Date()) throws {
         guard FileManager.default.fileExists(atPath: notesURL.path) else { return }
-        let data = try Data(contentsOf: notesURL)
+        let data = try safe.open(Data(contentsOf: notesURL))
         var target = folder.appendingPathComponent("\(Self.beforeRestorePrefix)\(stamp(now, withTime: true)).json")
         var number = 2
         while FileManager.default.fileExists(atPath: target.path) {
@@ -74,7 +76,7 @@ final class BackupStore {
         let found = [(Self.dailyPrefix, Backup.Kind.daily), (Self.beforeRestorePrefix, .beforeRestore)]
             .flatMap { prefix, kind in
                 files(prefix: prefix).compactMap { url -> Backup? in
-                    guard let data = try? Data(contentsOf: url), let file = try? JSONNoteStore.file(in: data) else { return nil }
+                    guard let data = try? Data(contentsOf: url), let file = try? JSONNoteStore.file(in: data, safe: safe) else { return nil }
                     let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
                     return Backup(url: url, kind: kind, date: modified ?? .distantPast, noteCount: file.notes.count)
                 }
@@ -83,14 +85,14 @@ final class BackupStore {
     }
 
     func file(in backup: Backup) throws -> NotesFile {
-        try JSONNoteStore.file(in: Data(contentsOf: backup.url))
+        try JSONNoteStore.file(in: Data(contentsOf: backup.url), safe: safe)
     }
 
     // MARK: - Helpers
 
     private func write(_ data: Data, to url: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try data.write(to: url, options: .atomic)
+        try safe.seal(data).write(to: url, options: .atomic)
     }
 
     /// Only files this class named itself, oldest first (the date in the name sorts correctly).

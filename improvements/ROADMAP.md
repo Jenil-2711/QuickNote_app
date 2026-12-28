@@ -41,6 +41,7 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] Settings with everything in one place
 - [x] Pin what you copied: snippets and links
 - [x] A lock with Touch ID, curtains and a flip board
+- [x] Encrypted notes with a recovery key
 
 ## Next
 - [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped

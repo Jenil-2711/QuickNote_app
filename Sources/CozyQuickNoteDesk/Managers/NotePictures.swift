@@ -52,7 +52,7 @@ final class NotePictures: ObservableObject {
         didSet { LeafDraft.picture = onLeaf }
     }
 
-    let store = PhotoStore(name: "Pictures")
+    let store = PhotoStore(name: "Pictures", safe: .shared)
     private let cache = NSCache<NSString, CGImage>()
     /// Sharp on a large note, and small in memory.
     private static let shownSide = 900
@@ -131,14 +131,14 @@ final class NotePictures: ObservableObject {
     }
 
     func saveCopy(of picture: NotePicture) {
-        let original = store.folder.appendingPathComponent(picture.file)
+        let store = store
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.jpeg]
         panel.nameFieldStringValue = "Picture.jpg"
         panel.begin { [weak self] answer in
             guard answer == .OK, let target = panel.url else { return }
             do {
-                try Data(contentsOf: original).write(to: target, options: .atomic)
+                try store.data(picture.file).write(to: target, options: .atomic)
             } catch {
                 self?.tell(error)
             }

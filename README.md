@@ -67,6 +67,7 @@ A leaf appears in the menu bar and the shortcut works from any app.
 - 🔔 **Reminders**: a bell on each note sets a countdown or an exact time; macOS notifies you, and clicking the notification opens the note.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
+- 🗝️ **Encrypt your notes** and backups (AES-256). Nothing to type each day; your own random recovery key opens them on a new Mac. Off until you want it.
 - 🔒 **Lock your notes** behind linen curtains. Touch ID or your Mac password opens them; off until you want it.
 - ✂️ **Pin what you copied** in other apps with your own keys: words go to “Snippets”, addresses to “Links”. It asks first, and is off until you want it.
 - ⚙️ **Settings with everything in one place**: light, window, sounds, kitten, boards, every shortcut and tips, behind the gear at the top or `⌘,`.

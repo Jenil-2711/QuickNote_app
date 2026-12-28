@@ -26,7 +26,7 @@ struct LockChoices: View {
                 SettingsSwitch(title: "Write new notes while locked", isOn: $lock.canWrite)
                 Button("Lock now") { lock.lock() }.buttonStyle(CozyButtonStyle(kind: .plain))
             }
-            SettingsHint(text: "Curtains hide your notes until you use \(lock.hasTouchID ? "Touch ID or " : "")the password of your Mac. They are always closed when the app starts. This hides your notes in the app; the file with your notes is not encrypted by it.")
+            SettingsHint(text: "Curtains hide your notes until you use \(lock.hasTouchID ? "Touch ID or " : "")the password of your Mac. They are always closed when the app starts. This hides your notes in the app; “Encryption” protects the files.")
         }
     }
 

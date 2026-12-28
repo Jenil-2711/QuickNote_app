@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             UNUserNotificationCenter.current().delegate = SystemReminders.delegate
         }
         NoteManager.shared.syncReminders()
+        SafeKeeper.shared.finish()
         NotePictures.shared.cleanUp()
         Task { await ReminderPermission.shared.refresh() }
 

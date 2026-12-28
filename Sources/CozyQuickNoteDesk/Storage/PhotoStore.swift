@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 /// A copy holds only the picture: where and when it was taken is not kept.
 struct PhotoStore {
     let folder: URL
+    /// Pictures on notes are encrypted with the notes; those for the room are not.
+    private let safe: NotesSafe?
     /// Enough for a frame on a large, sharp screen, also when zoomed in.
     static let longestSide = 1200
 
@@ -15,7 +17,8 @@ struct PhotoStore {
         var errorDescription: String? { "This file could not be opened as a picture." }
     }
 
-    init(directory: URL = JSONNoteStore.defaultDirectory, name: String = "Photos") {
+    init(directory: URL = JSONNoteStore.defaultDirectory, name: String = "Photos", safe: NotesSafe? = nil) {
+        self.safe = safe
         folder = directory.appendingPathComponent(name, isDirectory: true)
     }
 
@@ -59,22 +62,35 @@ struct PhotoStore {
     private func write(_ image: CGImage) throws -> String {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let name = UUID().uuidString + ".jpg"
-        guard let target = CGImageDestinationCreateWithURL(folder.appendingPathComponent(name) as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
-        else { throw Problem.notAPicture }
+        let data = NSMutableData()
+        guard let target = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { throw Problem.notAPicture }
         CGImageDestinationAddImage(target, image, [kCGImageDestinationLossyCompressionQuality: 0.88] as CFDictionary)
         guard CGImageDestinationFinalize(target) else { throw CocoaError(.fileWriteUnknown) }
+        let picture = data as Data
+        try (safe?.seal(picture) ?? picture).write(to: folder.appendingPathComponent(name), options: .atomic)
         return name
     }
 
     /// The picture, no larger than needed.
     func image(_ name: String, longestSide: Int) -> CGImage? {
-        guard isOwn(name) else { return nil }
-        return try? Self.small(CGImageSourceCreateWithURL(folder.appendingPathComponent(name) as CFURL, nil), longestSide)
+        try? Self.small(source(name), longestSide)
     }
 
     func image(_ name: String) -> CGImage? {
-        guard isOwn(name), let source = CGImageSourceCreateWithURL(folder.appendingPathComponent(name) as CFURL, nil) else { return nil }
+        guard let source = source(name) else { return nil }
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }
+
+    /// The picture as an ordinary file, for a copy elsewhere.
+    func data(_ name: String) throws -> Data {
+        guard isOwn(name) else { throw Problem.notAPicture }
+        let data = try Data(contentsOf: folder.appendingPathComponent(name))
+        return try safe?.open(data) ?? data
+    }
+
+    private func source(_ name: String) -> CGImageSource? {
+        guard let data = try? data(name) else { return nil }
+        return CGImageSourceCreateWithData(data as CFData, nil)
     }
 
     func remove(_ name: String) {

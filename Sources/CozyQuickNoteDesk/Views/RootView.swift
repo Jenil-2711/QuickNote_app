@@ -5,6 +5,7 @@ struct RootView: View {
     @ObservedObject private var navigation = AppNavigation.shared
     @ObservedObject private var companion = CatCompanion.shared
     @ObservedObject private var lock = NotesLock.shared
+    @EnvironmentObject private var manager: NoteManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -27,6 +28,7 @@ struct RootView: View {
         .overlay { if companion.showChooser { CatChooser() } }
         .modifier(BoardQuestions())
         .overlay { if let picture = navigation.largePicture { LargePicture(picture: picture) } }
+        .overlay { if manager.needsKey { RecoveryPanel() } }
         .frame(minWidth: 920, minHeight: 620)
         .background(Theme.walnut)
         .overlay {

@@ -13,6 +13,11 @@ final class TemplateLibrary: ObservableObject {
         saved = (try? store.load()) ?? []          // an unusable file is kept and moved aside on the next save
     }
 
+    /// The key may be there now.
+    func openAgain() { saved = (try? store.load()) ?? saved }
+
+    func setLockedAside() { try? store.setLockedAside() }
+
     /// Makes a template from a note. Returns what to tell the user.
     @discardableResult
     func add(from note: Note) -> String {
