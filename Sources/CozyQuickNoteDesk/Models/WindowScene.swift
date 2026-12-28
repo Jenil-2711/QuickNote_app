@@ -32,7 +32,7 @@ enum WindowView: String, CaseIterable, Identifiable {
     }
 
     /// Each room has a wall of its own.
-    func label(in room: RoomStyle) -> String { self != .wall || room == .study ? label : room == .studio ? "Dark slats" : "Concrete" }
+    func label(in room: RoomStyle) -> String { self == .wall ? room.wallName : label }
 
     var icon: String {
         switch self {

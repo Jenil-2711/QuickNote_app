@@ -229,7 +229,8 @@ def rooms(prefix, height, paint=paint):
         Image.fromarray(front[y:y + h, x:x + w], "RGBA").save(RES / f"{prefix}{name}.png", optimize=True)
 
 
-def light(prefix="studio_", paint=paint, ceiling=56, shelves=((24, 392, 487), (24, 392, 828), (2010, 2380, 467), (2010, 2380, 805))):
+def light(prefix="studio_", paint=paint, ceiling=56, shelves=((24, 392, 487), (24, 392, 828), (2010, 2380, 467), (2010, 2380, 805)), lines=None):
+    """`lines` are the lights of a room without strips: x0, x1, y, down (1) or up (-1), how far, how strong."""
     mask = np.clip((paint("wall", strip=255) - paint("wall", strip=0)).mean(-1) / 255, 0, 1)[:DESK]
     soft = np.asarray(Image.fromarray((mask * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(10)), np.float32) / 255
     Image.fromarray((np.clip(mask * .85 + soft * .42, 0, 1) * 255).astype("uint8")).convert("RGB").save(RES / f"{prefix}led.jpg", quality=88)
@@ -240,9 +241,10 @@ def light(prefix="studio_", paint=paint, ceiling=56, shelves=((24, 392, 487), (2
         v = power / (1 + (dx / (reach * .6)) ** 2 + (np.maximum(dy, 0) / reach) ** 2) ** 1.25
         return v * np.where(dy >= 0, 1, np.exp(np.minimum(dy, 0) / 9))
 
-    total = strip(0, W, ceiling, 1, 190, .95) + strip(0, W, DESK - 4, -1, 150, .85) + strip(0, W, DESK, 1, 300, .62) + .10
-    for x0, x1, y in shelves:
-        total += strip(x0, x1, y, 1, 125, .9)
+    if lines is None:
+        lines = [(0, W, ceiling, 1, 190, .95), (0, W, DESK - 4, -1, 150, .85), (0, W, DESK, 1, 300, .62)]
+        lines += [(x0, x1, y, 1, 125, .9) for x0, x1, y in shelves]
+    total = .10 + sum(strip(*line) for line in lines)
     total = np.clip(total, 0, 1) ** .58                # the light reaches far into the room, and is no stronger beside the strips
     Image.fromarray((total * 255).astype("uint8")).convert("RGB").save(RES / f"{prefix}light_bulbs.jpg", quality=94)
 

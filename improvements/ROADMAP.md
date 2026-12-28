@@ -45,10 +45,11 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] A second look for the room: the Night studio
 - [x] Several rooms with their own boards and notes
 - [x] A third look: the High-rise, with a view for every room
+- [x] A fourth look: the Old library
 
 ## Next
 - [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped
 
 ## Later
-- [ ] More looks: old library, attic, café corner, night train
+- [ ] More looks: attic, café corner, night train
 - [ ] Siri: add a note, start the focus timer, read my notes. Built and tried on macOS 27.3; macOS read the actions, but the new Siri did not use them. To try again after a macOS update.

@@ -26,6 +26,14 @@ final class RoomStyleTests: XCTestCase {
         XCTAssertEqual(RoomStyle.highrise.names("item_books", .winter).last, "item_books")
     }
 
+    func testTheLibraryHasBooksForAWall() {
+        XCTAssertEqual(RoomStyle.library.usualView, .wall)
+        XCTAssertEqual(WindowView.wall.label(in: .library), "Bookshelves")
+        XCTAssertEqual(WindowView.wall.label(in: .study), WindowView.wall.label)
+        XCTAssertEqual(RoomStyle.library.lightsName, "Brass lights")
+        XCTAssertEqual(Set(RoomStyle.allCases.map(\.wallName)).count, RoomStyle.allCases.count)
+    }
+
     func testStripsHaveNoSingleBulbs() {
         let studio = RoomStyle.studio
         XCTAssertEqual(studio.mode(.twinkle), .steady)

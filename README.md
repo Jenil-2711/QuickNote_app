@@ -68,7 +68,7 @@ A leaf appears in the menu bar and the shortcut works from any app.
 - ⭐ **Important notes**: a star keeps a note in front of the others and first in search.
 - ☑️ **Checklists**: turn the lines of a note into tick boxes and back, for the whole note or only the lines you select.
 - 🚪 **Rooms** with their own boards and notes, such as College and Private. Each has its own light, wall, desk and lock.
-- 🌃 **Three looks** for them: a warm study, a night studio with hidden light strips in any colour, and a high-rise far above a city.
+- 🌃 **Four looks** for them: a warm study, a night studio with hidden light strips in any colour, a high-rise far above a city, and an old library.
 - 🗝️ **Encrypt your notes** and backups (AES-256). Nothing to type each day; your own random recovery key opens them on a new Mac. Off until you want it.
 - 🔒 **Lock your notes** behind linen curtains. Touch ID or your Mac password opens them; off until you want it.
 - ✂️ **Pin what you copied** in other apps with your own keys: words go to “Snippets”, addresses to “Links”. It asks first, and is off until you want it.
@@ -133,7 +133,7 @@ Sources/CozyQuickNoteDesk/
     Shared/       resource loading
   Resources/      room*.jpg, window_glass.png, wall_*, view_*.jpg, weather_clouds.png, board.jpg, board_*.jpg, item_*.png, season_*, cat_*.png, front_*.png, light_*.jpg, book_titles.txt, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, curtain_*.png, sound_*.wav, ambient_*.wav
 Tests/            XCTest suites
-scripts/          generate_assets.py, studio_lib.py, generate_notes.py, generate_leaf.py, generate_curtains.py, generate_studio.py, generate_highrise.py, build_app.sh
+scripts/          generate_assets.py, studio_lib.py, generate_notes.py, generate_leaf.py, generate_curtains.py, generate_studio.py, generate_highrise.py, generate_library.py, build_app.sh
 docs/             DESIGN.md
 ```
 

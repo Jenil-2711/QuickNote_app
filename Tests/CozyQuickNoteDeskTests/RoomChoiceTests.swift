@@ -192,6 +192,18 @@ final class RoomChoiceTests: XCTestCase {
         XCTAssertGreaterThan(warm.red, warm.green)
     }
 
+    func testTheLibraryIsWarmAndItsWindowOpensBetweenTheBooks() throws {
+        let renderer = RoomRenderer(), books = CGRect(x: 0.36, y: 0.05, width: 0.12, height: 0.08)
+        renderer.use(.library)
+        let dark = try average(renderer.picture(night(0), blurred: false), books)
+        let lit = try average(renderer.picture(night(0.68), blurred: false), books)
+        XCTAssertGreaterThan(lit.brightness, dark.brightness * 1.3)
+        XCTAssertGreaterThan(lit.red, lit.blue)
+        let day = RoomLight(daylight: Daylight.day, lamp: 0, bulbs: 0, bulbsColor: .warmWhite)
+        let outside = try average(renderer.picture(day, window: WindowLook(view: .sea, weather: .clear), blurred: false), books)
+        XCTAssertGreaterThan(outside.brightness, try average(renderer.picture(day, blurred: false), books).brightness * 1.5)
+    }
+
     func testStarsShineAtNightInBothRooms() throws {
         let renderer = RoomRenderer(), sky = CGRect(x: 0.25, y: 0.12, width: 0.15, height: 0.1)
         for style in RoomStyle.allCases {

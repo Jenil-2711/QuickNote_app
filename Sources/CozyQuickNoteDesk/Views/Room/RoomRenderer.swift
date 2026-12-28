@@ -96,12 +96,13 @@ final class RoomRenderer: @unchecked Sendable {
         guard let context = context(size) else { return nil }
         context.interpolationQuality = .high
         context.draw(unlitBoard.image, in: CGRect(origin: .zero, size: size))
-        // The same frame, in black oak or in steel.
+        // The same frame, in black oak, in steel or in mahogany.
         let coats: [(mode: CGBlendMode, grey: CGFloat, alpha: CGFloat)]
         switch style {
         case .study:    coats = []
         case .studio:   coats = [(.saturation, 0.5, 1), (.multiply, 0.42, 1)]
         case .highrise: coats = [(.saturation, 0.5, 1), (.normal, 0.72, 0.5)]
+        case .library:  coats = [(.multiply, 0.62, 1)]
         }
         if !coats.isEmpty {
             let all = CGRect(origin: .zero, size: size), edge = Self.frameWidth
