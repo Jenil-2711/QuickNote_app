@@ -61,7 +61,7 @@ enum WindowView: String, CaseIterable, Identifiable {
     var isWindow: Bool { Self.windows.contains(self) }
     var isOwn: Bool { self == .own || self == .ownWall }
 
-    /// Resources/view_<this>_day.jpg and so on, made by scripts/generate_views.py.
+    /// Resources/view_<this>_day.jpg and so on, made by scripts/generate_views.py; the skyline by generate_highrise.py, the street by generate_cafe.py.
     func picture(in weather: Weather) -> String { self == .hills && weather == .snow ? "hillsSnow" : rawValue }
 }
 

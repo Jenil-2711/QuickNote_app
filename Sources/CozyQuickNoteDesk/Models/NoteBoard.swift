@@ -99,6 +99,9 @@ struct NotesFile: Equatable {
             self.boards.append([NoteBoard.home, .links, .snippets].first { $0.id == note.board } ?? NoteBoard(id: note.board, name: "Board \(self.boards.count + 1)", color: .yellow))
         }
         for i in self.boards.indices where !knownRooms.contains(self.boards[i].room) { self.boards[i].roomID = nil }
+        // A room with a note that is not in the Trash is not deleted: nobody could find that note.
+        let placed = Set(notes.filter { $0.deletedAt == nil }.map(\.board)), used = Set(self.boards.filter { placed.contains($0.id) }.map(\.room))
+        for i in self.rooms.indices where used.contains(self.rooms[i].id) { self.rooms[i].deletedAt = nil }
         for room in self.rooms where room.deletedAt == nil && !self.boards.contains(where: { $0.room == room.id && $0.deletedAt == nil && !$0.hasStrips }) {
             if let first = self.boards.firstIndex(where: { $0.room == room.id && !$0.hasStrips }) {
                 self.boards[first].deletedAt = nil

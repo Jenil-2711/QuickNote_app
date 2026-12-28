@@ -32,11 +32,12 @@ final class RoomChoice: ObservableObject {
     /// Another look, for the room you are in or for another one.
     func choose(_ new: RoomStyle, for other: UUID? = nil) {
         let target = other ?? room
-        guard style(of: target) != new else { return }
+        let old = style(of: target)
+        guard old != new else { return }
         defaults.set(new.rawValue, forKey: RoomKeys.key(Self.key, target))
-        // A room with its plain wall gets the view its look is made for. What you chose yourself stays.
-        let view = RoomKeys.key("window.view", target), hasPlainWall = (defaults.string(forKey: view) ?? WindowView.wall.rawValue) == WindowView.wall.rawValue
-        if hasPlainWall, new.usualView != .wall { defaults.set(new.usualView.rawValue, forKey: view) }
+        // The view a look brought with it goes with it. What you chose yourself stays.
+        let view = RoomKeys.key("window.view", target)
+        if (defaults.string(forKey: view) ?? WindowView.wall.rawValue) == old.usualView.rawValue { defaults.set(new.usualView.rawValue, forKey: view) }
         guard target == room else { return objectWillChange.send() }          // the list of rooms shows it
         style = new
         desk.enter(room, new)

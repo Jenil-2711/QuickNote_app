@@ -79,7 +79,8 @@ final class NotesSafe: @unchecked Sendable {
     /// Encrypts everything, or changes everything to a new key. The key is safe in the Keychain before the first file changes.
     func use(_ new: Vault, in directory: URL) throws {
         try lock.withLock {
-            let before = isOn ? known() : [], beforeInChest = try? chest.load()
+            // If the Keychain does not answer now, nothing is changed: the key in it may be the only one there is.
+            let before = isOn ? known() : [], beforeInChest = try chest.load()
             if isOn && before.isEmpty { throw SafeProblem.needsKey }
             try SafeMover(directory: directory).move(from: before, to: new) {
                 do {

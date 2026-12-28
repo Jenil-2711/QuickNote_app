@@ -111,6 +111,26 @@ final class RoomChoiceTests: XCTestCase {
         XCTAssertEqual(window.view, .skyline)
     }
 
+    func testTheViewOfALookGoesWithIt() throws {
+        let defaults = try makeDefaults(), choice = RoomChoice(defaults: defaults, desk: DeskArrangement(defaults: defaults)), window = RoomWindow(defaults: defaults)
+        choice.onView = { window.lookAgain() }
+        for style in RoomStyle.allCases + [.highrise, .study] {
+            choice.choose(style)
+            XCTAssertEqual(window.view, style.usualView, style.label)
+        }
+    }
+
+    func testOnlyTheGlassOpensThePanelOfTheWindow() {
+        let room = RoomGeometry(size: CGSize(width: 1200, height: 750)), wood = CGPoint(x: 420, y: 150), glass = CGPoint(x: 560, y: 100)
+        XCTAssertTrue(room.isOnGlass(wood, in: .study))
+        XCTAssertFalse(room.isOnGlass(wood, in: .attic))
+        XCTAssertFalse(room.isOnGlass(CGPoint(x: 230, y: 300), in: .train), "a curtain")
+        for style in RoomStyle.allCases {
+            XCTAssertTrue(room.isOnGlass(glass, in: style), style.label)
+            XCTAssertFalse(room.isOnGlass(CGPoint(x: 600, y: 700), in: style), "the desk")
+        }
+    }
+
     func testTheRoomsCanBeDrawn() {
         _ = NSApplication.shared
         for view in [AnyView(RoomsPanel()), AnyView(RoomsButton()), AnyView(RoomEditorPanel(editor: .new)), AnyView(RoomEditorPanel(editor: .change(NoteRoom.first.id)))] {
@@ -118,6 +138,9 @@ final class RoomChoiceTests: XCTestCase {
             host.frame = NSRect(x: 0, y: 0, width: 900, height: 640)
             host.layoutSubtreeIfNeeded()
             XCTAssertGreaterThan(host.fittingSize.width, 0)
+        }
+        for view in [AnyView(RoomsPanel()), AnyView(RoomEditorPanel(editor: .new))] {
+            XCTAssertLessThan(NSHostingView(rootView: view).fittingSize.height, 620, "it fits the smallest window")
         }
     }
 

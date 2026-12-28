@@ -87,7 +87,7 @@ struct Switchboard: View {
     }
 
     /// A dark plate on the dark wall.
-    private var isDark: Bool { choice.style == .studio }
+    private var isDark: Bool { choice.style.hasDarkWall }
 
     private func rocker(_ title: String, isOn: Binding<Bool>, size: CGSize) -> some View {
         Button { isOn.wrappedValue.toggle() } label: {

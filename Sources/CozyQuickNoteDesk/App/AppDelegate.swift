@@ -141,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Selected notes: Backspace moves them to the Trash.
             let selection = BoardSelection.shared
             let isWriting = window.firstResponder is NSTextView
-            if event.keyCode == 51, !isWriting, !NotesLock.shared.isLocked, !selection.ids.isEmpty, MainWindowController.shared.owns(window),
+            if event.keyCode == 51, !isWriting, !NotesLock.shared.isLocked, !selection.ids.isEmpty, !AppNavigation.shared.hasPanel, MainWindowController.shared.owns(window),
                event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
                 NoteManager.shared.moveToTrash(ids: selection.ids)
                 selection.clear()
@@ -174,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return nil
             }
             let navigation = AppNavigation.shared
-            if navigation.isBoardLifted, navigation.tab == .board, !navigation.showWelcome, !CatCompanion.shared.showChooser, navigation.boardEditor == nil, MainWindowController.shared.owns(window) {
+            if navigation.isBoardLifted, navigation.tab == .board, !navigation.showWelcome, !CatCompanion.shared.showChooser, !navigation.hasPanel, MainWindowController.shared.owns(window) {
                 navigation.restBoard()
                 return nil
             }

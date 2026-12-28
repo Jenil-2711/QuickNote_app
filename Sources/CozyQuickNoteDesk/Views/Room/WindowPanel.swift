@@ -5,7 +5,7 @@ struct WindowPanel: View {
     var body: some View {
         WindowChoices()
             .padding(18)
-            .frame(width: 340)
+            .frame(width: 420)
             .background(PaperSurface())
             .modifier(DimmedPanel(cornerRadius: 0))
     }
@@ -20,7 +20,7 @@ struct WindowChoices: View {
     @ObservedObject private var season = RoomSeason.shared
     @ObservedObject private var choice = RoomChoice.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -58,6 +58,7 @@ struct WindowChoices: View {
                 ForEach(Season.allCases) { Label($0.label, systemImage: $0.icon).tag(Season?.some($0)) }
             }
             .disabled(!season.isOn)
+            if !choice.style.hasSeasons { small("This room has no ivy, so it looks the same all year.") }
             toggle("Candle in the lantern", $scene.candleOn)
 
             if let problem = scene.problem {

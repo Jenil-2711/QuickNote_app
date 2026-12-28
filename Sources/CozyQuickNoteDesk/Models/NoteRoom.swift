@@ -7,7 +7,7 @@ struct NoteRoom: Identifiable, Codable, Equatable {
     /// When the room was deleted. It is remembered as long as one of its notes could still come back.
     var deletedAt: Date?
 
-    static let most = 6
+    static let most = 8
     static let longestName = 20
     /// Everything written before there were several rooms is here.
     static let first = NoteRoom(id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1)), name: "My study")

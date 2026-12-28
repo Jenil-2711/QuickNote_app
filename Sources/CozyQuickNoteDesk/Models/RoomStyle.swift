@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 /// The rooms you can choose. Everything stands in the same place in each of them (RoomLayout), so all controls fit.
 /// The names are saved, so they stay.
@@ -108,7 +109,38 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The light on one thing that is not part of the picture of the room, such as the kitten.
+    func onDesk(in daylight: LightColor, lamp: Double, bulbs: Double, bulbsColor: LightColor) -> LightColor {
+        let left = lampsLeft(in: daylight)
+        return Daylight.onDesk(in: self.daylight(daylight), lamp: lamp * left, bulbs: bulbs * lightsShare * left, bulbsColor: lights(bulbsColor))
+    }
+
+    /// The same for a thing that is painted lighter, or stands among such things.
+    func onDeskExposed(in daylight: LightColor, lamp: Double, bulbs: Double, bulbsColor: LightColor) -> LightColor {
+        onDesk(in: daylight, lamp: lamp, bulbs: bulbs, bulbsColor: bulbsColor).lit(by: LightColor(red: exposure, green: exposure, blue: exposure))
+    }
+
+    /// The plate with the switches is dark where the wall behind it is.
+    var hasDarkWall: Bool { self != .study && self != .highrise }
+
+    /// Only rooms with ivy change with the season.
+    var hasSeasons: Bool { self == .study || self == .studio }
+
     // MARK: - Window
+
+    /// Where you can look out, as fractions of the picture of the room.
+    var glass: CGRect {
+        func part(_ x0: CGFloat, _ y0: CGFloat, _ x1: CGFloat, _ y1: CGFloat) -> CGRect {
+            CGRect(x: x0 / 2400, y: y0 / 1500, width: (x1 - x0) / 2400, height: (y1 - y0) / 1500)
+        }
+        switch self {
+        case .study, .studio, .highrise: return part(0, 0, 2400, 1165)
+        case .library:                   return part(418, 34, 1982, 1165)
+        case .train:                     return part(522, 114, 1880, 1090)
+        case .attic:                     return part(994, 62, 1406, 474)
+        case .cafe:                      return part(440, 84, 1960, 1106)
+        }
+    }
 
     /// The room's own wall.
     var wallName: String {

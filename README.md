@@ -11,11 +11,25 @@ A native macOS app that turns your thoughts into sticky notes pinned on a cork b
 
 ## Screenshots
 
-### Seven looks for your rooms
+### Your board
 
-Each room has its own boards, notes, light and window. You choose how it looks.
+Notes on a cork board, in a room that stays in the background. Click the board and it comes to the front.
 
-![Study](screenshots/room-study.jpg)
+![The study with a cork board, notes and a kitten on its cushion](screenshots/room-study.jpg)
+
+![The board in front, with notes tied together by yarn](screenshots/board.jpg)
+
+### Quick Capture
+
+A leaf appears over any app. Write your thought, pin it, and go on.
+
+![The leaf with a short note, over another window](screenshots/quick-capture.jpg)
+
+### Rooms
+
+Each room has its own boards, notes, light and window, and its own look.
+
+![The list of rooms](screenshots/rooms.jpg)
 
 | | |
 |---|---|
@@ -23,36 +37,13 @@ Each room has its own boards, notes, light and window. You choose how it looks.
 | ![Night train](screenshots/room-night-train.jpg) **Night train**: with the hills outside | ![Attic](screenshots/room-attic.jpg) **Attic**: a round window under the roof |
 | ![Café corner](screenshots/room-cafe-corner.jpg) **Café corner**: a quiet street in the evening | ![Night studio](screenshots/room-night-studio.jpg) **Night studio**: hidden lights in any colour |
 
-These seven pictures are put together from the app's own drawings, with example notes.
+### Settings and Archive
 
-### The Study Room
+![Settings, with the looks for a room](screenshots/settings.jpg)
 
-> The pictures from here on are screenshots of an older version. The app has changed a lot since they were taken.
+![The Archive with finished notes](screenshots/archive.jpg)
 
-The cozy workspace, featuring a cork board, customizable sticky notes, and appearance settings.
-
-![Main cork board](screenshots/boardmain-v2.jpg)
-
-![Sticky notes and stationery designs](screenshots/board2.jpg)
-
-![Empty board](screenshots/board1.jpg)
-
-![Settings window](screenshots/board.jpg)
-
-### Quick Capture
-
-Capture thoughts instantly using the floating translucent leaf interface.
-
-![Leaf quick capture](screenshots/leaf-v2.jpg)
-
-### Archive
-
-Completed notes are stored in the archive, where they can be restored or permanently deleted.
-
-![Archive overview](screenshots/archive.jpg)
-
-![Archive detail](screenshots/archive1.jpg)
-
+*The pictures are put together from the app's own drawings, with example notes. Small things, such as the lettering, look a little different in the app.*
 
 ## Install
 
@@ -93,8 +84,8 @@ A leaf appears in the menu bar and the shortcut works from any app.
 - 🍂 **Seasons**: blossoms in spring, red leaves in autumn, a little snow in winter. They follow the calendar where you are.
 - 🐱 **A kitten**, only if you say yes: it has a little house on the wall, comes when you ring for it, likes to be petted, plays on its cushion, sleeps at the window, and otherwise is quiet.
 - ⏱️ **Focus timer**: a small clock on the desk shows how much of your round is left, and ends it softly.
-- 🧱 **Walls**: cream, dark wood, brick, hexagons with light behind them, or your own picture.
-- 🪟 **A window with a view**: sea, mountains, hills, city or your own picture, with the weather you choose. Nothing is looked up on the internet.
+- 🧱 **Walls**: cream, dark wood, brick, stars, hexagons with light behind them, or your own picture.
+- 🪟 **A window with a view**: sea, mountains, hills, a city, a skyline, a street or your own picture, with the weather you choose. Nothing is looked up on the internet.
 - 📋 **A board that rests and lifts**: smaller while you look at the room, large and in front when you click it (`⌥⌘B`).
 - 🎧 **Sound in the room**: rain, fireplace, forest, sea and more, or your own music from your Mac. It plays on while you work in other apps.
 - 🖼️ **Photo frames**: your own pictures on the shelves. The app keeps small copies on your Mac.
@@ -131,23 +122,23 @@ swift test                 # unit tests (storage, damaged file, failing disk, qu
 Package.swift
 Sources/CozyQuickNoteDesk/
   App/            entry point, app delegate, constants
-  Models/         Note, NoteColor, NoteDesign (the 8 designs), NotePlacement
-  Storage/        JSONNoteStore (atomic, damage-safe)
-  Managers/       NoteManager (the app's "brain")
+  Models/         notes, boards, rooms, looks, seasons, the kitten, and their rules
+  Storage/        the notes file (atomic, damage-safe), backups, encryption, pictures, templates
+  Managers/       NoteManager (the app's "brain"), the lock, the light, the window, sounds
   Search/         note search and its window
   Reminders/      reminder picker, timing, macOS notifications
   Onboarding/     welcome tour
   QuickCapture/   global hotkey, transparent leaf panel and view, draft autosave
   Theme/          palette, fonts, wood and paper surfaces, push-pin, buttons
   Views/
-    Room/         room background, twinkling lights, board layout constants
+    Room/         the room and its light, weather, kitten, rooms, curtains
     Board/        cork board screen, sticky notes and their shapes
     Archive/      index-card archive
-    Settings/     settings sheet
+    Settings/     settings window
     Shared/       resource loading
-  Resources/      room*.jpg, window_glass.png, wall_*, view_*.jpg, weather_clouds.png, board.jpg, board_*.jpg, item_*.png, season_*, cat_*.png, front_*.png, light_*.jpg, book_titles.txt, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, curtain_*.png, sound_*.wav, ambient_*.wav
+  Resources/      room*.jpg, window_glass.png, wall_*, view_*.jpg, weather_clouds.png, board.jpg, board_*.jpg, item_*.png, season_*, cat_*.png, front_*.png, light_*.jpg, book_titles.txt, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, curtain_*.png, small_*.jpg, <look>_* (studio, highrise, library, train, attic, cafe), sound_*.wav, ambient_*.wav
 Tests/            XCTest suites
-scripts/          generate_assets.py, studio_lib.py, generate_notes.py, generate_leaf.py, generate_curtains.py, generate_studio.py, generate_highrise.py, generate_library.py, generate_train.py, generate_attic.py, generate_cafe.py, build_app.sh
+scripts/          generate_*.py (artwork and sounds), studio_lib.py, season_lib.py, prepare_icon.py, build_app.sh
 docs/             DESIGN.md
 ```
 
@@ -164,8 +155,15 @@ python3 scripts/generate_cat.py      # the kitten and its house (takes a minute)
 python3 scripts/generate_leaf.py     # leaf.png
 python3 scripts/generate_notes.py    # the 8 sticky-note designs
 python3 scripts/generate_sounds.py   # the soft sounds and the ambient ones
+python3 scripts/generate_studio.py   # the Night studio and the stars; after all of the above
+python3 scripts/generate_highrise.py # the other looks; after generate_studio.py
+python3 scripts/generate_library.py
+python3 scripts/generate_train.py
+python3 scripts/generate_attic.py
+python3 scripts/generate_cafe.py
+python3 scripts/generate_curtains.py # the curtains of the lock
 ```
-Want a different mood? Edit the colours and object positions in `scripts/generate_assets.py` and re-run it. The cork-board position and light positions are exported to Swift automatically.
+Want a different mood? Edit the colours and object positions in `scripts/generate_assets.py`, then run all of these again in this order: the seasons, the boards and the other looks are made from its pictures. The cork-board position and light positions are exported to Swift automatically.
 
 ## Customising
 - **Shortcut:** change it in Settings (the gear at the top, or ⌘,): click the shortcut, then press the keys you want.

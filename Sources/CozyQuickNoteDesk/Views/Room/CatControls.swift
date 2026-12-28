@@ -7,13 +7,14 @@ struct CatLayer: View {
     @ObservedObject private var lighting = RoomLighting.shared
     @ObservedObject private var desk = DeskArrangement.shared
     @ObservedObject private var basket = YarnBasket.shared
+    @ObservedObject private var choice = RoomChoice.shared
     @Environment(\.daylight) private var daylight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let cat = companion.cat {
-            let tone = Daylight.onDesk(in: daylight, lamp: lighting.lampOn && !desk.layout.isPutAway(.lamp) ? lighting.lampLevel : 0,
-                                       bulbs: lighting.lightsOn && lighting.lightsMode != .flow ? lighting.lightsLevel : 0, bulbsColor: lighting.lightsColor)
+            let tone = choice.style.onDeskExposed(in: daylight, lamp: lighting.lampOn && !desk.layout.isPutAway(.lamp) ? lighting.lampLevel : 0,
+                                                  bulbs: lighting.lightsOn && lighting.lightsMode != .flow ? lighting.lightsLevel : 0, bulbsColor: lighting.lightsColor)
             ZStack(alignment: .topLeading) {
                 CatPicture(look: CatLook(cat: cat, doing: companion.doing, seat: companion.seat, cushion: cushion, wool: basket.wool, isDozing: companion.isDozing, rings: companion.rings,
                                          tone: tone, moves: !reduceMotion))

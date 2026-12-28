@@ -23,9 +23,9 @@ struct RoomGeometry {
     /// The size of the cork for which notes are measured.
     var usualCork: CGSize { rect(RoomLayout.board).size }
 
-    /// Whether a point is on the glass of the window, and not on the desk or the piece of wall with the switches.
-    func isOnGlass(_ point: CGPoint) -> Bool {
-        point.y < self.point(fx: 0, fy: RoomLayout.deskTop).y && !rect(RoomLayout.windowWall).contains(point)
+    /// Whether a point is on the glass of the window, and not on the wall around it or the piece with the switches.
+    func isOnGlass(_ point: CGPoint, in style: RoomStyle) -> Bool {
+        rect(style.glass).contains(point) && !rect(RoomLayout.windowWall).contains(point)
     }
 
     /// An area given as fractions of the room image, in window coordinates.

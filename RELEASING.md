@@ -22,6 +22,8 @@ The script builds the app, the `.dmg` and the `.zip`, **checks them for you** an
 ```
 If any line shows ✗ the script stops: do not publish. Then try the installed app: the shortcuts, the board, the Archive, search, Open at login.
 
+Run the CI workflow by hand once as well (**Actions → CI → Run workflow**): it holds two tests of the energy the app uses, which are skipped on your own Mac.
+
 Optional extra check of the installed app:
 ```bash
 codesign --verify --strict --verbose=2 "/Applications/Cozy Quick-Note Desk.app"

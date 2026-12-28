@@ -14,8 +14,8 @@ dropped in front of a picture.
 | Decision | Choice | Why |
 |---|---|---|
 | Platform | Native macOS, Swift + SwiftUI | Light, fast, offline, can use global shortcuts and the menu bar |
-| Storage | One JSON file in Application Support | A notes app holds hundreds of notes, not millions; atomic writes make crashes safe |
-| Global shortcut | Two (quick capture and search), changeable in Settings, registered with Carbon `RegisterEventHotKey` | No helper app, no permissions, instant |
+| Storage | One JSON file in Application Support, encrypted if you like; pictures, backups and templates beside it | A notes app holds hundreds of notes, not millions; atomic writes make crashes safe |
+| Global shortcut | Three (quick capture, search and, if you switch it on, pin what you copied), changeable in Settings, registered with Carbon `RegisterEventHotKey` | No helper app, no permissions, instant |
 | Quick capture | Translucent leaf panel | Playful, distinct from the board's sticky notes |
 | Artwork | Rendered by Python scripts, committed as JPG and PNG (the app icon is the exception, see the README) | No licensing issues, reproducible, tweakable |
 | Note placement | Random spot on the cork board, far from other notes; stored as fractions of the board | Looks naturally filled and survives window resizing |
@@ -47,4 +47,4 @@ dropped in front of a picture.
 - `Esc` inside a board note stops the blinking cursor; clicking the empty wall or board does too. `Esc` again lowers a lifted board.
 
 ## Deliberately left out
-Cloud sync, iOS/iPadOS, accounts, sharing, collaboration, attachments, tags, AI, multiple rooms, statistics.
+Cloud sync, iOS/iPadOS, accounts, sharing, collaboration, attachments other than one picture for each note, tags, AI, statistics.

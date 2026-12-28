@@ -6,7 +6,7 @@
 College, home and private things do not hang on the same wall.
 
 ## How it works
-- The green button at the upper left shows the room you are in. One click opens the list: go to another room (`⌃⌥1` to `⌃⌥6`), or make a new one with a name, a look and, if you like, a lock.
+- The green button at the upper left shows the room you are in. One click opens the list: go to another room (`⌃⌥1` to `⌃⌥8`), or make a new one with a name, a look and, if you like, a lock.
 - Each room has its own boards, notes, Archive and Trash, and its own look, light, wall or window, weather and desk. Kitten, music, focus timer, photos and books come along.
 - Search looks in all rooms and says where a note is. The leaf shows where it goes, and can put a note into any room; you stay where you are.
 - Notes, and whole boards, can be moved to another room.

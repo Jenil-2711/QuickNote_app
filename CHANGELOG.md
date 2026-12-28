@@ -14,14 +14,14 @@ All notable changes are listed here. The longer story of each change, including 
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
-- **Rooms**: up to six, each with its own boards, notes, Archive, Trash, light, wall, desk and, if you like, its own lock. The green button at the upper left takes you there. Search looks in all of them.
+- **Rooms**: up to eight, each with its own boards, notes, Archive, Trash, light, wall, desk and, if you like, its own lock. The green button at the upper left takes you there. Search looks in all of them.
 - **A seventh look, the Café corner**: brick, an awning and three hanging lamps. Its view, the Street, is there for every room.
 - **A sixth look, the Attic**: sloping beams, a string of lights and a round window with shutters.
 - **A fifth look, the Night train**: polished wood, red curtains and a window you can close with a blind.
 - **A fourth look, the Old library**: books up to the ceiling, mahogany and brass lights in any colour.
 - **A third look, the High-rise**: steel, pale stone and a window from floor to ceiling. Its view, the Skyline, is there for every room.
 - **A second look, the Night studio**: dark slats, black oak and light strips in the colour of the light remote.
-- **Stars** as a wall, in both rooms.
+- **Stars** as a wall, in every room.
 - **Encrypt your notes**, their backups and pictures. The key stays in the Keychain of your Mac; a random recovery key, only for you, opens them on a new one. Off until you switch it on.
 - **Lock your notes** with Touch ID or the password of your Mac: linen curtains and a flip board, off until you switch it on.
 - **Pin what you copied** in any app, words or a link, with keys you choose (off until you switch it on). A small sheet asks first. Links and snippets have boards of their own, with long strips, that exist only while something is on them.
@@ -67,6 +67,10 @@ All notable changes are listed here. The longer story of each change, including 
 - Notes now grow with their text (up to about twice their size), so long thoughts stay readable instead of scrolling inside a small note.
 
 ### Fixed
+- A finished note restored from a deleted room brings the room back; before, it was in no Archive and no Trash.
+- Going back to a backup keeps notes that were in its Trash for 30 days more.
+- A deleted room keeps its lock when it comes back, and search closes when other rooms are locked.
+- The panel for a new room fits the window again.
 - The end of a long line on a note is no longer cut off when the note is tilted.
 - Changing the colour of the lights fades smoothly and no longer restarts their movement.
 - No white strip beside the text of a note or on the leaf when the Mac always shows scroll bars.

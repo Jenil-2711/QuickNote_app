@@ -3,7 +3,7 @@
 
 Everything stands where it stands in the first room, as in generate_studio.py, which brings most of the tools.
 
-Usage:  python3 scripts/generate_attic.py          (after generate_studio.py)
+Usage:  python3 scripts/generate_attic.py          (after generate_studio.py and generate_views.py)
 Needs:  pip install pillow numpy
 Output: Sources/CozyQuickNoteDesk/Resources/attic_<name>, small_attic.jpg
 """

@@ -45,6 +45,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window = nil
         AppNavigation.shared.focusedNoteID = nil
         AppNavigation.shared.restBoard()
+        AppNavigation.shared.closePanels()
         BoardSelection.shared.clear()
         DeskArrangement.shared.stop()
         AmbientPlayer.shared.roomMoved(open: false)

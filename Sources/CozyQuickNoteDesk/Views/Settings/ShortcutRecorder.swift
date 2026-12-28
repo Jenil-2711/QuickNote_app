@@ -7,6 +7,8 @@ struct ShortcutRecorder: View {
 
     @State private var isRecording = false
     @State private var monitor: Any?
+    /// Only one listens at a time, or the other would take the next keys you press.
+    @MainActor private static var stopOther: (@MainActor () -> Void)?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -36,6 +38,8 @@ struct ShortcutRecorder: View {
     // MARK: - Recording
 
     private func startRecording() {
+        Self.stopOther?()
+        Self.stopOther = { stopRecording(cancelled: true) }
         isRecording = true
         settings.message = nil
         ShortcutSettings.suspendAll()  // so pressing a current shortcut records it instead of firing it
@@ -68,6 +72,7 @@ struct ShortcutRecorder: View {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         isRecording = false
+        Self.stopOther = nil
         if cancelled { ShortcutSettings.resumeAll() }
     }
 }

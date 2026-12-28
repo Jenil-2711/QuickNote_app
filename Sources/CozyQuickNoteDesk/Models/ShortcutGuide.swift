@@ -23,6 +23,8 @@ enum ShortcutGuide {
             Entry(title: "Previous note", keys: "⌘["),
             Entry(title: "Move the note", keys: "⌥⌘← ⌥⌘→ ⌥⌘↑ ⌥⌘↓"),
             Entry(title: "Select all notes", keys: "⇧⌘A"),
+            Entry(title: "Move the selected notes to the Trash", keys: "⌫"),
+            Entry(title: "Pin what is on the leaf", keys: "⌘↩"),
             Entry(title: "Undo the last change to notes", keys: "⌥⌘Z"),
             Entry(title: "Lock the notes now", keys: "⌃⌘L")]),
         Group(name: "While you write", entries: [
@@ -34,7 +36,7 @@ enum ShortcutGuide {
         Group(name: "Boards", entries: [
             Entry(title: "Lift or lower the board", keys: "⌥⌘B"),
             Entry(title: "Go to a board", keys: "⌃⌘1 … ⌃⌘8"),
-            Entry(title: "Go to a room", keys: "⌃⌥1 … ⌃⌥6"),
+            Entry(title: "Go to a room", keys: "⌃⌥1 … ⌃⌥8"),
             Entry(title: "Board, Archive, Trash", keys: "⌘1 ⌘2 ⌘3")]),
         Group(name: "Room", entries: [
             Entry(title: "Lamp on or off", keys: "⌘L"),

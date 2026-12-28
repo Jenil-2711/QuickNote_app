@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Draws the app icon: the leaf on warm cork, in the macOS rounded-square shape.
+"""Draws the earlier app icon: the leaf on warm cork, in the macOS rounded-square shape. The one in use is not changed.
 
 Usage:  python3 scripts/generate_icon.py
 Needs:  pip install pillow numpy
-Output: assets/AppIcon-1024.png   (scripts/build_app.sh turns it into AppIcon.icns)
+Output: assets/AppIcon-cork-1024.png
 """
 import sys
 from pathlib import Path
@@ -76,7 +76,7 @@ body.alpha_composite(pin)
 body.putalpha(ImageChops.multiply(body.getchannel("A"), mask.crop((off, off, off + BODY, off + BODY))))
 canvas.alpha_composite(body, (off, off))
 
-out = ROOT / "assets" / "AppIcon-1024.png"
+out = ROOT / "assets" / "AppIcon-cork-1024.png"
 out.parent.mkdir(exist_ok=True)
 canvas.save(out)
 print("saved", out)

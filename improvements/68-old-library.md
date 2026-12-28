@@ -9,7 +9,7 @@ A quiet room full of books, for reading and studying.
 - Choose it for a new room, or in **Settings > Room and light**.
 - Its own wall is made of bookcases up to the ceiling, with a ladder on a brass rail. If you choose a view, tall panes with wooden bars take the place of the middle bookcases; a wall of brick, paper or stars stands behind the shelves.
 - Six brass lights shine down over the books. They take the colour of the remote.
-- The seven books on the upper right shelf still open your boards, and both frames still hold your photos.
+- The seven books on the upper right shelf can still be named, and both frames still hold your photos.
 - There is no ivy, so the seasons do not change it.
 
 ## How it is made

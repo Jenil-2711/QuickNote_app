@@ -114,10 +114,10 @@ private struct LockItems: View {
     @ObservedObject private var lock = NotesLock.shared
 
     var body: some View {
-        if lock.isOn {
+        if lock.hasAnyLock {
             Button("Lock Now") { lock.lock() }
                 .keyboardShortcut("l", modifiers: [.command, .control])
-                .disabled(lock.isLocked)
+                .disabled(!lock.isAnyOpen)
         } else {
             Button("Lock My Notes…") { SettingsWindowController.shared.show(.notes) }
         }

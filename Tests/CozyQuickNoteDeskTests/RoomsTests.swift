@@ -136,6 +136,73 @@ final class RoomsTests: XCTestCase {
         XCTAssertEqual(again.trashedNotes.map(\.text), ["done"])
     }
 
+    /// Before, such a note was in no Archive and no Trash.
+    func testAFinishedNoteBringsItsRoomBackToo() throws {
+        let manager = manager(), room = try XCTUnwrap(manager.addRoom(name: "B"))
+        var gone: [UUID] = [], back: [UUID] = []
+        manager.onRoomsGone = { gone += $0 }
+        manager.onRoomsBack = { back += $0 }
+        manager.enter(room.id)
+        manager.addNote(text: "open", color: .sage)
+        manager.complete(id: manager.addNote(text: "done", color: .sage).id)
+        manager.deleteRoom(room.id)
+        XCTAssertEqual(gone, [room.id])
+        manager.restoreFromTrash(id: try XCTUnwrap(manager.trashedNotes.first { $0.text == "done" }).id)
+        XCTAssertEqual(back, [room.id])
+        XCTAssertEqual(manager.rooms.map(\.name), ["My study", "B"])
+        manager.enter(room.id)
+        XCTAssertEqual(manager.archivedNotes.map(\.text), ["done"])
+        XCTAssertEqual(manager.trashedNotes.map(\.text), ["open"])
+        XCTAssertEqual(manager.board.room, room.id)
+    }
+
+    func testAFileWithAHiddenNoteIsHealed() throws {
+        var board = NoteBoard(name: "Home", color: .sage), room = NoteRoom(name: "B")
+        room.deletedAt = Date()
+        board.room = room.id
+        board.deletedAt = Date()
+        var note = try XCTUnwrap(manager().addNote(text: "done", color: .sage) as Note?)
+        note.board = board.id
+        note.isCompleted = true
+        let file = NotesFile(notes: [note], boards: [.home, board], rooms: [.first, room])
+        XCTAssertNil(file.rooms.last?.deletedAt)
+        XCTAssertTrue(file.boards.contains { $0.room == room.id && $0.deletedAt == nil })
+        note.deletedAt = Date()
+        XCTAssertNotNil(NotesFile(notes: [note], boards: [.home, board], rooms: [.first, room]).rooms.last?.deletedAt)
+    }
+
+    func testUndoBringsTheBoardsOfAnEmptyRoomBack() throws {
+        let manager = manager(), old = manager.addNote(text: "old", color: .sage)
+        manager.moveToTrash(id: old.id)
+        let room = try XCTUnwrap(manager.addRoom(name: "B"))
+        manager.enter(room.id)
+        manager.addBoard(name: "Second", color: .sage)
+        manager.deleteRoom(room.id)
+        manager.deleteForever(id: old.id)
+        manager.undoLastStep()
+        XCTAssertEqual(manager.room.id, room.id)
+        XCTAssertEqual(manager.boards.map(\.name), ["Home", "Second"])
+        XCTAssertEqual(manager.board.room, room.id)
+    }
+
+    func testABackupGivesOldTrashItsDaysAgain() throws {
+        let manager = manager(), note = manager.addNote(text: "wanted", color: .sage)
+        manager.moveToTrash(id: note.id)
+        manager.saveNow()
+        let backups = BackupStore(directory: directory), url = directory.appendingPathComponent("notes.json")
+        // the same file, written long ago
+        let text = try String(contentsOf: url, encoding: .utf8), day = ISO8601DateFormatter()
+        let deleted = day.string(from: try XCTUnwrap(manager.trashedNotes.first?.deletedAt)), before = day.string(from: Date().addingTimeInterval(-40 * 86_400))
+        XCTAssertTrue(text.contains(deleted))
+        try text.replacingOccurrences(of: "\"deletedAt\" : \"\(deleted)\"", with: "\"deletedAt\" : \"\(before)\"").replacingOccurrences(of: "\"deletedAt\":\"\(deleted)\"", with: "\"deletedAt\":\"\(before)\"")
+            .write(to: url, atomically: true, encoding: .utf8)
+        try backups.backUpBeforeRestore()
+        let chosen = try XCTUnwrap(backups.list().first)
+        XCTAssertTrue(try backups.file(in: chosen).notes[0].isTrashOver(now: Date()))
+        try manager.restore(from: chosen)
+        XCTAssertEqual(manager.trashedNotes.map(\.text), ["wanted"])
+    }
+
     func testADeletedRoomIsForgottenWithItsLastNote() throws {
         let manager = manager(), room = try XCTUnwrap(manager.addRoom(name: "B"))
         defaults.set(true, forKey: RoomKeys.key("room.lampOn", room.id))
@@ -212,7 +279,7 @@ final class RoomsTests: XCTestCase {
         let manager = manager()
         for _ in 1..<NoteRoom.most { XCTAssertNotNil(manager.addRoom(name: "")) }
         XCTAssertNil(manager.addRoom(name: "one more"))
-        XCTAssertEqual(manager.rooms.map(\.name), ["My study", "Room 2", "Room 3", "Room 4", "Room 5", "Room 6"])
+        XCTAssertEqual(manager.rooms.map(\.name), ["My study"] + (2...NoteRoom.most).map { "Room \($0)" })
         manager.renameRoom(NoteRoom.first.id, to: "  Desk\n")
         XCTAssertEqual(self.manager().rooms.first?.name, "Desk")
     }

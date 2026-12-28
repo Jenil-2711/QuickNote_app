@@ -28,7 +28,11 @@ extension NotesLock {
             navigation.largePicture = nil
             navigation.focusedNoteID = nil
         }
+        onOthers = { SearchController.shared.hide() }
         NoteManager.shared.onRoom = Self.enterEverywhere
+        NoteManager.shared.onRoomsGone = { NotesLock.shared.roomsGone($0) }
+        NoteManager.shared.onRoomsBack = { NotesLock.shared.roomsBack($0) }
+        roomsBack(Set(NoteManager.shared.rooms.map(\.id)))
         RoomChoice.shared.onView = { RoomWindow.shared.lookAgain() }
         Self.enterEverywhere(NoteManager.shared.room.id)       // the notes know best which rooms there are
         onSwitch = {

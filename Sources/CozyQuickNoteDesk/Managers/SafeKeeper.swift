@@ -1,4 +1,5 @@
 import AppKit
+import UserNotifications
 
 /// Switching encryption on and off, step by step.
 @MainActor
@@ -87,6 +88,8 @@ final class SafeKeeper: ObservableObject {
             }
             LeafDraft.text = draft                               // written down in the new way
             isOn = safe.isOn
+            // Reminders that were shown before still have the words of their notes.
+            if isOn, SystemReminders.isAvailable { UNUserNotificationCenter.current().removeAllDeliveredNotifications() }
             manager.syncReminders()
             (isWorking, step) = (false, nil)
         }

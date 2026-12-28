@@ -10,7 +10,9 @@ enum ReminderTiming {
 
     /// Hours, minutes and seconds added together. Any numbers work: 90 minutes is 1 hour 30 minutes.
     static func interval(hours: Int, minutes: Int, seconds: Int) -> TimeInterval {
-        let total = max(0, hours) * 3600 + max(0, minutes) * 60 + max(0, seconds)
+        // Each part is limited first: a very long number typed by mistake would not fit.
+        func part(_ number: Int) -> Int { min(max(0, number), Int(maximumSeconds)) }
+        let total = part(hours) * 3600 + part(minutes) * 60 + part(seconds)
         return min(TimeInterval(total), maximumSeconds)
     }
 

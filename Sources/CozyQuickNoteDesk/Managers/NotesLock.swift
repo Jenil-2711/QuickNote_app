@@ -29,6 +29,8 @@ final class NotesLock: ObservableObject {
     nonisolated static let onKey = "lock.on"
     /// The other rooms with a lock.
     nonisolated static let roomsKey = "lock.rooms"
+    /// Deleted rooms that had a lock. They get it again when they come back.
+    nonisolated static let goneKey = "lock.goneRooms"
 
     nonisolated static func isAnyOn(in defaults: UserDefaults) -> Bool {
         defaults.bool(forKey: onKey) || !(defaults.stringArray(forKey: roomsKey) ?? []).isEmpty
@@ -38,8 +40,8 @@ final class NotesLock: ObservableObject {
     @Published private(set) var isOn: Bool
     @Published private(set) var isLocked: Bool
     /// Rooms with a lock, and those of them you have opened.
-    private var withLock: Set<UUID>
-    private var opened: Set<UUID> = []
+    @Published private var withLock: Set<UUID>
+    @Published private var opened: Set<UUID> = []
     private var room: UUID
     @Published private(set) var sign = LockSign.locked
     /// The curtains are closed at once: nobody is looking, or nobody should.
@@ -51,6 +53,8 @@ final class NotesLock: ObservableObject {
 
     /// Closes everything outside the board that shows notes.
     var onLock: () -> Void = {}
+    /// Closes what shows notes of other rooms, while the one you are in stays open.
+    var onOthers: () -> Void = {}
     var onSwitch: () -> Void = {}
     var showRoom: () -> Void = {}
     var isAppActive: () -> Bool = { true }
@@ -78,10 +82,12 @@ final class NotesLock: ObservableObject {
         self.opening = opening
         self.pause = pause
         self.now = now
-        room = RoomKeys.shown(in: defaults)
-        withLock = Set((defaults.stringArray(forKey: Self.roomsKey) ?? []).compactMap(UUID.init))
-        if defaults.bool(forKey: Self.onKey) { withLock.insert(NoteRoom.first.id) }
-        let on = withLock.contains(room)
+        let shown = RoomKeys.shown(in: defaults)
+        var locks = Set((defaults.stringArray(forKey: Self.roomsKey) ?? []).compactMap(UUID.init))
+        if defaults.bool(forKey: Self.onKey) { locks.insert(NoteRoom.first.id) }
+        let on = locks.contains(shown)
+        room = shown
+        withLock = locks
         isOn = on
         isLocked = on                                      // always locked when the app starts
         delay = (defaults.object(forKey: "lock.minutes") as? Int).flatMap(LockDelay.init) ?? .tenMinutes
@@ -98,6 +104,8 @@ final class NotesLock: ObservableObject {
     /// Nothing of its notes may be seen, not even how many there are.
     func isHidden(_ room: UUID) -> Bool { withLock.contains(room) && !opened.contains(room) }
     var isAnyHidden: Bool { withLock.contains(where: isHidden) }
+    var hasAnyLock: Bool { !withLock.isEmpty }
+    var isAnyOpen: Bool { !withLock.isDisjoint(with: opened) }
 
     /// You go to another room. Its curtains are closed before anything in it can be seen.
     func enter(_ new: UUID) {
@@ -113,12 +121,31 @@ final class NotesLock: ObservableObject {
         listen()
     }
 
-    /// A deleted room has no lock any more.
-    func forget(_ room: UUID) {
-        withLock.remove(room)
-        opened.remove(room)
+    private var gone: Set<UUID> {
+        get { Set((defaults.stringArray(forKey: Self.goneKey) ?? []).compactMap(UUID.init)) }
+        set { defaults.set(newValue.map(\.uuidString).sorted(), forKey: Self.goneKey) }
+    }
+
+    /// A deleted room has no lock: its notes are in the Trash of every room.
+    func roomsGone(_ rooms: Set<UUID>) {
+        let known = withLock.intersection(rooms)
+        guard !known.isEmpty else { return }
+        gone.formUnion(known)
+        withLock.subtract(known)
         save()
-        if room == self.room { (isOn, isLocked) = (false, false) }
+        if known.contains(room) { (isOn, isLocked) = (false, false) }
+    }
+
+    /// It comes back as it was. If you opened it a moment ago, it is still open.
+    func roomsBack(_ rooms: Set<UUID>) {
+        let known = gone.intersection(rooms)
+        guard !known.isEmpty else { return }
+        gone.subtract(known)
+        withLock.formUnion(known)
+        save()
+        guard known.contains(room) else { return }
+        isOn = true
+        if isHidden(room), !isLocked { (isSudden, sign, isLocked) = (true, .locked, true); onLock() }
     }
 
     private func save() {
@@ -130,9 +157,13 @@ final class NotesLock: ObservableObject {
 
     /// Closes all rooms that have a lock.
     func lock(suddenly: Bool = false) {
-        opened = []
+        let wasOpen = isAnyOpen
+        if !opened.isEmpty { opened = [] }
         timer?.invalidate()
-        guard isOn, !isLocked else { return }
+        guard isOn, !isLocked else {
+            if wasOpen { onOthers() }
+            return
+        }
         wanted = nil
         isSudden = suddenly
         sign = .locked

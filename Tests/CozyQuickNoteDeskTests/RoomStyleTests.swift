@@ -56,6 +56,16 @@ final class RoomStyleTests: XCTestCase {
         XCTAssertEqual(Set(WindowView.drawn.map(\.label)).count, WindowView.drawn.count)
     }
 
+    func testThingsBesideThePictureGetTheLightOfTheirRoom() {
+        let night = Daylight.night, usual = Daylight.onDesk(in: night, lamp: 0.8, bulbs: 0.8, bulbsColor: .warmWhite)
+        XCTAssertEqual(RoomStyle.study.onDeskExposed(in: night, lamp: 0.8, bulbs: 0.8, bulbsColor: .warmWhite), usual)
+        for style in RoomStyle.allCases where !style.hasBulbs {
+            let tone = style.onDeskExposed(in: night, lamp: 0.8, bulbs: 0.8, bulbsColor: .warmWhite)
+            XCTAssertLessThan(tone.brightness, usual.brightness, style.label)
+            XCTAssertGreaterThan(tone.red, tone.blue, "warm light makes the kitten warm in the \(style.label)")
+        }
+    }
+
     func testStripsHaveNoSingleBulbs() {
         let studio = RoomStyle.studio
         XCTAssertEqual(studio.mode(.twinkle), .steady)

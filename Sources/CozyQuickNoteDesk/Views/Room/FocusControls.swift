@@ -31,8 +31,8 @@ struct FocusClockFace: View {
     private func face(_ clock: FocusClock, at now: Date) -> some View {
         let radius = CGFloat(RoomLayout.clockRadius) * frame.width
         let middle = CGPoint(x: RoomLayout.clockFace.x * frame.width, y: RoomLayout.clockFace.y * frame.height)
-        let tone = Daylight.onDesk(in: daylight, lamp: lighting.lampOn ? lighting.lampLevel : 0,
-                                   bulbs: lighting.lightsOn && lighting.lightsMode != .flow ? lighting.lightsLevel : 0, bulbsColor: lighting.lightsColor)
+        let tone = RoomChoice.shared.style.onDesk(in: daylight, lamp: lighting.lampOn && !DeskArrangement.shared.layout.isPutAway(.lamp) ? lighting.lampLevel : 0,
+                                                  bulbs: lighting.lightsOn && lighting.lightsMode != .flow ? lighting.lightsLevel : 0, bulbsColor: lighting.lightsColor)
         let color = clock.phase == .focus ? LightColor(red: 0.49, green: 0.60, blue: 0.42) : LightColor(red: 0.45, green: 0.58, blue: 0.68)
         return ZStack {
             if clock.isOver(at: now) {

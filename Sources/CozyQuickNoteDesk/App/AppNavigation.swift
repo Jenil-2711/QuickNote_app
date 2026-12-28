@@ -66,7 +66,6 @@ final class AppNavigation: ObservableObject {
         guard !NotesLock.shared.isHidden(id) else { return }
         if NoteManager.shared.room.id == id { leaveQuietly() }
         NoteManager.shared.deleteRoom(id)
-        NotesLock.shared.forget(id)
     }
 
     private func leaveQuietly() {
@@ -76,6 +75,15 @@ final class AppNavigation: ObservableObject {
         restBoard()
         (boardEditor, boardToDelete, largePicture, focusedNoteID) = (nil, nil, nil, nil)
         (showWindowPanel, highlightedNoteID) = (false, nil)
+    }
+
+    /// Something lies over the board that the keys belong to.
+    var hasPanel: Bool { boardEditor != nil || roomEditor != nil || largePicture != nil || boardToDelete != nil || roomToDelete != nil || showWelcome }
+
+    /// Nothing waits for you when the window is opened again.
+    func closePanels() {
+        (boardEditor, roomEditor, largePicture, boardToDelete, roomToDelete) = (nil, nil, nil, nil, nil)
+        (showRooms, showWindowPanel) = (false, false)
     }
 
     @Published var boardEditor: BoardEditor?

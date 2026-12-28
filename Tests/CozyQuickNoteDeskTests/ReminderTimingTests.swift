@@ -2,6 +2,11 @@ import XCTest
 @testable import CozyQuickNoteDesk
 
 final class ReminderTimingTests: XCTestCase {
+    func testAVeryLongNumberIsNoProblem() {
+        XCTAssertEqual(ReminderTiming.interval(hours: .max, minutes: .max, seconds: .max), ReminderTiming.maximumSeconds)
+        XCTAssertEqual(ReminderTiming.interval(hours: .min, minutes: 1, seconds: 0), 60)
+    }
+
 
     func testAnyHoursMinutesAndSecondsAddUp() {
         XCTAssertEqual(ReminderTiming.interval(hours: 0, minutes: 0, seconds: 10), 10)

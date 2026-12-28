@@ -95,7 +95,7 @@ private struct RoomsMenu: View {
                     AppNavigation.shared.enterRoom(room.id)
                     MainWindowController.shared.show()
                 }))
-                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.control, .option])
+                .keyboardShortcut(index < 9 ? KeyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.control, .option]) : nil)
             }
             Divider()
             Button("New Room…") {

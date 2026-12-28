@@ -36,6 +36,9 @@ final class NoteManager: ObservableObject {
     @Published private var shownRoomID = NoteRoom.first.id
     /// Called before you see another room: its light, its desk and its lock come first.
     var onRoom: @MainActor (UUID) -> Void = { _ in }
+    /// Rooms were deleted, or came back: their locks go and come with them.
+    var onRoomsGone: @MainActor (Set<UUID>) -> Void = { _ in }
+    var onRoomsBack: @MainActor (Set<UUID>) -> Void = { _ in }
     @Published private var shownBoardID: UUID?
     /// The board with notes you looked at last: there you return when "Links" or "Snippets" is empty.
     private var lastNoteBoardID: UUID?
@@ -462,6 +465,7 @@ final class NoteManager: ObservableObject {
         if shownRoomID == id { enter(NoteRoom.first.id) }
         let now = Date()
         allRooms[i].deletedAt = now
+        onRoomsGone([id])
         for k in allBoards.indices where allBoards[k].room == id { allBoards[k].deletedAt = allBoards[k].deletedAt ?? now }
         let gone = chosen.isEmpty ? "" : " \(Self.count(chosen)) moved to the Trash."
         moveToTrash(chosen, message: "The room “\(allRooms[i].name)” is deleted.\(gone)", room: id, boardsBefore: boardsBefore)
@@ -600,13 +604,14 @@ final class NoteManager: ObservableObject {
     /// A deleted room returns with the first note that comes back to it, and always has a board for notes.
     private func bringBackRoom(_ i: Int) {
         allRooms[i].deletedAt = nil
+        onRoomsBack([allRooms[i].id])
         guard noteBoards(in: allRooms[i].id).isEmpty else { return }
         if let first = allBoards.firstIndex(where: { $0.room == allRooms[i].id && !$0.hasStrips }) { allBoards[first].deletedAt = nil } else { allBoards.append(.home(in: allRooms[i].id)) }
     }
 
     /// Forgets deleted boards to which no note can come back any more.
     private func forgetEmptyBoards() {
-        let needed = Set(notes.map(\.board) + [lastStep?.deletedBoard].compactMap { $0 })
+        let needed = Set(notes.map(\.board) + [lastStep?.deletedBoard].compactMap { $0 } + (lastStep?.boardsBefore ?? []).map(\.id))
         if allBoards.contains(where: { $0.deletedAt != nil && !needed.contains($0.id) }) {
             allBoards.removeAll { $0.deletedAt != nil && !needed.contains($0.id) }
         }
@@ -722,6 +727,8 @@ final class NoteManager: ObservableObject {
         if !notes[i].isCompleted {
             notes[i].displayOrder = nextDisplayOrder()
             bringBack(notes[i].board)
+        } else if let home = board(of: notes[i])?.room, let room = allRooms.firstIndex(where: { $0.id == home && $0.deletedAt != nil }) {
+            bringBackRoom(room)                            // or it would be in an Archive that nobody can open
         }
         resumeReminder(at: i)
         saveNow()
@@ -765,6 +772,7 @@ final class NoteManager: ObservableObject {
         // You see what comes back: first the board, then its notes.
         if let id = step.deletedRoom, let i = allRooms.firstIndex(where: { $0.id == id }) {
             allRooms[i].deletedAt = nil
+            onRoomsBack([id])
             for board in step.boardsBefore { if let k = allBoards.firstIndex(where: { $0.id == board.id }) { allBoards[k].deletedAt = board.deletedAt } }
             enter(id)
         }
@@ -848,7 +856,13 @@ final class NoteManager: ObservableObject {
         if let warning { throw RestoreError.notSaved(warning) }
         try backups.backUpBeforeRestore()
         completing = []
-        notes = restored.notes
+        // What was in the Trash then gets its 30 days again: it may be the very note you are looking for.
+        let now = Date()
+        notes = restored.notes.map { old in
+            var note = old
+            if note.isTrashOver(now: now) { note.deletedAt = now }
+            return note
+        }
         allBoards = restored.boards
         yarns = restored.yarns
         allRooms = restored.rooms
@@ -861,6 +875,9 @@ final class NoteManager: ObservableObject {
             throw RestoreError.notSaved(warning)
         }
         lastStep = nil
+        let live = Set(rooms.map(\.id))
+        onRoomsGone(Set(currentRooms.map(\.id)).subtracting(live))
+        onRoomsBack(live)
         if !rooms.contains(where: { $0.id == shownRoomID }) { enter(NoteRoom.first.id) }
         show(board.id)
         syncReminders()

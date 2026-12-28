@@ -30,7 +30,7 @@ struct RoomsPanel: View {
     private let navigation = AppNavigation.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Rooms").font(Theme.serif(18)).accessibilityAddTraits(.isHeader)
             ForEach(manager.rooms) { room in row(room) }
             if manager.rooms.count < NoteRoom.most {
@@ -56,18 +56,22 @@ struct RoomsPanel: View {
             navigation.enterRoom(room.id)
         } label: {
             HStack(spacing: 12) {
-                SmallRoom(style: choice.style(of: room.id)).frame(width: 108, height: 67.5)
+                SmallRoom(style: choice.style(of: room.id)).frame(width: 80, height: 50)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(room.name).font(Theme.serif(15)).lineLimit(1)
-                    Text(isHidden ? "Locked" : details(room)).font(Theme.hand(13)).foregroundColor(Theme.ink.opacity(0.9))
-                    if isHere { Text("You are here").font(Theme.serif(12)).foregroundColor(LightColor.sage.color) }
+                    HStack(spacing: 8) {
+                        Text(isHidden ? "Locked" : details(room)).font(Theme.hand(13)).foregroundColor(Theme.ink.opacity(0.9))
+                        if isHere { Text("You are here").font(Theme.serif(12)).foregroundColor(LightColor.sage.color) }
+                    }
+                    .lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if lock.hasLock(room.id) {
                     Image(systemName: isHidden ? "lock.fill" : "lock.open").foregroundColor(Theme.ink.opacity(0.75)).accessibilityHidden(true)
                 }
             }
-            .padding(9)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
             .background(RoundedRectangle(cornerRadius: 10).fill(isHere ? Theme.beige : Theme.cream))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(isHere ? Theme.sage : Theme.walnut.opacity(0.3), lineWidth: isHere ? 2.5 : 1))
             .contentShape(Rectangle())
@@ -123,11 +127,11 @@ struct SmallRoom: View {
 /// The looks to choose from, side by side.
 struct RoomLooks: View {
     let chosen: RoomStyle
+    var inRow = 2
     let choose: (RoomStyle) -> Void
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: 2)
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 14) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: inRow), spacing: 14) {
             ForEach(RoomStyle.allCases) { style in
                 let isChosen = chosen == style
                 Button { choose(style) } label: {
@@ -171,7 +175,7 @@ struct RoomEditorPanel: View {
                     .onChange(of: name) { if $0.count > NoteRoom.longestName { name = String($0.prefix(NoteRoom.longestName)) } }
                     .onSubmit(save)
                     .accessibilityLabel("Name of the room")
-                RoomLooks(chosen: style) { style = $0 }
+                RoomLooks(chosen: style, inRow: 4) { style = $0 }        // two rows: the panel fits the smallest window
                 if isNew {
                     Toggle(isOn: $hasLock) { Text("Lock this room with Touch ID").frame(maxWidth: .infinity, alignment: .leading) }
                         .toggleStyle(.switch)
@@ -188,7 +192,7 @@ struct RoomEditorPanel: View {
             .font(Theme.serif(14, weight: .regular))
             .foregroundColor(Theme.ink)
             .padding(24)
-            .frame(width: 480)
+            .frame(width: 560)
             .background(PaperSurface().clipShape(RoundedRectangle(cornerRadius: 16)))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.walnut.opacity(0.55), lineWidth: 1.5))
             .modifier(DimmedPanel(cornerRadius: 16))

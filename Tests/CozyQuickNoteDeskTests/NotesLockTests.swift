@@ -179,7 +179,7 @@ final class NotesLockTests: XCTestCase {
         keeper.answers = [.yes]
         _ = await lock.setOn(true)
         XCTAssertTrue(defaults.bool(forKey: NotesLock.onKey))
-        lock.forget(privat)
+        lock.roomsGone([privat])
         XCTAssertFalse(lock.hasLock(privat))
         let next = NotesLock(keeper: keeper, defaults: defaults)
         XCTAssertTrue(next.isLocked)
@@ -187,6 +187,51 @@ final class NotesLockTests: XCTestCase {
     }
 
     /// A finger that was asked for in one room does not open another one.
+    func testADeletedRoomGetsItsLockBack() async {
+        let privat = UUID()
+        defaults.set([privat.uuidString], forKey: NotesLock.roomsKey)
+        let lock = lock(on: false)
+        lock.enter(privat)
+        keeper.answers = [.yes]
+        await lock.askPassword()
+        lock.enter(NoteRoom.first.id)
+        lock.roomsGone([privat])
+        XCTAssertFalse(lock.hasLock(privat))
+        lock.roomsBack([privat, UUID()])
+        XCTAssertTrue(lock.hasLock(privat))
+        XCTAssertFalse(lock.isHidden(privat), "you opened it a moment ago")
+        lock.roomsGone([privat])
+        lock.lock()
+        lock.roomsBack([privat])
+        XCTAssertTrue(lock.isHidden(privat))
+        lock.roomsGone([privat])
+        let later = self.lock(on: false)                   // after a restart
+        XCTAssertFalse(later.hasLock(privat))
+        later.roomsBack([privat])
+        XCTAssertTrue(later.isHidden(privat))
+    }
+
+    func testOtherRoomsAreClosedFromARoomWithoutALock() async {
+        let privat = UUID()
+        defaults.set([privat.uuidString], forKey: NotesLock.roomsKey)
+        let lock = lock(on: false)
+        var others = 0
+        lock.onOthers = { others += 1 }
+        lock.enter(privat)
+        keeper.answers = [.yes]
+        await lock.askPassword()
+        lock.enter(NoteRoom.first.id)
+        XCTAssertTrue(lock.hasAnyLock)
+        XCTAssertTrue(lock.isAnyOpen)
+        time += 11 * 60
+        lock.watchTime()
+        XCTAssertEqual(others, 1)                          // the search window is closed
+        XCTAssertFalse(lock.isAnyOpen)
+        XCTAssertFalse(lock.isLocked)
+        lock.lock()
+        XCTAssertEqual(others, 1)
+    }
+
     func testALateAnswerDoesNotOpenAnotherRoom() async {
         let privat = UUID()
         defaults.set([privat.uuidString], forKey: NotesLock.roomsKey)

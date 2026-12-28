@@ -108,10 +108,8 @@ struct DeskPieces: View {
     @Environment(\.daylight) private var daylight
 
     var body: some View {
-        let style = choice.style
-        let tone = Daylight.onDesk(in: style.daylight(daylight), lamp: lighting.lampOn && !desk.layout.isPutAway(.lamp) ? lighting.lampLevel : 0,
-                                   bulbs: lighting.lightsOn ? lighting.lightsLevel * style.lightsShare : 0, bulbsColor: style.lights(lighting.lightsColor))
-            .lit(by: LightColor(red: style.exposure, green: style.exposure, blue: style.exposure))
+        let tone = choice.style.onDeskExposed(in: daylight, lamp: lighting.lampOn && !desk.layout.isPutAway(.lamp) ? lighting.lampLevel : 0,
+                                              bulbs: lighting.lightsOn ? lighting.lightsLevel : 0, bulbsColor: lighting.lightsColor)
         ZStack(alignment: .topLeading) {
             ForEach(desk.shown.visible, id: \.item) { entry in
                 DeskPiece(item: entry.item, frame: room.rect(entry.frame), room: room, isEditing: desk.isEditing)

@@ -11,7 +11,7 @@ struct LockChoices: View {
         SettingsGroup(title: "Lock") {
             SettingsSwitch(title: "Lock the room “\(NoteManager.shared.room.name)”", isOn: Binding(get: { lock.isOn }, set: { ask($0) })).disabled(isAsking)
             if let message { SettingsHint(text: message, isProblem: true) }
-            if lock.isOn {
+            if lock.hasAnyLock {
                 HStack(spacing: 12) {
                     Text("Lock all of them after")
                     Spacer(minLength: 8)
@@ -24,9 +24,9 @@ struct LockChoices: View {
                 SettingsHint(text: lock.delay.hint)
                 SettingsSwitch(title: "Also when the Mac sleeps or its screen locks", isOn: $lock.locksWithMac)
                 SettingsSwitch(title: "Write new notes while locked", isOn: $lock.canWrite)
-                Button("Lock now") { lock.lock() }.buttonStyle(CozyButtonStyle(kind: .plain))
+                Button("Lock now") { lock.lock() }.buttonStyle(CozyButtonStyle(kind: .plain)).disabled(!lock.isAnyOpen).opacity(lock.isAnyOpen ? 1 : 0.5)
             }
-            SettingsHint(text: "Each room has its own lock; what is below is the same for all. Curtains hide your notes until you use \(lock.hasTouchID ? "Touch ID or " : "")the password of your Mac. They are always closed when the app starts. This hides your notes in the app; “Encryption” protects the files.")
+            SettingsHint(text: "Each room has its own lock; everything else here is the same for all. Curtains hide your notes until you use \(lock.hasTouchID ? "Touch ID or " : "")the password of your Mac. They are always closed when the app starts. This hides your notes in the app; “Encryption” protects the files.")
         }
     }
 
