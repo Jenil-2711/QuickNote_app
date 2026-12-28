@@ -83,3 +83,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 67 | [The High-rise](67-high-rise.md) | Feature |
 | 68 | [The Old library](68-old-library.md) | Feature |
 | 69 | [The Night train](69-night-train.md) | Feature |
+| 70 | [The Attic](70-attic.md) | Feature |

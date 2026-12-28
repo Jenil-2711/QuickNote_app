@@ -3,7 +3,7 @@ import Foundation
 /// The rooms you can choose. Everything stands in the same place in each of them (RoomLayout), so all controls fit.
 /// The names are saved, so they stay.
 enum RoomStyle: String, CaseIterable, Identifiable {
-    case study, studio, highrise, library, train
+    case study, studio, highrise, library, train, attic
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         case .highrise: return "High-rise"
         case .library: return "Old library"
         case .train: return "Night train"
+        case .attic: return "Attic"
         }
     }
 
@@ -24,6 +25,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         case .highrise: return "Steel, pale stone and a window from floor to ceiling, with a whole city far below."
         case .library: return "Books up to the ceiling, mahogany and brass lights, as quiet as it sounds."
         case .train: return "Polished wood, brass and red curtains, with the land outside your window."
+        case .attic: return "Sloping beams, a small round window and a string of lights below the roof."
         }
     }
 
@@ -40,6 +42,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
     // MARK: - Light
 
     /// A string of bulbs, or strips behind the shelves.
+    /// The attic has bulbs too, but its string is one light, like a strip.
     var hasBulbs: Bool { self == .study }
 
     /// How a room with light strips behaves; the first room is the measure for all others.
@@ -62,6 +65,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         case .highrise: return Light(exposure: 1 / 1.25, nightBlue: 0.90, depth: 1.6, lamp: 0.65, lights: 1.0, board: 1.2, notes: 3.0)
         case .library:  return Light(exposure: 1 / 1.25, night: 0.90, nightBlue: 0.80, depth: 1.4, lamp: 0.65, lights: 1.0, board: 1.2, notes: 3.0)
         case .train:    return Light(exposure: 1 / 1.25, night: 0.90, nightBlue: 0.85, depth: 1.4, lamp: 0.65, lights: 1.0, board: 1.2, notes: 3.0)
+        case .attic:    return Light(exposure: 1 / 1.25, night: 0.90, nightBlue: 0.85, depth: 1.4, lamp: 0.65, lights: 1.0, board: 1.2, notes: 3.0)
         }
     }
 
@@ -94,7 +98,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
 
     var lightsName: String {
         switch self {
-        case .study:             return "String of lights"
+        case .study, .attic:     return "String of lights"
         case .studio, .highrise: return "Light strips"
         case .library:           return "Brass lights"
         case .train:             return "Wall lamps"
@@ -111,6 +115,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         case .highrise: return "Concrete"
         case .library:  return "Bookshelves"
         case .train:    return "Blind down"
+        case .attic:    return "Shutters closed"
         }
     }
 
@@ -119,6 +124,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         switch self {
         case .highrise:                 return .skyline
         case .train:                    return .hills
+        case .attic:                    return .mountains
         case .study, .studio, .library: return .wall
         }
     }

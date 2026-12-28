@@ -218,6 +218,18 @@ final class RoomChoiceTests: XCTestCase {
         XCTAssertGreaterThan(blind.red, blind.blue)
     }
 
+    func testTheAtticHasARoundWindowInAWoodenWall() throws {
+        let renderer = RoomRenderer(), day = RoomLight(daylight: Daylight.day, lamp: 0, bulbs: 0, bulbsColor: .warmWhite)
+        let glass = CGRect(x: 0.51, y: 0.08, width: 0.04, height: 0.06), corner = CGRect(x: 0.40, y: 0.05, width: 0.012, height: 0.02)
+        renderer.use(.attic)
+        let open = renderer.picture(day, window: WindowLook(view: .sea, weather: .clear), blurred: false), closed = renderer.picture(day, blurred: false)
+        XCTAssertGreaterThan(try average(open, glass).blue, try average(open, glass).red)
+        XCTAssertGreaterThan(try average(closed, glass).red, try average(closed, glass).blue)
+        // beside the round window there is wood, with every view
+        XCTAssertEqual(try average(open, corner).red, try average(closed, corner).red, accuracy: 0.03)
+        XCTAssertGreaterThan(try average(open, corner).red, try average(open, corner).blue)
+    }
+
     func testStarsShineAtNightInBothRooms() throws {
         let renderer = RoomRenderer(), sky = CGRect(x: 0.25, y: 0.12, width: 0.15, height: 0.1)
         for style in RoomStyle.allCases {

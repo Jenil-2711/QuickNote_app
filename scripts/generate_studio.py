@@ -230,14 +230,14 @@ def rooms(prefix, height, paint=paint):
 
 
 def light(prefix="studio_", paint=paint, ceiling=56, shelves=((24, 392, 487), (24, 392, 828), (2010, 2380, 467), (2010, 2380, 805)), lines=None):
-    """`lines` are the lights of a room without strips: x0, x1, y, down (1) or up (-1), how far, how strong."""
+    """`lines` are the lights of a room without strips: x0, x1, y, down (1), up (-1) or both (0), how far, how strong."""
     mask = np.clip((paint("wall", strip=255) - paint("wall", strip=0)).mean(-1) / 255, 0, 1)[:DESK]
     soft = np.asarray(Image.fromarray((mask * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(10)), np.float32) / 255
     Image.fromarray((np.clip(mask * .85 + soft * .42, 0, 1) * 255).astype("uint8")).convert("RGB").save(RES / f"{prefix}led.jpg", quality=88)
     yy, xx = np.mgrid[0:H // 4, 0:W // 4].astype(np.float32) * 4 + 2
 
     def strip(x0, x1, y, way, reach, power):
-        dx, dy = np.maximum(0, np.maximum(x0 - xx, xx - x1)), (yy - y) * way
+        dx, dy = np.maximum(0, np.maximum(x0 - xx, xx - x1)), (yy - y) * way if way else np.abs(yy - y)
         v = power / (1 + (dx / (reach * .6)) ** 2 + (np.maximum(dy, 0) / reach) ** 2) ** 1.25
         return v * np.where(dy >= 0, 1, np.exp(np.minimum(dy, 0) / 9))
 
