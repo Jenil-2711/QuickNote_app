@@ -11,9 +11,23 @@ A native macOS app that turns your thoughts into sticky notes pinned on a cork b
 
 ## Screenshots
 
-> **These are older pictures.** The app has changed a lot since they were taken, and new ones will follow soon.
+### Seven looks for your rooms
+
+Each room has its own boards, notes, light and window. You choose how it looks.
+
+![Study](screenshots/room-study.jpg)
+
+| | |
+|---|---|
+| ![High-rise](screenshots/room-high-rise.jpg) **High-rise**: a whole city far below | ![Old library](screenshots/room-old-library.jpg) **Old library**: books up to the ceiling |
+| ![Night train](screenshots/room-night-train.jpg) **Night train**: with the hills outside | ![Attic](screenshots/room-attic.jpg) **Attic**: a round window under the roof |
+| ![Café corner](screenshots/room-cafe-corner.jpg) **Café corner**: a quiet street in the evening | ![Night studio](screenshots/room-night-studio.jpg) **Night studio**: hidden lights in any colour |
+
+These seven pictures are put together from the app's own drawings, with example notes.
 
 ### The Study Room
+
+> The pictures from here on are screenshots of an older version. The app has changed a lot since they were taken.
 
 The cozy workspace, featuring a cork board, customizable sticky notes, and appearance settings.
 
