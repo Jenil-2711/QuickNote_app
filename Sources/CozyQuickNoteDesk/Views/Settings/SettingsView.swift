@@ -46,6 +46,7 @@ final class SettingsPages: ObservableObject {
 /// Everything you can change, dressed like the rest of the room: a walnut header over a paper sheet.
 struct SettingsView: View {
     @ObservedObject private var pages = SettingsPages.shared
+    @ObservedObject private var lock = NotesLock.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -108,14 +109,14 @@ struct SettingsView: View {
     @ViewBuilder private var page: some View {
         switch pages.current {
         case .general:   GeneralSettings()
-        case .notes:     NotesSettings()
+        case .notes:     if lock.isLocked { LockedSettings() } else { NotesSettings() }
         case .room:      RoomSettings()
         case .window:    WindowChoices(hasLight: false)
         case .sounds:    SoundSettings()
         case .focus:     FocusChoices()
         case .kitten:    KittenSettings()
         case .shortcuts: ShortcutsSettings()
-        case .backups:   BackupSettings()
+        case .backups:   if lock.isLocked { LockedSettings() } else { BackupSettings() }
         case .tips:      TipsSettings()
         }
     }

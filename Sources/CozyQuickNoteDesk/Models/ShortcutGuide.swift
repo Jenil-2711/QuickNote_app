@@ -23,7 +23,8 @@ enum ShortcutGuide {
             Entry(title: "Previous note", keys: "⌘["),
             Entry(title: "Move the note", keys: "⌥⌘← ⌥⌘→ ⌥⌘↑ ⌥⌘↓"),
             Entry(title: "Select all notes", keys: "⇧⌘A"),
-            Entry(title: "Undo the last change to notes", keys: "⌥⌘Z")]),
+            Entry(title: "Undo the last change to notes", keys: "⌥⌘Z"),
+            Entry(title: "Lock the notes now", keys: "⌃⌘L")]),
         Group(name: "While you write", entries: [
             Entry(title: "Bold", keys: "⌘B"),
             Entry(title: "Italic", keys: "⌘I"),

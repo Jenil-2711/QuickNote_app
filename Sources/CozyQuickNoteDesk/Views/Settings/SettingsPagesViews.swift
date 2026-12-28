@@ -56,6 +56,7 @@ struct NotesSettings: View {
             Stepper("Size of the words: \(Int(noteFontSize))", value: $noteFontSize, in: 12...22)
             WoolItems()
         }
+        LockChoices()
         SettingsGroup(title: "Boards") {
             ForEach(manager.boards) { board in
                 HStack(spacing: 12) {

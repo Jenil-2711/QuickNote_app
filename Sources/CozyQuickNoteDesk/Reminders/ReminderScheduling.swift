@@ -30,7 +30,7 @@ final class SystemReminders: ReminderScheduling, @unchecked Sendable {
             guard granted else { return }
             let content = UNMutableNotificationContent()
             content.title = "Reminder"
-            content.body = Self.preview(of: text)
+            content.body = Self.body(for: text)
             content.sound = .default
             content.userInfo = ["noteID": noteID.uuidString]
 
@@ -80,6 +80,11 @@ final class SystemReminders: ReminderScheduling, @unchecked Sendable {
         guard Self.isAvailable else { return true }
         let settings = await center.notificationSettings()
         return settings.authorizationStatus != .denied
+    }
+
+    /// With the lock switched on, a reminder does not show the words of its note.
+    static func body(for text: String, defaults: UserDefaults = .standard) -> String {
+        defaults.bool(forKey: "lock.on") ? "You have a reminder." : preview(of: text)
     }
 
     static func preview(of text: String) -> String {

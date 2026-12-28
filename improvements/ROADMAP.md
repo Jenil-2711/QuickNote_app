@@ -40,6 +40,10 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] A cushion and a window ledge for the kitten
 - [x] Settings with everything in one place
 - [x] Pin what you copied: snippets and links
+- [x] A lock with Touch ID, curtains and a flip board
 
 ## Next
 - [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped
+
+## Later
+- [ ] Siri: add a note, start the focus timer, read my notes. Built and tried on macOS 27.3; macOS read the actions, but the new Siri did not use them. To try again after a macOS update.

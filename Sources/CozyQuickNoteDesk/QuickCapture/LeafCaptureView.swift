@@ -83,7 +83,7 @@ struct LeafCaptureView: View {
                         .position(x: geo.size.width * writing.midX, y: geo.size.height * writing.maxY - room.height / 2)
                 }
 
-                if manager.noteBoards.count > 1 {
+                if manager.noteBoards.count > 1 && !NotesLock.shared.isLocked {
                     boardLabel
                         .position(x: geo.size.width * writing.midX, y: geo.size.height * (writing.maxY + 0.045))
                 }

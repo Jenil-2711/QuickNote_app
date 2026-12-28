@@ -14,6 +14,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
+- **Lock your notes** with Touch ID or the password of your Mac: linen curtains and a flip board, off until you switch it on.
 - **Pin what you copied** in any app, words or a link, with keys you choose (off until you switch it on). A small sheet asks first. Links and snippets have boards of their own, with long strips, that exist only while something is on them.
 - **New Settings** behind a gear in the top bar: ten pages with everything that can be changed, all shortcuts, and tips for the mouse.
 - **A cushion and a window ledge for the kitten**: click one, and the kitten walks there. On the cushion it lies flat, sleeps, and plays with a ball of yarn when you click it. On the ledge it sleeps facing the window. A click on its house sends it home. It is happy for a moment when you finish a note.

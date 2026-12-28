@@ -249,8 +249,14 @@ struct BoardQuestions: ViewModifier {
 /// "Boards" in the Notes menu, for the keyboard.
 struct BoardsMenu: View {
     @ObservedObject private var manager = NoteManager.shared
+    @ObservedObject private var lock = NotesLock.shared
 
     var body: some View {
+        // Their names are hidden with the notes.
+        if !lock.isLocked { menu }
+    }
+
+    private var menu: some View {
         Menu("Boards") {
             ForEach(Array(manager.boards.enumerated()), id: \.element.id) { index, board in
                 Toggle(board.name, isOn: Binding(get: { board.id == manager.board.id }, set: { _ in

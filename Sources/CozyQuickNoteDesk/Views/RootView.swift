@@ -4,20 +4,22 @@ import SwiftUI
 struct RootView: View {
     @ObservedObject private var navigation = AppNavigation.shared
     @ObservedObject private var companion = CatCompanion.shared
+    @ObservedObject private var lock = NotesLock.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
             TopBar(tab: $navigation.tab)
             Group {
-                switch navigation.tab {
+                // Behind the lock there is only the room with its curtains.
+                switch lock.isLocked ? .board : navigation.tab {
                 case .board:   BoardView()
                 case .archive: ArchiveView()
                 case .trash:   TrashView()
                 }
             }
         }
-        .overlay(alignment: .bottom) { UndoToast() }
+        .overlay(alignment: .bottom) { if !lock.isLocked { UndoToast() } }
         .overlay(alignment: .bottom) { MessageToast() }
         .overlay(alignment: .bottom) {
             if navigation.tab == .board && !navigation.showWelcome && !navigation.isBoardLifted { CatQuestion() }
@@ -48,6 +50,7 @@ struct TopBar: View {
     @ObservedObject private var navigation = AppNavigation.shared
     @ObservedObject private var ambient = AmbientPlayer.shared
     @ObservedObject private var desk = DeskArrangement.shared
+    @ObservedObject private var lock = NotesLock.shared
     @Environment(\.roomTone) private var tone
 
     var body: some View {
@@ -85,6 +88,7 @@ struct TopBar: View {
                     tabButton(item)
                 }
             }
+            .modifier(OffWhileLocked(isOff: lock.isLocked))
             Spacer()
             HStack(spacing: 8) {
                 Button { navigation.showWindowPanel = true } label: {
@@ -113,13 +117,14 @@ struct TopBar: View {
                 .buttonStyle(CozyButtonStyle(kind: .plain))
                 .help("Edit room: arrange the things on the desk")
                 .accessibilityLabel("Edit room")
+                .modifier(OffWhileLocked(isOff: lock.isLocked))
 
                 Button { showTidy = true } label: {
                     Label("Tidy", systemImage: "square.grid.2x2")
                 }
                 .buttonStyle(CozyButtonStyle(kind: .plain))
-                .disabled(tab != .board || manager.board.hasStrips || manager.activeNotes.count < 2)
-                .opacity(tab != .board || manager.board.hasStrips || manager.activeNotes.count < 2 ? 0.5 : 1)
+                .disabled(lock.isLocked || tab != .board || manager.board.hasStrips || manager.activeNotes.count < 2)
+                .opacity(lock.isLocked || tab != .board || manager.board.hasStrips || manager.activeNotes.count < 2 ? 0.5 : 1)
                 .help("Put the notes on the board in neat rows")
                 .popover(isPresented: $showTidy, arrowEdge: .bottom) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -148,6 +153,7 @@ struct TopBar: View {
                 .buttonStyle(CozyButtonStyle(kind: .plain))
                 .help("Pin a blank sticky note")
                 .accessibilityLabel("New note")
+                .modifier(OffWhileLocked(isOff: lock.isLocked && !lock.canWrite))
 
                 Button { showTemplates = true } label: {
                     Image(systemName: "chevron.down").frame(height: 16)
@@ -155,6 +161,7 @@ struct TopBar: View {
                 .buttonStyle(CozyButtonStyle(kind: .plain))
                 .help("New note from a template")
                 .accessibilityLabel("New note from a template")
+                .modifier(OffWhileLocked(isOff: lock.isLocked))
                 .popover(isPresented: $showTemplates, arrowEdge: .bottom) {
                     TemplatePicker { template in
                         showTemplates = false
@@ -172,7 +179,7 @@ struct TopBar: View {
     }
 
     private func tabButton(_ item: RoomTab) -> some View {
-        let selected = tab == item
+        let selected = tab == item && !lock.isLocked
         return Button { tab = item } label: {
             Text(item.rawValue)
                 .font(Theme.serif(13))
@@ -186,4 +193,9 @@ struct TopBar: View {
         .accessibilityLabel("\(item.rawValue) tab")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
+}
+
+private struct OffWhileLocked: ViewModifier {
+    let isOff: Bool
+    func body(content: Content) -> some View { content.disabled(isOff).opacity(isOff ? 0.5 : 1) }
 }

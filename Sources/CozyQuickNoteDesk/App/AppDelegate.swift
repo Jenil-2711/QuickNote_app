@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         installEscapeHandler()
+        NotesLock.shared.connect()
 
         // Another copy was started: show the room here instead of running two apps.
         DistributedNotificationCenter.default().addObserver(
@@ -96,6 +97,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// You may be coming back from System Settings, where notifications can be switched on or off.
     func applicationDidBecomeActive(_ notification: Notification) {
         Task { await ReminderPermission.shared.refresh() }
+        NotesLock.shared.watchTime()             // first look whether the time was over
+        NotesLock.shared.used()
     }
 
     /// Clicking the app's icon again (Launchpad, Finder) brings the room back.
@@ -137,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Selected notes: Backspace moves them to the Trash.
             let selection = BoardSelection.shared
             let isWriting = window.firstResponder is NSTextView
-            if event.keyCode == 51, !isWriting, !selection.ids.isEmpty, MainWindowController.shared.owns(window),
+            if event.keyCode == 51, !isWriting, !NotesLock.shared.isLocked, !selection.ids.isEmpty, MainWindowController.shared.owns(window),
                event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
                 NoteManager.shared.moveToTrash(ids: selection.ids)
                 selection.clear()

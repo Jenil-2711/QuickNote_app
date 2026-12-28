@@ -22,6 +22,7 @@ final class LeafCaptureController: NSObject {
     }
 
     func show() {
+        if NotesLock.shared.isLocked, !NotesLock.shared.canWrite { return NotesLock.shared.whenOpen { self.show() } }
         let panel = self.panel ?? makePanel()
         self.panel = panel
 

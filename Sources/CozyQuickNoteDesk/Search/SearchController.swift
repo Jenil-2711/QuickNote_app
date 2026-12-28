@@ -49,6 +49,7 @@ final class SearchController {
     }
 
     func show() {
+        if NotesLock.shared.isLocked { return NotesLock.shared.whenOpen { self.show() } }
         model.reset()
         let panel = self.panel ?? makePanel()
         self.panel = panel

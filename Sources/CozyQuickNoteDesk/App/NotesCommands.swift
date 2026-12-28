@@ -11,8 +11,8 @@ struct NotesCommands: Commands {
         }
         CommandMenu("Notes") {
             Button("New Note") {
+                if !NotesLock.shared.isLocked { MainWindowController.shared.show() }
                 AppNavigation.shared.addBlankNote()
-                MainWindowController.shared.show()
             }
             .keyboardShortcut("n", modifiers: .command)
 
@@ -39,6 +39,7 @@ struct NotesCommands: Commands {
             BoardsMenu()
 
             Button("Select All Notes") {
+                if NotesLock.shared.isLocked { return }
                 AppNavigation.shared.tab = .board
                 AppNavigation.shared.liftBoard()
                 if !NoteManager.shared.board.hasStrips { BoardSelection.shared.set(Set(NoteManager.shared.activeNotes.map(\.id))) }
@@ -55,7 +56,7 @@ struct NotesCommands: Commands {
                 }
             }
 
-            Button("Undo Last Change to Notes") { NoteManager.shared.undoLastStep() }
+            Button("Undo Last Change to Notes") { if !NotesLock.shared.isLocked { NoteManager.shared.undoLastStep() } }
                 .keyboardShortcut("z", modifiers: [.command, .option])
 
             Divider()
@@ -96,6 +97,10 @@ struct NotesCommands: Commands {
 
             Divider()
 
+            LockItems()
+
+            Divider()
+
             Button("Welcome Tour") {
                 AppNavigation.shared.replayWelcome()
                 MainWindowController.shared.show()
@@ -104,16 +109,32 @@ struct NotesCommands: Commands {
     }
 }
 
+/// The lock, for the keyboard.
+private struct LockItems: View {
+    @ObservedObject private var lock = NotesLock.shared
+
+    var body: some View {
+        if lock.isOn {
+            Button("Lock Now") { lock.lock() }
+                .keyboardShortcut("l", modifiers: [.command, .control])
+                .disabled(lock.isLocked)
+        } else {
+            Button("Lock My Notes…") { SettingsWindowController.shared.show(.notes) }
+        }
+    }
+}
+
 /// "New from Template" in the Notes menu, for the keyboard.
 private struct TemplateMenu: View {
     @ObservedObject private var library = TemplateLibrary.shared
+    @ObservedObject private var lock = NotesLock.shared
 
     var body: some View {
         Menu("New from Template") {
             ForEach(NoteTemplate.groups) { group in
                 Menu(group.name) { buttons(group.templates) }
             }
-            if !library.saved.isEmpty {
+            if !library.saved.isEmpty && !lock.isLocked {
                 Menu("My Templates") { buttons(library.saved) }
             }
         }

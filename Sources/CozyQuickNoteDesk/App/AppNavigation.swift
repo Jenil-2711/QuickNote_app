@@ -28,7 +28,7 @@ final class AppNavigation: ObservableObject {
     @Published private(set) var isBoardLifted = false
 
     func liftBoard() {
-        if !isBoardLifted { isBoardLifted = true }
+        if !isBoardLifted, !NotesLock.shared.isLocked { isBoardLifted = true }
     }
 
     func restBoard() {
@@ -54,6 +54,7 @@ final class AppNavigation: ObservableObject {
 
     /// Changes to another of your boards. What was being written is finished first.
     func showBoard(_ id: UUID) {
+        if NotesLock.shared.isLocked { return NotesLock.shared.whenOpen { self.showBoard(id) } }
         tab = .board
         guard id != NoteManager.shared.board.id else { return }
         finishWriting()
@@ -97,6 +98,7 @@ final class AppNavigation: ObservableObject {
     @Published var tidyRequest: TidyOrder?
 
     func tidy(_ order: TidyOrder) {
+        if NotesLock.shared.isLocked { return }
         tab = .board
         liftBoard()
         tidyRequest = order
@@ -115,6 +117,8 @@ final class AppNavigation: ObservableObject {
 
     /// Pins a blank note on the board.
     func addBlankNote() {
+        // While the notes are locked you write on the leaf.
+        if NotesLock.shared.isLocked { return LeafCaptureController.shared.show() }
         let note = NoteManager.shared.addNote(text: "", color: NoteColor.allCases.randomElement() ?? .yellow)
         showBoard(note.board)                 // not where it is when you look at links
         liftBoard()
@@ -122,6 +126,7 @@ final class AppNavigation: ObservableObject {
 
     /// Pins a ready-made note on the board and puts the cursor where the first words are missing.
     func addNote(from template: NoteTemplate) {
+        if NotesLock.shared.isLocked { return NotesLock.shared.whenOpen { self.addNote(from: template) } }
         let note = NoteManager.shared.addNote(text: template.text, color: template.color, design: template.design)
         showBoard(note.board)
         focusPlace = NoteTemplate.writingPlace(in: template.text)
@@ -141,7 +146,7 @@ final class AppNavigation: ObservableObject {
 
     /// Puts the cursor in the next (or previous) board note, in the order they were made.
     func focusNote(step: Int) {
-        guard !NoteManager.shared.board.hasStrips else { return }
+        guard !NotesLock.shared.isLocked, !NoteManager.shared.board.hasStrips else { return }
         let notes = NoteManager.shared.activeNotes.sorted { $0.createdAt < $1.createdAt }
         guard !notes.isEmpty else { return }
         tab = .board
@@ -163,6 +168,7 @@ final class AppNavigation: ObservableObject {
 
     /// Jumps to a note, on the board or in the Archive, and gives it a glowing outline for a few seconds.
     func reveal(_ note: Note) {
+        if NotesLock.shared.isLocked { return NotesLock.shared.whenOpen { self.reveal(note) } }
         tab = note.isCompleted ? .archive : .board
         highlightedNoteID = note.id
         if !note.isCompleted {

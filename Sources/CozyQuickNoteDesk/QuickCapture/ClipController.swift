@@ -23,6 +23,7 @@ final class ClipController: NSObject, ObservableObject, NSWindowDelegate {
     /// The shortcut was pressed.
     func start() {
         if panel?.isVisible == true { return close() }
+        if NotesLock.shared.isLocked, !NotesLock.shared.canWrite { return NotesLock.shared.whenOpen { self.start() } }
         let copied = CopiedText(from: .general)
         if copied.isSecret { return show(.secret) }
         show(copied.clipping.map(Stage.confirm) ?? Stage.nothing)
@@ -35,12 +36,18 @@ final class ClipController: NSObject, ObservableObject, NSWindowDelegate {
             stage = .problem("This could not be saved. Nothing was pinned.")
             return
         }
-        stage = .done(NoteManager.shared.allBoards.first { $0.id == clipping.board.id }?.name ?? clipping.board.name)
+        stage = .done(Self.boardName(clipping))
         closing?.cancel()
         closing = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 1_300_000_000)
             if !Task.isCancelled { self?.close() }
         }
+    }
+
+    /// The name you gave the board stays hidden while the notes are locked.
+    static func boardName(_ clipping: Clipping) -> String {
+        let own = NotesLock.shared.isLocked ? nil : NoteManager.shared.allBoards.first { $0.id == clipping.board.id }?.name
+        return own ?? clipping.board.name
     }
 
     func close() {
@@ -105,7 +112,7 @@ struct ClipSheet: View {
                 title("Pin this?")
                 preview(clipping)
                 HStack(spacing: 10) {
-                    Text("Goes to “\(boardName(clipping))”").font(Theme.hand(14)).foregroundColor(Theme.ink.opacity(0.9)).lineLimit(1)
+                    Text("Goes to “\(ClipController.boardName(clipping))”").font(Theme.hand(14)).foregroundColor(Theme.ink.opacity(0.9)).lineLimit(1)
                     Spacer(minLength: 4)
                     Button("Cancel") { controller.close() }.buttonStyle(CozyButtonStyle(kind: .plain)).keyboardShortcut(.cancelAction)
                     Button("Pin it") { controller.pin() }.buttonStyle(CozyButtonStyle(kind: .primary)).keyboardShortcut(.defaultAction)
@@ -135,10 +142,6 @@ struct ClipSheet: View {
         .shadow(color: .black.opacity(0.35), radius: 9, x: 0, y: 5)
         .frame(width: 400, height: 300, alignment: .top)
         .padding(.top, 6)
-    }
-
-    private func boardName(_ clipping: Clipping) -> String {
-        NoteManager.shared.allBoards.first { $0.id == clipping.board.id }?.name ?? clipping.board.name
     }
 
     private var ok: some View {

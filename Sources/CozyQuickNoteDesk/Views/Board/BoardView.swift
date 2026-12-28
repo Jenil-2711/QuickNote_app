@@ -5,6 +5,9 @@ struct BoardView: View {
     @EnvironmentObject private var manager: NoteManager
     @ObservedObject private var navigation = AppNavigation.shared
     @ObservedObject private var desk = DeskArrangement.shared
+    @ObservedObject private var lock = NotesLock.shared
+    /// The curtains hide the board; then it is not there at all, not even for a screen reader.
+    @State private var curtainsAreClosed = NotesLock.shared.isLocked
     /// The box you draw on the empty board to select notes, and what was selected before it.
     @State private var marquee: CGRect?
     @State private var selectedBefore: Set<UUID> = []
@@ -77,11 +80,15 @@ struct BoardView: View {
                     .accessibilityHidden(true)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: navigation.isBoardLifted)
 
-                board(place, room: room)
-                    .scaleEffect(move.scale, anchor: UnitPoint(x: place.frame.midX / max(1, geo.size.width),
-                                                               y: place.frame.midY / max(1, geo.size.height)))
-                    .offset(move.shift)
-                    .opacity(move.opacity)
+                if !lock.isLocked || !(curtainsAreClosed || lock.isSudden) {
+                    board(place, room: room)
+                        .allowsHitTesting(!lock.isLocked)
+                        .accessibilityHidden(lock.isLocked)
+                        .scaleEffect(move.scale, anchor: UnitPoint(x: place.frame.midX / max(1, geo.size.width),
+                                                                   y: place.frame.midY / max(1, geo.size.height)))
+                        .offset(move.shift)
+                        .opacity(move.opacity)
+                }
 
                 // The pencils and other things stand in front of the resting board.
                 if !move.isLifted && desk.mode == .off && RoomBackground.hasThingsInFront(desk.shown) {
@@ -91,6 +98,9 @@ struct BoardView: View {
                         .position(x: strip.midX, y: strip.midY)
                         .opacity(1 - move.travel)
                 }
+
+                let resting = room.board(isLifted: false, hasTabs: hasTabs)
+                Curtains(board: resting.frame.union(resting.frame.offsetBy(dx: 0, dy: -resting.tabs)), areClosed: $curtainsAreClosed)
 
                 if desk.mode != .off { DeskPieces(room: room) }
             }
@@ -312,7 +322,7 @@ struct BoardView: View {
 
     /// A picture is dragged over the board: the note it would land on is outlined.
     private func pictureHovers(at point: CGPoint?, on place: BoardPlace) -> Bool {
-        let isFree = !desk.isEditing && !manager.board.hasStrips && navigation.largePicture == nil && navigation.boardEditor == nil
+        let isFree = !lock.isLocked && !desk.isEditing && !manager.board.hasStrips && navigation.largePicture == nil && navigation.boardEditor == nil
         let target = isFree ? point.flatMap { note(at: $0, on: place) }?.id : nil
         if navigation.pictureTarget != target { navigation.pictureTarget = target }
         guard isFree, let point else { return false }
@@ -321,6 +331,7 @@ struct BoardView: View {
 
     /// On a note, the picture goes there; on the empty cork, it becomes a new note.
     private func drop(_ source: PictureSource, at point: CGPoint, on place: BoardPlace) {
+        if lock.isLocked { return }
         if let note = note(at: point, on: place) {
             NotePictures.shared.put(source, on: note.id)
             return
@@ -396,7 +407,7 @@ struct BoardView: View {
     }
 
     private func tidyIfAsked(on board: CGSize) {
-        guard let order = navigation.tidyRequest else { return }
+        guard !lock.isLocked, let order = navigation.tidyRequest else { return }
         if manager.board.hasStrips {
             DispatchQueue.main.async { navigation.tidyRequest = nil }
             return

@@ -28,7 +28,7 @@ final class DeskArrangement: ObservableObject {
     }
 
     func begin() {
-        guard mode != .editing else { return }
+        guard mode != .editing, !NotesLock.shared.isLocked else { return }
         before = layout
         mode = .editing
     }

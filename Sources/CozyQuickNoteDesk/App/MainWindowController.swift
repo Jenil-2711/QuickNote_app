@@ -29,6 +29,9 @@ final class MainWindowController: NSObject, NSWindowDelegate {
 
     func owns(_ other: NSWindow) -> Bool { other === window }
 
+    /// Takes the cursor out of the note.
+    func finishWriting() { window?.makeFirstResponder(nil) }
+
     /// Closes the room; the app carries on quietly in the menu bar.
     func close() {
         window?.close()
@@ -45,6 +48,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         BoardSelection.shared.clear()
         DeskArrangement.shared.stop()
         AmbientPlayer.shared.roomMoved(open: false)
+        NotesLock.shared.roomClosed()
         AppResources.clearCache()                // frees the decoded room picture and textures
         NSApp.setActivationPolicy(.accessory)    // Dock icon disappears, shortcut keeps working
     }
