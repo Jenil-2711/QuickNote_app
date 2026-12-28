@@ -108,7 +108,12 @@ final class RoomPaintingTests: XCTestCase {
         let sky = CGRect(x: 0.395, y: 0.115, width: 0.025, height: 0.03), books = RoomLayout.books[4].frame, desk = CGRect(x: 0.36, y: 0.95, width: 0.3, height: 0.04)
         for view in WindowView.drawn {
             let picture = renderer.picture(day, window: WindowLook(view: view, weather: .clear), blurred: false)
-            XCTAssertGreaterThan(try average(picture, sky).blue, try average(picture, sky).red, view.rawValue)          // a blue sky, no cream wall
+            // What you see there is the view itself: a blue sky, or a yellow house in the street.
+            let seen = try average(picture, sky), above = CGFloat(RoomLayout.deskTop)
+            let outside = try average(AppResources.cgImage("view_\(view.picture(in: .clear))_day"), CGRect(x: sky.minX, y: sky.minY / above, width: sky.width, height: sky.height / above))
+            for (one, other) in [(seen.red, outside.red), (seen.green, outside.green), (seen.blue, outside.blue)] {
+                XCTAssertEqual(one, other, accuracy: 0.06, view.rawValue)
+            }
             for area in [books, desk] {
                 XCTAssertEqual(try average(picture, area).brightness, try average(wall, area).brightness, accuracy: 0.03, view.rawValue)
             }

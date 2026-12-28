@@ -8,7 +8,7 @@ enum WindowView: String, CaseIterable, Identifiable {
     case wood, hexagons, brick, stars
     /// A picture from your Mac, hung as the wall and lit like the room.
     case ownWall
-    case sea, mountains, hills, city, skyline
+    case sea, mountains, hills, city, skyline, street
     /// A picture from your Mac, seen through the window.
     case own
 
@@ -27,6 +27,7 @@ enum WindowView: String, CaseIterable, Identifiable {
         case .hills:     return "Hills"
         case .city:      return "City"
         case .skyline:   return "Skyline"
+        case .street:    return "Street"
         case .own:       return "My picture"
         }
     }
@@ -47,11 +48,12 @@ enum WindowView: String, CaseIterable, Identifiable {
         case .hills:     return "tree"
         case .city:      return "building.2"
         case .skyline:   return "building.2.crop.circle"
+        case .street:    return "signpost.right"
         case .own:       return "photo"
         }
     }
 
-    static let drawn: [WindowView] = [.sea, .mountains, .hills, .city, .skyline]
+    static let drawn: [WindowView] = [.sea, .mountains, .hills, .city, .skyline, .street]
     static let windows = drawn + [.own]
     static let walls: [WindowView] = [.wall, .wood, .hexagons, .brick, .stars, .ownWall]
 

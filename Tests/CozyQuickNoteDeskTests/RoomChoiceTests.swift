@@ -93,7 +93,7 @@ final class RoomChoiceTests: XCTestCase {
                 XCTAssertNotNil(AppResources.cgImage("studio_season_\(season.rawValue)_\(name)"), "\(season) \(name)")
             }
         }
-        for name in ["wall_stars", "wall_starsGlow", "view_skyline_day", "view_skyline_sunset", "view_skyline_night"] { XCTAssertNotNil(AppResources.cgImage(name), name) }
+        for name in ["wall_stars", "wall_starsGlow", "view_skyline_day", "view_skyline_sunset", "view_skyline_night", "view_street_day", "view_street_sunset", "view_street_night"] { XCTAssertNotNil(AppResources.cgImage(name), name) }
     }
 
     func testAHighRiseGetsItsViewButYourOwnChoiceStays() throws {
@@ -228,6 +228,21 @@ final class RoomChoiceTests: XCTestCase {
         // beside the round window there is wood, with every view
         XCTAssertEqual(try average(open, corner).red, try average(closed, corner).red, accuracy: 0.03)
         XCTAssertGreaterThan(try average(open, corner).red, try average(open, corner).blue)
+    }
+
+    func testTheCafeHasAStreetThatStaysQuietAtNight() throws {
+        let renderer = RoomRenderer(), look = WindowLook(view: .street, weather: .clear), glass = CGRect(x: 0.20, y: 0.24, width: 0.18, height: 0.08)
+        renderer.use(.cafe)
+        let day = RoomLight(daylight: Daylight.day, lamp: 0, bulbs: 0, bulbsColor: .warmWhite)
+        let bright = try average(renderer.picture(day, window: look, blurred: false), glass), late = try average(renderer.picture(night(0), window: look, blurred: false), glass)
+        XCTAssertLessThan(late.brightness, bright.brightness * 0.6)
+        XCTAssertLessThan(late.brightness, 0.35, "nothing glares at night")
+        let linen = try average(renderer.picture(day, blurred: false), glass)
+        XCTAssertGreaterThan(linen.red, linen.blue)
+    }
+
+    func testEveryViewHasItsSymbol() {
+        for view in WindowView.allCases { XCTAssertNotNil(NSImage(systemSymbolName: view.icon, accessibilityDescription: nil), view.icon) }
     }
 
     func testStarsShineAtNightInBothRooms() throws {

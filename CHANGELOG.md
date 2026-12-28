@@ -15,6 +15,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
 - **Rooms**: up to six, each with its own boards, notes, Archive, Trash, light, wall, desk and, if you like, its own lock. The green button at the upper left takes you there. Search looks in all of them.
+- **A seventh look, the Café corner**: brick, an awning and three hanging lamps. Its view, the Street, is there for every room.
 - **A sixth look, the Attic**: sloping beams, a string of lights and a round window with shutters.
 - **A fifth look, the Night train**: polished wood, red curtains and a window you can close with a blind.
 - **A fourth look, the Old library**: books up to the ceiling, mahogany and brass lights in any colour.
