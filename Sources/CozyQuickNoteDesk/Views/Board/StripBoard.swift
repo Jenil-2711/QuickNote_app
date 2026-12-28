@@ -16,7 +16,7 @@ struct StripBoard: View {
             ScrollView {
                 VStack(spacing: 14 * scale) {
                     ForEach(strips) { note in
-                        Strip(note: note, isLink: manager.board.id == NoteBoard.links.id, scale: scale).id(note.id)
+                        Strip(note: note, isLink: manager.board.kind == .links, scale: scale).id(note.id)
                     }
                 }
                 .padding(.horizontal, cork.width * 0.035)

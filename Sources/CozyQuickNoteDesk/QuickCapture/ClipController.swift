@@ -46,8 +46,7 @@ final class ClipController: NSObject, ObservableObject, NSWindowDelegate {
 
     /// The name you gave the board stays hidden while the notes are locked.
     static func boardName(_ clipping: Clipping) -> String {
-        let own = NotesLock.shared.isLocked ? nil : NoteManager.shared.allBoards.first { $0.id == clipping.board.id }?.name
-        return own ?? clipping.board.name
+        NotesLock.shared.isLocked ? clipping.board.name : NoteManager.shared.stripBoard(clipping.kind == .link ? .links : .snippets).name
     }
 
     func close() {

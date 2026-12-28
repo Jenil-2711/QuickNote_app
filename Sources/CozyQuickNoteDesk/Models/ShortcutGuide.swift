@@ -34,6 +34,7 @@ enum ShortcutGuide {
         Group(name: "Boards", entries: [
             Entry(title: "Lift or lower the board", keys: "⌥⌘B"),
             Entry(title: "Go to a board", keys: "⌃⌘1 … ⌃⌘8"),
+            Entry(title: "Go to a room", keys: "⌃⌥1 … ⌃⌥6"),
             Entry(title: "Board, Archive, Trash", keys: "⌘1 ⌘2 ⌘3")]),
         Group(name: "Room", entries: [
             Entry(title: "Lamp on or off", keys: "⌘L"),
@@ -76,6 +77,7 @@ struct RoomTip: Identifiable, Equatable {
             RoomTip(text: "Right-click a tab to rename, colour, move or delete a board.", place: .board),
             RoomTip(text: "Drop a picture on the empty board to make a new note of it.", place: .board)]),
         Group(name: "Room", tips: [
+            RoomTip(text: "Click the green button at the upper left to go to another room or make a new one.", place: .room),
             RoomTip(text: "Click the lamp, the switches on the wall or the light remote.", place: .remote),
             RoomTip(text: "Click the window to change the view and the weather.", place: .window),
             RoomTip(text: "Click a photo frame or the books on the shelf to make them yours.", place: .room),

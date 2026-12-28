@@ -27,6 +27,7 @@ struct RootView: View {
         }
         .overlay { if companion.showChooser { CatChooser() } }
         .modifier(BoardQuestions())
+        .modifier(RoomQuestions())
         .overlay { if let picture = navigation.largePicture { LargePicture(picture: picture) } }
         .overlay { if manager.needsKey { RecoveryPanel() } }
         .frame(minWidth: 920, minHeight: 620)
@@ -58,6 +59,8 @@ struct TopBar: View {
     var body: some View {
         HStack(spacing: 14) {
             Spacer().frame(width: 72)           // room for the window's traffic-light buttons
+            RoomsButton()
+                .modifier(OffWhileLocked(isOff: desk.isEditing))
             Image(systemName: "leaf.fill").foregroundColor(NoteColor.sage.color)
                 .accessibilityHidden(true)
             Text(AppConstants.appName)

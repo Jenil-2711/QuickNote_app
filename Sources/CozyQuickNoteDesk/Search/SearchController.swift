@@ -12,9 +12,15 @@ final class SearchModel: ObservableObject {
     @Published var query = "" { didSet { selection = 0 } }
     @Published var selection = 0
 
-    var results: [Note] { NoteSearch.results(for: query, in: NoteManager.shared.notes) }
+    var results: [Note] { NoteSearch.results(for: query, in: notes) }
     /// How many notes match altogether; the list shows only the best few.
-    var matchCount: Int { NoteSearch.matches(for: query, in: NoteManager.shared.notes).count }
+    var matchCount: Int { NoteSearch.matches(for: query, in: notes).count }
+    /// Those of all rooms, but nothing from a room that is locked.
+    private var notes: [Note] {
+        let manager = NoteManager.shared, lock = NotesLock.shared
+        guard lock.isAnyHidden else { return manager.notes }
+        return manager.notes.filter { note in manager.room(of: note).map { !lock.isHidden($0.id) } ?? false }
+    }
 
     var selectedNote: Note? {
         let found = results

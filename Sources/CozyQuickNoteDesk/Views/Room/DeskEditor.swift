@@ -13,18 +13,34 @@ final class DeskArrangement: ObservableObject {
     }
 
     @Published private(set) var layout: DeskLayout {
-        didSet { if layout != oldValue, let data = try? JSONEncoder().encode(layout) { defaults.set(data, forKey: Self.key) } }
+        didSet { if layout != oldValue, let data = try? JSONEncoder().encode(layout) { defaults.set(data, forKey: Self.key(style, room)) } }
     }
     @Published private(set) var mode = Mode.off
     var isEditing: Bool { mode == .editing }
 
-    private static let key = "room.desk"
+    /// Each room has its own arrangement, one for each look; the first one keeps the name from when it was the only one.
+    private static func key(_ style: RoomStyle, _ room: UUID) -> String { RoomKeys.key(style == .study ? "room.desk" : "room.desk.\(style.rawValue)", room) }
+    private var style: RoomStyle
+    private var room: UUID
     private let defaults: UserDefaults
     private var before = DeskLayout.standard
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        layout = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(DeskLayout.self, from: $0) } ?? .standard
+        let room = RoomKeys.shown(in: defaults), style = RoomChoice.saved(in: defaults, for: room)
+        (self.room, self.style) = (room, style)
+        layout = Self.saved(style, room, defaults)
+    }
+
+    private static func saved(_ style: RoomStyle, _ room: UUID, _ defaults: UserDefaults) -> DeskLayout {
+        defaults.data(forKey: key(style, room)).flatMap { try? JSONDecoder().decode(DeskLayout.self, from: $0) } ?? .standard
+    }
+
+    /// You go to another room, or this one gets another look. What you were moving stays where it is now.
+    func enter(_ room: UUID, _ style: RoomStyle) {
+        mode = .off
+        (self.room, self.style) = (room, style)
+        layout = Self.saved(style, room, defaults)
     }
 
     func begin() {
@@ -88,11 +104,14 @@ struct DeskPieces: View {
     @ObservedObject private var desk = DeskArrangement.shared
     @ObservedObject private var lighting = RoomLighting.shared
     @ObservedObject private var companion = CatCompanion.shared
+    @ObservedObject private var choice = RoomChoice.shared
     @Environment(\.daylight) private var daylight
 
     var body: some View {
-        let tone = Daylight.onDesk(in: daylight, lamp: lighting.lampOn && !desk.layout.isPutAway(.lamp) ? lighting.lampLevel : 0,
-                                   bulbs: lighting.lightsOn ? lighting.lightsLevel : 0, bulbsColor: lighting.lightsColor)
+        let style = choice.style
+        let tone = Daylight.onDesk(in: style.daylight(daylight), lamp: lighting.lampOn && !desk.layout.isPutAway(.lamp) ? lighting.lampLevel : 0,
+                                   bulbs: lighting.lightsOn ? lighting.lightsLevel * style.lightsShare : 0, bulbsColor: style.lights(lighting.lightsColor))
+            .lit(by: LightColor(red: style.exposure, green: style.exposure, blue: style.exposure))
         ZStack(alignment: .topLeading) {
             ForEach(desk.shown.visible, id: \.item) { entry in
                 DeskPiece(item: entry.item, frame: room.rect(entry.frame), room: room, isEditing: desk.isEditing)
@@ -115,13 +134,11 @@ private struct DeskPiece: View {
 
     var body: some View {
         Group {
-            if let image = RoomSeason.shared.current.flatMap({ AppResources.image("season_\($0.rawValue)_item_\(item.rawValue)") }) {
+            if let image = RoomChoice.shared.image("item_\(item.rawValue)", RoomSeason.shared.current) {
                 // Taller in some seasons, but with the same foot.
                 Image(nsImage: image).resizable()
                     .frame(width: frame.width, height: frame.width * image.size.height / max(1, image.size.width))
                     .frame(height: frame.height, alignment: .bottom)
-            } else if let image = AppResources.image("item_\(item.rawValue)") {
-                Image(nsImage: image).resizable()
             } else {
                 Color.clear
             }
@@ -189,7 +206,7 @@ struct DeskEditControls: View {
                 ForEach(desk.shown.away, id: \.self) { item in
                     Button { desk.bringBack(item) } label: {
                         Group {
-                            if let image = AppResources.image("item_\(item.rawValue)") {
+                            if let image = RoomChoice.shared.image("item_\(item.rawValue)") {
                                 Image(nsImage: image).resizable().scaledToFit()
                             } else {
                                 Text(item.label).font(Theme.serif(11)).foregroundColor(Theme.ink)

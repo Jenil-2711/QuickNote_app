@@ -24,6 +24,7 @@ struct RoomLook: Equatable {
     var background = BoardBackground.cork
     /// The candle may flicker.
     var candleMoves = false
+    var style = RoomStyle.study
 }
 
 /// Shows the finished picture of the room, with a small glow over each bulb.
@@ -168,6 +169,7 @@ final class RoomNSView: NSView {
 
     /// Runs on the painting queue.
     nonisolated private static func paint(_ part: RoomPart, _ light: RoomLight, _ look: RoomLook, with renderer: RoomRenderer) -> CGImage? {
+        renderer.use(look.style)
         switch part {
         case .room:  return renderer.picture(light, desk: look.desk, shelf: look.shelf, window: look.window, catName: look.catName, season: look.season,
                                               lamp: look.lampFrame, blurred: look.blurred)
@@ -216,7 +218,7 @@ final class RoomNSView: NSView {
                     self.candleGlow.isHidden = candlePicture == nil
                     self.candleGlow.opacity = Float(Self.candleLight * look.light.candle)
                     self.lamp.isHidden = look.blurred || part != .room
-                    self.bulbs.forEach { $0.isHidden = look.blurred }
+                    self.bulbs.forEach { $0.isHidden = look.blurred || !look.style.hasBulbs }
                 }
                 for (i, bulb) in self.bulbs.enumerated() {
                     self.show(flows ? self.flowGlow(step, for: i) : bulbGlow, on: bulb)

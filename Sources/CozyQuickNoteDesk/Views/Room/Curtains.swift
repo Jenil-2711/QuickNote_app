@@ -84,6 +84,10 @@ struct Curtains: View {
         areClosed = false
         guard isShown else { return }
         lock.curtains(areShown: false)
+        if lock.isSudden {                                 // you went to a room without curtains
+            (isShown, opening, signIsUp, opacity) = (false, 1, true, 1)
+            return
+        }
         await wait(Pace.welcome)
         if Task.isCancelled { return }
         if !reduceMotion {

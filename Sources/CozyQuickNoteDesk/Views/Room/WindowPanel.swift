@@ -18,6 +18,7 @@ struct WindowChoices: View {
     @ObservedObject private var scene = RoomWindow.shared
     @ObservedObject private var lighting = RoomLighting.shared
     @ObservedObject private var season = RoomSeason.shared
+    @ObservedObject private var choice = RoomChoice.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
 
@@ -70,7 +71,7 @@ struct WindowChoices: View {
     @ViewBuilder private func choices(_ views: [WindowView]) -> some View {
         LazyVGrid(columns: columns, spacing: 8) {
             ForEach(views) { view in
-                tile(view.label, view.icon, isChosen: scene.view == view) { scene.choose(view) }
+                tile(view.label(in: choice.style), view.icon, isChosen: scene.view == view) { scene.choose(view) }
             }
         }
         if let own = views.first(where: \.isOwn), scene.view == own {

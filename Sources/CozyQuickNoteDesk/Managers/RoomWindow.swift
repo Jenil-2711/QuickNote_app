@@ -6,27 +6,51 @@ import UniformTypeIdentifiers
 final class RoomWindow: ObservableObject {
     static let shared = RoomWindow()
 
-    @Published private(set) var view: WindowView { didSet { defaults.set(view.rawValue, forKey: "window.view") } }
-    @Published var weather: Weather { didSet { defaults.set(weather.rawValue, forKey: "window.weather") } }
+    @Published private(set) var view: WindowView { didSet { defaults.set(view.rawValue, forKey: key("window.view")) } }
+    @Published var weather: Weather { didSet { defaults.set(weather.rawValue, forKey: key("window.weather")) } }
     /// Off: rain and snow are seen, but stay still.
-    @Published var weatherMoves: Bool { didSet { defaults.set(weatherMoves, forKey: "window.weatherMoves") } }
-    @Published var candleOn: Bool { didSet { defaults.set(candleOn, forKey: "room.candleOn") } }
-    @Published private(set) var picture: String? { didSet { defaults.set(picture, forKey: "window.picture") } }
-    @Published private(set) var wallPicture: String? { didSet { defaults.set(wallPicture, forKey: "window.wallPicture") } }
+    @Published var weatherMoves: Bool { didSet { defaults.set(weatherMoves, forKey: key("window.weatherMoves")) } }
+    @Published var candleOn: Bool { didSet { defaults.set(candleOn, forKey: key("room.candleOn")) } }
+    @Published private(set) var picture: String? { didSet { defaults.set(picture, forKey: key("window.picture")) } }
+    @Published private(set) var wallPicture: String? { didSet { defaults.set(wallPicture, forKey: key("window.wallPicture")) } }
     @Published private(set) var problem: String?
 
     let photos: PhotoStore
     private let defaults: UserDefaults
+    private var room: UUID
+    private func key(_ name: String) -> String { RoomKeys.key(name, room) }
 
     init(defaults: UserDefaults = .standard, photos: PhotoStore = PhotoStore()) {
         self.defaults = defaults
         self.photos = photos
-        view = WindowView(rawValue: defaults.string(forKey: "window.view") ?? "") ?? .wall
-        weather = Weather(rawValue: defaults.string(forKey: "window.weather") ?? "") ?? .clear
-        weatherMoves = defaults.object(forKey: "window.weatherMoves") as? Bool ?? true
-        candleOn = defaults.bool(forKey: "room.candleOn")
-        picture = defaults.string(forKey: "window.picture")
-        wallPicture = defaults.string(forKey: "window.wallPicture")
+        let room = RoomKeys.shown(in: defaults), saved = Saved(defaults, room)
+        self.room = room
+        (view, weather, weatherMoves) = (saved.view, saved.weather, saved.weatherMoves)
+        (candleOn, picture, wallPicture) = (saved.candleOn, saved.picture, saved.wallPicture)
+    }
+
+    /// Each room has its own wall or window.
+    func enter(_ new: UUID) {
+        guard new != room else { return }
+        room = new
+        problem = nil
+        let saved = Saved(defaults, new)
+        (view, weather, weatherMoves) = (saved.view, saved.weather, saved.weatherMoves)
+        (candleOn, picture, wallPicture) = (saved.candleOn, saved.picture, saved.wallPicture)
+    }
+
+    private struct Saved {
+        let view: WindowView, weather: Weather, weatherMoves: Bool, candleOn: Bool, picture: String?, wallPicture: String?
+
+        init(_ defaults: UserDefaults, _ room: UUID) {
+            func key(_ name: String) -> String { RoomKeys.key(name, room) }
+            view = WindowView(rawValue: defaults.string(forKey: key("window.view")) ?? "") ?? .wall
+            weather = Weather(rawValue: defaults.string(forKey: key("window.weather")) ?? "") ?? .clear
+            weatherMoves = defaults.object(forKey: key("window.weatherMoves")) as? Bool ?? true
+            candleOn = defaults.bool(forKey: key("room.candleOn"))
+            picture = defaults.string(forKey: key("window.picture"))
+            wallPicture = defaults.string(forKey: key("window.wallPicture"))
+        }
     }
 
     /// Your picture for the wall or for the window.

@@ -47,14 +47,16 @@ final class JSONNoteStore: NoteStoring {
         var notes: [Note]
         var boards: [NoteBoard]?
         var yarns: [Yarn]?
+        var rooms: [NoteRoom]?
 
         /// A file never goes back to an older format, so that there is one copy from before each change.
         init(_ file: NotesFile, atLeast oldest: Int) {
-            let needed = file.boards.contains(where: \.hasStrips) ? 6 : file.boards.contains { $0.surface != nil } ? 5 : !file.yarns.isEmpty ? 4 : file.notes.contains { $0.picture != nil } ? 3 : file.hasOnlyHome ? 1 : 2
+            let needed = file.rooms != [.first] ? 7 : file.boards.contains(where: \.hasStrips) ? 6 : file.boards.contains { $0.surface != nil } ? 5 : !file.yarns.isEmpty ? 4 : file.notes.contains { $0.picture != nil } ? 3 : file.hasOnlyHome ? 1 : 2
             version = max(needed, min(oldest, JSONNoteStore.currentVersion))
             notes = file.notes
             boards = file.hasOnlyHome ? nil : file.boards
             yarns = file.yarns.isEmpty ? nil : file.yarns
+            rooms = file.rooms == [.first] ? nil : file.rooms
         }
 
         init(from decoder: Decoder) throws {
@@ -64,15 +66,16 @@ final class JSONNoteStore: NoteStoring {
             // Names and yarn that cannot be read must not make the notes count as damaged.
             boards = try? values.decodeIfPresent([NoteBoard].self, forKey: .boards)
             yarns = try? values.decodeIfPresent([Yarn].self, forKey: .yarns)
+            rooms = try? values.decodeIfPresent([NoteRoom].self, forKey: .rooms)
         }
 
-        var file: NotesFile { NotesFile(notes: notes, boards: boards ?? [], yarns: yarns ?? []) }
+        var file: NotesFile { NotesFile(notes: notes, boards: boards ?? [], yarns: yarns ?? [], rooms: rooms ?? [.first]) }
     }
 
     /// The newest file format this version understands completely. 1 has only notes, 2 has boards, 3 has
-    /// pictures, 4 has yarn 5 has backgrounds and 6 has links and
-    /// snippets too. A newer format is written only when there is something in it to write.
-    private static let currentVersion = 6
+    /// pictures, 4 has yarn, 5 has backgrounds, 6 has links and
+    /// snippets and 7 has rooms too. A newer format is written only when there is something in it to write.
+    private static let currentVersion = 7
 
     let fileURL: URL
     private let safe: NotesSafe
@@ -89,6 +92,7 @@ final class JSONNoteStore: NoteStoring {
     private var openedVersion: Int?
 
     static var defaultDirectory: URL {
+        if TestRun.isOn { return TestRun.folder }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("CozyQuickNoteDesk", isDirectory: true)
     }

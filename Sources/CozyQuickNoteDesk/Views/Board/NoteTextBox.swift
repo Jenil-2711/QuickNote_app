@@ -468,6 +468,13 @@ final class NoteTextView: NSTextView {
         for board in manager.noteBoards where board.id != manager.board.id {
             list.addItem(MenuAction.item(board.name) { navigation.moveNotes(ids, to: board.id) })
         }
+        for room in manager.rooms where room.id != manager.room.id {
+            let places = NSMenu()
+            for place in OtherRooms.boards(in: room) { places.addItem(MenuAction.item(place.name) { navigation.moveNotes(ids, to: place.id) }) }
+            let item = NSMenuItem(title: room.name, action: nil, keyEquivalent: "")
+            item.submenu = places
+            list.addItem(item)
+        }
         if manager.noteBoards.count < NoteBoard.most {
             if !list.items.isEmpty { list.addItem(NSMenuItem.separator()) }
             list.addItem(MenuAction.item("New Board…") { navigation.boardEditor = .new(ids) })

@@ -69,6 +69,7 @@ struct RoomControls: View {
 /// A plate on the wall with one switch for the lamp and one for the string of lights.
 struct Switchboard: View {
     @ObservedObject private var lighting = RoomLighting.shared
+    @ObservedObject private var choice = RoomChoice.shared
     @Environment(\.roomTone) private var tone
 
     var body: some View {
@@ -78,12 +79,15 @@ struct Switchboard: View {
                 rocker("LED", isOn: $lighting.lightsOn, size: geo.size)
             }
             .frame(width: geo.size.width, height: geo.size.height)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.cream))
+            .background(RoundedRectangle(cornerRadius: 6).fill(isDark ? Color(white: 0.30) : Theme.cream))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.walnut.opacity(0.45), lineWidth: 1))
             .colorMultiply(tone.color)
             .shadow(color: .black.opacity(0.4), radius: 3, x: 1, y: 3)
         }
     }
+
+    /// A dark plate on the dark wall.
+    private var isDark: Bool { choice.style == .studio }
 
     private func rocker(_ title: String, isOn: Binding<Bool>, size: CGSize) -> some View {
         Button { isOn.wrappedValue.toggle() } label: {
@@ -101,7 +105,7 @@ struct Switchboard: View {
                     .frame(width: size.width * 0.24, height: size.height * 0.56)
                 Text(title)
                     .font(Theme.serif(max(8, size.height * 0.17)))
-                    .foregroundColor(Theme.ink)
+                    .foregroundColor(isDark ? Theme.cream : Theme.ink)
                     .lineLimit(1)
                     .fixedSize()
             }
@@ -109,7 +113,7 @@ struct Switchboard: View {
         }
         .buttonStyle(.plain)
         .help("\(title): \(isOn.wrappedValue ? "on" : "off")")
-        .accessibilityLabel(title == "LED" ? "String of lights" : "Desk lamp")
+        .accessibilityLabel(title == "LED" ? choice.style.lightsName : "Desk lamp")
         .accessibilityValue(isOn.wrappedValue ? "On" : "Off")
     }
 }
@@ -128,6 +132,7 @@ struct LightRemote: View {
 /// What can be chosen for the light, on the remote and in Settings.
 struct LightChoices: View {
     @ObservedObject private var lighting = RoomLighting.shared
+    @ObservedObject private var choice = RoomChoice.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -137,21 +142,21 @@ struct LightChoices: View {
 
             line
 
-            header("String of lights", isOn: $lighting.lightsOn)
+            header(choice.style.lightsName, isOn: $lighting.lightsOn)
             Group {
                 level("Lights brightness", $lighting.lightsLevel)
                 colors.disabled(lighting.lightsMode == .flow)
                     .opacity(lighting.lightsMode == .flow ? 0.4 : 1)
 
-                Picker("Mode", selection: $lighting.lightsMode) {
-                    ForEach(LightMode.allCases) { Text($0.label).tag($0) }
+                Picker("Mode", selection: mode) {
+                    ForEach(choice.style.modes) { Text($0.label).tag($0) }
                 }
                 HStack {
                     Text("Slow")
                     Slider(value: $lighting.lightsSpeed, in: 0...1).accessibilityLabel("Speed")
                     Text("Quick")
                 }
-                .disabled(!lighting.lightsMode.usesSpeed)
+                .disabled(!choice.style.mode(lighting.lightsMode).usesSpeed)
                 if reduceMotion {
                     Text("The lights stay still because Reduce Motion is on in System Settings.")
                         .font(Theme.hand(13))
@@ -169,6 +174,11 @@ struct LightChoices: View {
         }
         .font(Theme.serif(13, weight: .regular))
         .foregroundColor(Theme.ink)
+    }
+
+    /// What you chose for the bulbs is kept for when you come back to them.
+    private var mode: Binding<LightMode> {
+        Binding(get: { choice.style.mode(lighting.lightsMode) }, set: { lighting.lightsMode = $0 })
     }
 
     private var line: some View {

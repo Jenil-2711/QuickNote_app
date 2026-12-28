@@ -32,5 +32,8 @@ After a power cut some files are encrypted and some are not. Both can be read, a
 ## Signing your own copy
 macOS recognises an app by its signature. `build_app.sh --install` signs the copy in Applications with your own free Apple Development certificate, if there is one, so that the Keychain does not ask for your password after each update. The disk image and the zip stay without it, because a certificate contains the name of its owner.
 
+## A mistake on the way
+Two tests drew the page with Settings, and that page opens the notes of the app: the real ones of whoever runs the tests. Nothing was written, but with encryption on, the test program asked the Keychain for the real key, and a later test failed because its notes were encrypted too. While tests run, the app now has an empty folder and no Keychain (`TestRun`), and a test makes sure of it.
+
 ## How it was checked
 Thirteen tests are only about losing nothing: interruptions, a Keychain that refuses or forgets, wrong and missing keys, damaged files, backups, dates, and switching everything off again. The clean-up of unused pictures looks for their names in the notes; it now opens encrypted files for that and deletes nothing if one stays closed.

@@ -9,11 +9,11 @@ struct LockChoices: View {
 
     var body: some View {
         SettingsGroup(title: "Lock") {
-            SettingsSwitch(title: "Lock my notes", isOn: Binding(get: { lock.isOn }, set: { ask($0) })).disabled(isAsking)
+            SettingsSwitch(title: "Lock the room “\(NoteManager.shared.room.name)”", isOn: Binding(get: { lock.isOn }, set: { ask($0) })).disabled(isAsking)
             if let message { SettingsHint(text: message, isProblem: true) }
             if lock.isOn {
                 HStack(spacing: 12) {
-                    Text("Lock after")
+                    Text("Lock all of them after")
                     Spacer(minLength: 8)
                     Picker("Lock after", selection: $lock.delay) {
                         ForEach(LockDelay.allCases) { Text($0.label).tag($0) }
@@ -26,7 +26,7 @@ struct LockChoices: View {
                 SettingsSwitch(title: "Write new notes while locked", isOn: $lock.canWrite)
                 Button("Lock now") { lock.lock() }.buttonStyle(CozyButtonStyle(kind: .plain))
             }
-            SettingsHint(text: "Curtains hide your notes until you use \(lock.hasTouchID ? "Touch ID or " : "")the password of your Mac. They are always closed when the app starts. This hides your notes in the app; “Encryption” protects the files.")
+            SettingsHint(text: "Each room has its own lock; what is below is the same for all. Curtains hide your notes until you use \(lock.hasTouchID ? "Touch ID or " : "")the password of your Mac. They are always closed when the app starts. This hides your notes in the app; “Encryption” protects the files.")
         }
     }
 

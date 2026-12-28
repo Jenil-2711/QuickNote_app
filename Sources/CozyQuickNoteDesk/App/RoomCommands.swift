@@ -30,6 +30,7 @@ struct RoomCommands: Commands {
 
             Divider()
 
+            RoomsMenu()
             Menu("Behind the Board") {
                 Section("Walls") {
                     ForEach(WindowView.walls) { view in Button(view.label) { RoomWindow.shared.choose(view) } }
@@ -77,6 +78,35 @@ struct RoomCommands: Commands {
 
             ForEach(RoomTime.allCases) { time in
                 Button(time.label) { RoomLighting.shared.time = time }
+            }
+        }
+    }
+}
+
+/// The rooms, with a tick at the one you are in, and the look of this one.
+private struct RoomsMenu: View {
+    @ObservedObject private var manager = NoteManager.shared
+    @ObservedObject private var choice = RoomChoice.shared
+
+    var body: some View {
+        Menu("Rooms") {
+            ForEach(Array(manager.rooms.enumerated()), id: \.element.id) { index, room in
+                Toggle(room.name, isOn: Binding(get: { room.id == manager.room.id }, set: { _ in
+                    AppNavigation.shared.enterRoom(room.id)
+                    MainWindowController.shared.show()
+                }))
+                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.control, .option])
+            }
+            Divider()
+            Button("New Room…") {
+                MainWindowController.shared.show()
+                AppNavigation.shared.roomEditor = .new
+            }
+            .disabled(manager.rooms.count >= NoteRoom.most)
+        }
+        Menu("Look of This Room") {
+            ForEach(RoomStyle.allCases) { style in
+                Toggle(style.label, isOn: Binding(get: { choice.style == style }, set: { _ in choice.choose(style) }))
             }
         }
     }

@@ -83,7 +83,7 @@ struct LeafCaptureView: View {
                         .position(x: geo.size.width * writing.midX, y: geo.size.height * writing.maxY - room.height / 2)
                 }
 
-                if manager.noteBoards.count > 1 && !NotesLock.shared.isLocked {
+                if manager.rooms.count > 1 || (manager.noteBoards.count > 1 && !NotesLock.shared.isLocked) {
                     boardLabel
                         .position(x: geo.size.width * writing.midX, y: geo.size.height * (writing.maxY + 0.045))
                 }
@@ -128,19 +128,35 @@ struct LeafCaptureView: View {
     }
 
     /// The board you used last, unless you choose another here.
-    private var board: NoteBoard { manager.noteBoards.first { $0.id == chosenBoard } ?? manager.noteBoard }
+    private var board: NoteBoard { manager.noteBoardsEverywhere.first { $0.id == chosenBoard } ?? manager.noteBoard }
+
+    /// The names of boards in a locked room are hidden; the room itself is not.
+    private func label(_ board: NoteBoard) -> String {
+        let room = manager.rooms.count > 1 ? manager.rooms.first { $0.id == board.room }?.name : nil
+        let parts = [room, NotesLock.shared.isHidden(board.room) ? nil : board.name].compactMap { $0 }
+        return parts.joined(separator: "  ·  ")
+    }
+
+    private func choose(_ board: NoteBoard) {
+        chosenBoard = board.id
+        LeafDraft.board = board.id
+    }
 
     /// Where the note will go; only when there are several boards.
     private var boardLabel: some View {
         Menu {
-            ForEach(manager.noteBoards) { option in
-                Button(option.name) {
-                    chosenBoard = option.id
-                    LeafDraft.board = option.id
+            ForEach(manager.rooms) { room in
+                let boards = manager.noteBoards(in: room.id)
+                if NotesLock.shared.isHidden(room.id) {
+                    if let first = boards.first { Button(room.name) { choose(first) } }
+                } else if manager.rooms.count > 1 {
+                    Section(room.name) { ForEach(boards) { option in Button(option.name) { choose(option) } } }
+                } else {
+                    ForEach(boards) { option in Button(option.name) { choose(option) } }
                 }
             }
         } label: {
-            Text(board.name).font(Theme.serif(13)).foregroundColor(Theme.ink)
+            Text(label(board)).font(Theme.serif(13)).foregroundColor(Theme.ink)
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
@@ -150,7 +166,7 @@ struct LeafCaptureView: View {
         .overlay(Capsule().strokeBorder(Theme.walnut.opacity(0.35), lineWidth: 1))
         .colorMultiply(tone.color)
         .help("The board this note goes to")
-        .accessibilityLabel("Board: \(board.name)")
+        .accessibilityLabel("Board: \(label(board))")
     }
 
     private var textBinding: Binding<String> {

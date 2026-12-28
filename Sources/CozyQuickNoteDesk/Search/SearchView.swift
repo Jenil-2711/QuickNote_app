@@ -56,7 +56,7 @@ struct SearchView: View {
             }
 
             Rectangle().fill(Theme.walnut.opacity(0.25)).frame(height: 1)
-            Text("↑ ↓ choose  ·  ↩ open  ·  esc close")
+            Text("↑ ↓ choose  ·  ↩ open  ·  esc close" + (NotesLock.shared.isAnyHidden ? "  ·  without locked rooms" : ""))
                 .font(Theme.serif(11, weight: .regular))
                 .foregroundColor(Theme.ink.opacity(0.9))
                 .padding(.vertical, 8)
@@ -109,8 +109,8 @@ struct SearchView: View {
                     .foregroundColor(Theme.gold)
             }
 
-            if !note.isCompleted, NoteManager.shared.boards.count > 1, let board = NoteManager.shared.board(of: note) {
-                Text(board.name)
+            if let board = NoteManager.shared.board(of: note), let place = place(of: note, on: board) {
+                Text(place)
                     .font(Theme.serif(11))
                     .foregroundColor(Theme.ink)
                     .lineLimit(1)
@@ -134,6 +134,15 @@ struct SearchView: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Theme.sage.opacity(0.28) : Color.clear))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(selected ? Theme.sage.opacity(0.7) : Color.clear, lineWidth: 1.5))
         .contentShape(Rectangle())
+    }
+
+    /// "College  ·  Exams"; nothing while there is only one place where it can be.
+    private func place(of note: Note, on board: NoteBoard) -> String? {
+        let manager = NoteManager.shared
+        let room = manager.rooms.count > 1 ? manager.room(of: note)?.name : nil
+        let name = !note.isCompleted && manager.boards(in: board.room).count > 1 ? board.name : nil
+        let parts = [room, name].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: "  ·  ")
     }
 
     private func snippet(of text: String) -> String {

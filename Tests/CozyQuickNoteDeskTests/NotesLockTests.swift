@@ -149,6 +149,57 @@ final class NotesLockTests: XCTestCase {
         XCTAssertEqual([shown, done], [1, 2])
     }
 
+    func testEachRoomHasItsOwnLock() async {
+        let first = NoteRoom.first.id, privat = UUID(), college = UUID()
+        defaults.set([privat.uuidString], forKey: NotesLock.roomsKey)
+        let lock = lock(on: false)
+        XCTAssertFalse(lock.isLocked)
+        XCTAssertTrue(lock.isHidden(privat))
+        XCTAssertFalse(lock.isHidden(college))
+        XCTAssertTrue(NotesLock.isAnyOn(in: defaults))
+        var closed = 0
+        lock.onLock = { closed += 1 }
+        lock.enter(privat)
+        XCTAssertTrue(lock.isLocked)
+        XCTAssertTrue(lock.isSudden)                       // no moment in which its notes are seen
+        XCTAssertEqual(closed, 1)
+        lock.enter(college)
+        XCTAssertFalse(lock.isLocked)
+        lock.enter(privat)
+        keeper.answers = [.yes]
+        await lock.askPassword()
+        XCTAssertFalse(lock.isLocked)
+        lock.enter(first)
+        XCTAssertFalse(lock.isHidden(privat))              // open until the time is over
+        time += 11 * 60
+        lock.watchTime()
+        XCTAssertTrue(lock.isHidden(privat))
+        XCTAssertFalse(lock.isLocked)                      // you are in a room without a lock
+
+        keeper.answers = [.yes]
+        _ = await lock.setOn(true)
+        XCTAssertTrue(defaults.bool(forKey: NotesLock.onKey))
+        lock.forget(privat)
+        XCTAssertFalse(lock.hasLock(privat))
+        let next = NotesLock(keeper: keeper, defaults: defaults)
+        XCTAssertTrue(next.isLocked)
+        XCTAssertFalse(next.hasLock(privat))
+    }
+
+    /// A finger that was asked for in one room does not open another one.
+    func testALateAnswerDoesNotOpenAnotherRoom() async {
+        let privat = UUID()
+        defaults.set([privat.uuidString], forKey: NotesLock.roomsKey)
+        let lock = lock()
+        lock.curtains(areShown: true)
+        await wait { self.keeper.asked == 1 }
+        lock.enter(privat)
+        keeper.release(.yes)
+        try? await Task.sleep(nanoseconds: 30_000_000)
+        XCTAssertTrue(lock.isLocked)
+        XCTAssertTrue(lock.isHidden(NoteRoom.first.id))
+    }
+
     func testSwitchingNeedsYou() async {
         let lock = lock(on: false)
         keeper.answers = [.stopped, .yes, .stopped, .yes]

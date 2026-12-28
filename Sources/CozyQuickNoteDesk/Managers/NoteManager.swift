@@ -14,6 +14,9 @@ struct UndoableStep: Identifiable {
     var zoomBefore: Double?
     /// The board that was deleted, if that was the step.
     var deletedBoard: UUID?
+    /// The room that was deleted, with the boards that went with it.
+    var deletedRoom: UUID?
+    var boardsBefore: [NoteBoard] = []
     /// Strings of yarn that this step took off, or tied instead.
     var yarnsOff: [Yarn] = []
     var yarnsOn: [Yarn] = []
@@ -28,6 +31,11 @@ final class NoteManager: ObservableObject {
     @Published private(set) var notes: [Note] = []
     /// Also the deleted ones, as long as a note could come back to them.
     @Published private(set) var allBoards: [NoteBoard] = [.home]
+    /// Also the deleted ones, as long as a note could come back to them.
+    @Published private(set) var allRooms: [NoteRoom] = [.first]
+    @Published private var shownRoomID = NoteRoom.first.id
+    /// Called before you see another room: its light, its desk and its lock come first.
+    var onRoom: @MainActor (UUID) -> Void = { _ in }
     @Published private var shownBoardID: UUID?
     /// The board with notes you looked at last: there you return when "Links" or "Snippets" is empty.
     private var lastNoteBoardID: UUID?
@@ -83,17 +91,24 @@ final class NoteManager: ObservableObject {
         self.reminders = reminders
         self.backups = backups
         self.defaults = defaults
-        shownBoardID = defaults.string(forKey: Self.shownKey).flatMap(UUID.init)
-        lastNoteBoardID = defaults.string(forKey: Self.lastNotesKey).flatMap(UUID.init)
         do {
             let file = try store.loadFile()
             notes = file.notes
             allBoards = file.boards
             yarns = file.yarns
+            allRooms = file.rooms
         } catch {
             if case NoteStoreError.needsKey = error { (earlierNotesMissing, needsKey) = (true, true) } else { loadNotice = error.localizedDescription }
             if case NoteStoreError.unreadable = error { earlierNotesMissing = true }
         }
+        let last = RoomKeys.shown(in: defaults)
+        shownRoomID = rooms.contains { $0.id == last } ? last : NoteRoom.first.id
+        (shownBoardID, lastNoteBoardID) = shownBoards(in: shownRoomID)
+    }
+
+    /// The board you saw last in a room, and the last one with notes.
+    private func shownBoards(in room: UUID) -> (UUID?, UUID?) {
+        (defaults.string(forKey: RoomKeys.key(Self.shownKey, room)).flatMap(UUID.init), defaults.string(forKey: RoomKeys.key(Self.lastNotesKey, room)).flatMap(UUID.init))
     }
 
     private func savedZoom(of board: UUID) -> Double {
@@ -105,14 +120,19 @@ final class NoteManager: ObservableObject {
 
     /// The boards you can choose from, in the order of their tabs. There is always one for notes. Those for links and
     /// snippets are only there while something is on them.
-    var boards: [NoteBoard] {
+    var boards: [NoteBoard] { boards(in: shownRoomID) }
+
+    func boards(in room: UUID) -> [NoteBoard] {
         allBoards.filter { board in
-            board.deletedAt == nil && (!board.hasStrips || notes.contains { $0.board == board.id && !$0.isCompleted && $0.deletedAt == nil })
+            board.room == room && board.deletedAt == nil && (!board.hasStrips || notes.contains { $0.board == board.id && !$0.isCompleted && $0.deletedAt == nil })
         }
     }
 
     /// The boards to which you can pin a note.
-    var noteBoards: [NoteBoard] { allBoards.filter { $0.deletedAt == nil && !$0.hasStrips } }
+    var noteBoards: [NoteBoard] { noteBoards(in: shownRoomID) }
+    func noteBoards(in room: UUID) -> [NoteBoard] { allBoards.filter { $0.room == room && $0.deletedAt == nil && !$0.hasStrips } }
+    /// Those of all rooms that are there.
+    var noteBoardsEverywhere: [NoteBoard] { rooms.flatMap { noteBoards(in: $0.id) } }
 
     /// Where a new note goes: the board in the room, or the one before it while you look at links.
     var noteBoard: NoteBoard { board.hasStrips ? noteBoards.first { $0.id == lastNoteBoardID } ?? noteBoards.first ?? .home : board }
@@ -127,8 +147,9 @@ final class NoteManager: ObservableObject {
 
     /// "College  ·  " for the cards in the Archive and the Trash; nothing while there is only one board.
     func boardPrefix(for note: Note) -> String {
-        guard allBoards.count > 1, let name = board(of: note)?.name else { return "" }
-        return name + "  ·  "
+        guard let board = board(of: note) else { return "" }
+        let gone = allRooms.first { $0.id == board.room && $0.deletedAt != nil }.map { $0.name + "  ·  " } ?? ""
+        return gone + (allBoards.filter { $0.room == board.room }.count > 1 ? board.name + "  ·  " : "")
     }
 
     /// The notes on the board in the room.
@@ -141,14 +162,18 @@ final class NoteManager: ObservableObject {
     }
 
     var archivedNotes: [Note] {
-        notes.filter { $0.isCompleted && $0.deletedAt == nil }.sorted {
+        let here = boardIDs { $0.room == shownRoomID }
+        return notes.filter { $0.isCompleted && $0.deletedAt == nil && here.contains($0.board) }.sorted {
             ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast)
         }
     }
 
-    /// Notes in the Trash, last deleted first.
+    private func boardIDs(where isWanted: (NoteBoard) -> Bool) -> Set<UUID> { Set(allBoards.filter(isWanted).map(\.id)) }
+
+    /// Notes in the Trash of this room, last deleted first. What was in a deleted room is in the Trash of every room.
     var trashedNotes: [Note] {
-        notes.filter { $0.deletedAt != nil }.sorted {
+        let gone = Set(allRooms.filter { $0.deletedAt != nil }.map(\.id)), here = boardIDs { $0.room == shownRoomID || gone.contains($0.room) }
+        return notes.filter { $0.deletedAt != nil && here.contains($0.board) }.sorted {
             ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast)
         }
     }
@@ -159,7 +184,7 @@ final class NoteManager: ObservableObject {
     @discardableResult
     func addNote(text: String, color: NoteColor, design: NoteDesign = NoteDesign.random(), on chosen: UUID? = nil,
                  picture: NotePicture? = nil, at place: CGPoint? = nil) -> Note {
-        let target = noteBoards.first { $0.id == chosen }?.id ?? noteBoard.id
+        let target = noteBoardsEverywhere.first { $0.id == chosen }?.id ?? noteBoard.id
         if activeNotes(on: target).isEmpty { useUsualSize(on: target) }
         let spot = place.map(Self.withinReach) ?? freeSpot(on: target)
         let now = Date()
@@ -183,7 +208,7 @@ final class NoteManager: ObservableObject {
     func addNoteIfSaved(text: String, color: NoteColor, on board: UUID? = nil, picture: NotePicture? = nil) -> Bool {
         let note = addNote(text: text, color: color, on: board, picture: picture)
         if warning == nil {
-            show(note.board)
+            if boards.contains(where: { $0.id == note.board }) { show(note.board) }      // you stay in your room
             return true
         }
         notes.removeAll { $0.id == note.id }
@@ -386,17 +411,85 @@ final class NoteManager: ObservableObject {
         }
     }
 
+    // MARK: - Rooms
+
+    /// The rooms you can go to, in the order they were made.
+    var rooms: [NoteRoom] { allRooms.filter { $0.deletedAt == nil } }
+    /// The one you are in.
+    var room: NoteRoom { allRooms.first { $0.id == shownRoomID } ?? .first }
+    func room(of note: Note) -> NoteRoom? { board(of: note).flatMap { board in allRooms.first { $0.id == board.room } } }
+    func noteCount(in room: UUID) -> Int { boards(in: room).reduce(0) { $0 + activeNotes(on: $1.id).count } }
+
+    func enter(_ id: UUID) {
+        guard id != shownRoomID, rooms.contains(where: { $0.id == id }) else { return }
+        onRoom(id)
+        lastStep = nil                                     // "Undo" is about what you see
+        defaults.set(id.uuidString, forKey: RoomKeys.shown)
+        (shownBoardID, lastNoteBoardID) = shownBoards(in: id)
+        shownRoomID = id
+    }
+
+    /// A new room with one empty board; nil when there are as many as fit, or when it could not be saved.
+    @discardableResult
+    func addRoom(name: String) -> NoteRoom? {
+        guard rooms.count < NoteRoom.most else { return nil }
+        let new = NoteRoom(name: NoteRoom.tidyName(name, instead: "Room \(rooms.count + 1)"))
+        allRooms.append(new)
+        allBoards.append(.home(in: new.id))
+        saveNow()
+        if warning != nil {
+            allRooms.removeAll { $0.id == new.id }
+            allBoards.removeAll { $0.room == new.id }
+            return nil
+        }
+        return new
+    }
+
+    func renameRoom(_ id: UUID, to name: String) {
+        guard let i = allRooms.firstIndex(where: { $0.id == id }) else { return }
+        allRooms[i].name = NoteRoom.tidyName(name, instead: allRooms[i].name)
+        saveNow()
+    }
+
+    /// The first room always stays: it is where everything goes that has no other place.
+    func canDeleteRoom(_ id: UUID) -> Bool { id != NoteRoom.first.id && rooms.contains { $0.id == id } }
+
+    /// All its notes go to the Trash, also those from its Archive. The first one that is restored brings the room back.
+    func deleteRoom(_ id: UUID) {
+        guard canDeleteRoom(id), let i = allRooms.firstIndex(where: { $0.id == id }) else { return }
+        let ids = boardIDs { $0.room == id }, boardsBefore = allBoards.filter { $0.room == id }
+        let chosen = notes.filter { ids.contains($0.board) && $0.deletedAt == nil }
+        if shownRoomID == id { enter(NoteRoom.first.id) }
+        let now = Date()
+        allRooms[i].deletedAt = now
+        for k in allBoards.indices where allBoards[k].room == id { allBoards[k].deletedAt = allBoards[k].deletedAt ?? now }
+        let gone = chosen.isEmpty ? "" : " \(Self.count(chosen)) moved to the Trash."
+        moveToTrash(chosen, message: "The room “\(allRooms[i].name)” is deleted.\(gone)", room: id, boardsBefore: boardsBefore)
+    }
+
+    /// Takes a board with everything on it to another room. The last board for notes stays.
+    func moveBoard(_ id: UUID, toRoom room: UUID) {
+        guard let i = allBoards.firstIndex(where: { $0.id == id }), !allBoards[i].hasStrips, allBoards[i].room != room, rooms.contains(where: { $0.id == room }),
+              noteBoards(in: allBoards[i].room).count > 1, noteBoards(in: room).count < NoteBoard.most else { return }
+        let order = boards
+        if board.id == id, let place = order.firstIndex(where: { $0.id == id }) { show(order[place == 0 ? 1 : place - 1].id) }
+        allBoards[i].room = room
+        saveNow()
+    }
+
     // MARK: - Boards
 
+    /// A board of another room takes you there first.
     func show(_ id: UUID) {
+        if let other = allBoards.first(where: { $0.id == id && $0.deletedAt == nil })?.room, other != shownRoomID { enter(other) }
         guard boards.contains(where: { $0.id == id }) else { return }
         if shownBoardID != id {
             shownBoardID = id
-            defaults.set(id.uuidString, forKey: Self.shownKey)
+            defaults.set(id.uuidString, forKey: RoomKeys.key(Self.shownKey, shownRoomID))
         }
         if !board.hasStrips, board.id != lastNoteBoardID {
             lastNoteBoardID = board.id
-            defaults.set(board.id.uuidString, forKey: Self.lastNotesKey)
+            defaults.set(board.id.uuidString, forKey: RoomKeys.key(Self.lastNotesKey, shownRoomID))
         }
     }
 
@@ -404,7 +497,8 @@ final class NoteManager: ObservableObject {
     @discardableResult
     func addBoard(name: String, color: NoteColor, background: BoardBackground = .cork) -> NoteBoard? {
         guard noteBoards.count < NoteBoard.most else { return nil }
-        let new = NoteBoard(name: NoteBoard.tidyName(name, instead: "Board \(noteBoards.count + 1)"), color: color, background: background)
+        var new = NoteBoard(name: NoteBoard.tidyName(name, instead: "Board \(noteBoards.count + 1)"), color: color, background: background)
+        new.room = shownRoomID
         allBoards.append(new)
         show(new.id)
         saveNow()
@@ -437,7 +531,7 @@ final class NoteManager: ObservableObject {
     /// Pins what the shortcut found. Its board is made with the first one. The room stays at the board it shows,
     /// because you are in another app. False when it did not reach the disk; then nothing is left behind.
     func pin(_ clipping: Clipping) -> Bool {
-        let notesBefore = notes, boardsBefore = allBoards, target = clipping.board
+        let notesBefore = notes, boardsBefore = allBoards, target = stripBoard(clipping.kind == .link ? .links : .snippets)
         if let i = allBoards.firstIndex(where: { $0.id == target.id }) { allBoards[i].deletedAt = nil } else { allBoards.append(target) }
         // The same page again is not a second strip: it comes to the top.
         if clipping.kind == .link { notes.removeAll { $0.board == target.id && $0.source?.address == clipping.source?.address && !$0.isCompleted && $0.deletedAt == nil } }
@@ -456,6 +550,9 @@ final class NoteManager: ObservableObject {
         return true
     }
 
+    /// The board for links or snippets in this room, also when it is not there yet.
+    func stripBoard(_ kind: NoteBoard.Strips) -> NoteBoard { allBoards.first { $0.room == shownRoomID && $0.kind == kind } ?? .new(kind, in: shownRoomID) }
+
     /// The strips on a board, newest first.
     func strips(on board: UUID) -> [Note] { activeNotes(on: board).sorted { $0.createdAt > $1.createdAt } }
 
@@ -472,7 +569,7 @@ final class NoteManager: ObservableObject {
 
     /// Notes from the board in the room, or any other, go to `target`. They keep their places where there is room.
     func move(ids: Set<UUID>, to target: UUID) {
-        guard let name = noteBoards.first(where: { $0.id == target })?.name else { return }
+        guard let name = noteBoardsEverywhere.first(where: { $0.id == target })?.name else { return }
         let chosen = notes.filter { ids.contains($0.id) && $0.source == nil && $0.board != target && !$0.isCompleted && $0.deletedAt == nil }
         guard !chosen.isEmpty else { return }
         lastStep = UndoableStep(message: "\(Self.count(chosen)) moved to “\(name)”.", before: chosen, part: .board)
@@ -495,7 +592,16 @@ final class NoteManager: ObservableObject {
 
     /// A deleted board returns with the first note that comes back to it.
     private func bringBack(_ id: UUID) {
-        if let i = allBoards.firstIndex(where: { $0.id == id }), allBoards[i].deletedAt != nil { allBoards[i].deletedAt = nil }
+        guard let i = allBoards.firstIndex(where: { $0.id == id }) else { return }
+        if allBoards[i].deletedAt != nil { allBoards[i].deletedAt = nil }
+        if let room = allRooms.firstIndex(where: { $0.id == allBoards[i].room }), allRooms[room].deletedAt != nil { bringBackRoom(room) }
+    }
+
+    /// A deleted room returns with the first note that comes back to it, and always has a board for notes.
+    private func bringBackRoom(_ i: Int) {
+        allRooms[i].deletedAt = nil
+        guard noteBoards(in: allRooms[i].id).isEmpty else { return }
+        if let first = allBoards.firstIndex(where: { $0.room == allRooms[i].id && !$0.hasStrips }) { allBoards[first].deletedAt = nil } else { allBoards.append(.home(in: allRooms[i].id)) }
     }
 
     /// Forgets deleted boards to which no note can come back any more.
@@ -503,6 +609,11 @@ final class NoteManager: ObservableObject {
         let needed = Set(notes.map(\.board) + [lastStep?.deletedBoard].compactMap { $0 })
         if allBoards.contains(where: { $0.deletedAt != nil && !needed.contains($0.id) }) {
             allBoards.removeAll { $0.deletedAt != nil && !needed.contains($0.id) }
+        }
+        let used = Set(allBoards.map(\.room) + [lastStep?.deletedRoom].compactMap { $0 })
+        for room in allRooms where room.deletedAt != nil && !used.contains(room.id) {
+            allRooms.removeAll { $0.id == room.id }
+            RoomKeys.forget(room.id, in: defaults)
         }
     }
 
@@ -591,8 +702,8 @@ final class NoteManager: ObservableObject {
         return archived.count
     }
 
-    private func moveToTrash(_ chosen: [Note], message: String, with board: UUID? = nil) {
-        lastStep = UndoableStep(message: message, before: chosen, deletedBoard: board)
+    private func moveToTrash(_ chosen: [Note], message: String, with board: UUID? = nil, room: UUID? = nil, boardsBefore: [NoteBoard] = []) {
+        lastStep = UndoableStep(message: message, before: chosen, deletedBoard: board, deletedRoom: room, boardsBefore: boardsBefore)
         let now = Date()
         play(.rustle)
         for note in chosen {
@@ -627,7 +738,8 @@ final class NoteManager: ObservableObject {
     }
 
     func emptyTrash() {
-        notes.removeAll { $0.deletedAt != nil }
+        let gone = Set(trashedNotes.map(\.id))
+        notes.removeAll { gone.contains($0.id) }
         forgetStepIfNotesAreGone()
         forgetEmptyBoards()
         forgetLooseYarn()
@@ -651,6 +763,11 @@ final class NoteManager: ObservableObject {
         guard let step = lastStep else { return }
         lastStep = nil
         // You see what comes back: first the board, then its notes.
+        if let id = step.deletedRoom, let i = allRooms.firstIndex(where: { $0.id == id }) {
+            allRooms[i].deletedAt = nil
+            for board in step.boardsBefore { if let k = allBoards.firstIndex(where: { $0.id == board.id }) { allBoards[k].deletedAt = board.deletedAt } }
+            enter(id)
+        }
         let returning = step.before.first { !$0.isCompleted && $0.deletedAt == nil }
         if let id = step.deletedBoard ?? returning?.board {
             bringBack(id)
@@ -726,7 +843,7 @@ final class NoteManager: ObservableObject {
     func restore(from backup: BackupStore.Backup) throws {
         guard let backups else { return }
         let restored = try backups.file(in: backup)
-        let current = notes, currentBoards = allBoards, currentYarns = yarns
+        let current = notes, currentBoards = allBoards, currentYarns = yarns, currentRooms = allRooms
         saveNow()                                       // so the copy holds the very latest text
         if let warning { throw RestoreError.notSaved(warning) }
         try backups.backUpBeforeRestore()
@@ -734,14 +851,17 @@ final class NoteManager: ObservableObject {
         notes = restored.notes
         allBoards = restored.boards
         yarns = restored.yarns
+        allRooms = restored.rooms
         saveNow()
         if let warning {
             notes = current
             allBoards = currentBoards
             yarns = currentYarns
+            allRooms = currentRooms
             throw RestoreError.notSaved(warning)
         }
         lastStep = nil
+        if !rooms.contains(where: { $0.id == shownRoomID }) { enter(NoteRoom.first.id) }
         show(board.id)
         syncReminders()
     }
@@ -787,7 +907,7 @@ final class NoteManager: ObservableObject {
         if earlierNotesMissing {
             recoverEarlierNotes()
             // Nothing new to keep: leave the unreadable file exactly where it is.
-            if earlierNotesMissing && notes.isEmpty && allBoards == [.home] { return }
+            if earlierNotesMissing && notes.isEmpty && allBoards == [.home] && allRooms == [.first] { return }
         }
         if !earlierNotesMissing { backUpToday() }
         if remindersNeedRefresh {
@@ -797,7 +917,7 @@ final class NoteManager: ObservableObject {
             }
         }
         do {
-            try store.save(NotesFile(notes: notes, boards: allBoards, yarns: yarns))
+            try store.save(NotesFile(notes: notes, boards: allBoards, yarns: yarns, rooms: allRooms))
             earlierNotesMissing = false
             if warning != nil { warning = nil }
         } catch {
@@ -813,7 +933,12 @@ final class NoteManager: ObservableObject {
             let known = Set(earlier.notes.map(\.id)), knownBoards = Set(earlier.boards.map(\.id))
             allBoards = earlier.boards + allBoards.filter { !knownBoards.contains($0.id) && $0 != .home }
             notes = earlier.notes + notes.filter { !known.contains($0.id) }
-            allBoards = NotesFile(notes: notes, boards: allBoards).boards
+            let knownRooms = Set(earlier.rooms.map(\.id))
+            allRooms = earlier.rooms + allRooms.filter { !knownRooms.contains($0.id) }
+            let whole = NotesFile(notes: notes, boards: allBoards, rooms: allRooms)
+            (allBoards, allRooms) = (whole.boards, whole.rooms)
+            let last = RoomKeys.shown(in: defaults)
+            if last != shownRoomID, rooms.contains(where: { $0.id == last }) { enter(last) }
             yarns = earlier.yarns + yarns.filter { yarn in !earlier.yarns.contains { $0.id == yarn.id } }
             show(board.id)
             earlierNotesMissing = false

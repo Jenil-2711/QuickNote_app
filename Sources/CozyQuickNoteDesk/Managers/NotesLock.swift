@@ -26,10 +26,21 @@ protocol LockKeeper: AnyObject {
 @MainActor
 final class NotesLock: ObservableObject {
     /// Reminders look at it, too.
-    static let onKey = "lock.on"
+    nonisolated static let onKey = "lock.on"
+    /// The other rooms with a lock.
+    nonisolated static let roomsKey = "lock.rooms"
 
+    nonisolated static func isAnyOn(in defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: onKey) || !(defaults.stringArray(forKey: roomsKey) ?? []).isEmpty
+    }
+
+    /// The room you are in has a lock, and it is closed.
     @Published private(set) var isOn: Bool
     @Published private(set) var isLocked: Bool
+    /// Rooms with a lock, and those of them you have opened.
+    private var withLock: Set<UUID>
+    private var opened: Set<UUID> = []
+    private var room: UUID
     @Published private(set) var sign = LockSign.locked
     /// The curtains are closed at once: nobody is looking, or nobody should.
     private(set) var isSudden = true
@@ -67,7 +78,10 @@ final class NotesLock: ObservableObject {
         self.opening = opening
         self.pause = pause
         self.now = now
-        let on = defaults.bool(forKey: Self.onKey)
+        room = RoomKeys.shown(in: defaults)
+        withLock = Set((defaults.stringArray(forKey: Self.roomsKey) ?? []).compactMap(UUID.init))
+        if defaults.bool(forKey: Self.onKey) { withLock.insert(NoteRoom.first.id) }
+        let on = withLock.contains(room)
         isOn = on
         isLocked = on                                      // always locked when the app starts
         delay = (defaults.object(forKey: "lock.minutes") as? Int).flatMap(LockDelay.init) ?? .tenMinutes
@@ -78,11 +92,47 @@ final class NotesLock: ObservableObject {
 
     var hasTouchID: Bool { keeper.hasTouchID }
 
+    // MARK: - Rooms
+
+    func hasLock(_ room: UUID) -> Bool { withLock.contains(room) }
+    /// Nothing of its notes may be seen, not even how many there are.
+    func isHidden(_ room: UUID) -> Bool { withLock.contains(room) && !opened.contains(room) }
+    var isAnyHidden: Bool { withLock.contains(where: isHidden) }
+
+    /// You go to another room. Its curtains are closed before anything in it can be seen.
+    func enter(_ new: UUID) {
+        guard new != room else { return }
+        stopListening()
+        room = new
+        wanted = nil
+        isSudden = true
+        sign = .locked
+        isOn = withLock.contains(new)
+        isLocked = isHidden(new)
+        if isLocked { onLock() }
+        listen()
+    }
+
+    /// A deleted room has no lock any more.
+    func forget(_ room: UUID) {
+        withLock.remove(room)
+        opened.remove(room)
+        save()
+        if room == self.room { (isOn, isLocked) = (false, false) }
+    }
+
+    private func save() {
+        defaults.set(withLock.contains(NoteRoom.first.id), forKey: Self.onKey)
+        defaults.set(withLock.subtracting([NoteRoom.first.id]).map(\.uuidString).sorted(), forKey: Self.roomsKey)
+    }
+
     // MARK: - Locking
 
+    /// Closes all rooms that have a lock.
     func lock(suddenly: Bool = false) {
-        guard isOn, !isLocked else { return }
+        opened = []
         timer?.invalidate()
+        guard isOn, !isLocked else { return }
         wanted = nil
         isSudden = suddenly
         sign = .locked
@@ -96,7 +146,7 @@ final class NotesLock: ObservableObject {
     /// Locks if the time is over; otherwise looks again when it could be.
     func watchTime() {
         timer?.invalidate()
-        guard isOn, !isLocked, let left = delay.remaining(since: lastUse, now: now()) else { return }
+        guard !opened.isEmpty, let left = delay.remaining(since: lastUse, now: now()) else { return }
         if left <= 0 { return lock() }
         let next = Timer(timeInterval: left + 0.5, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.watchTime() }
@@ -183,9 +233,11 @@ final class NotesLock: ObservableObject {
         guard isLocked, !isAskingPassword else { return }
         stopListening()
         isAskingPassword = true
+        let asked = room
         let answer = await keeper.password("show your notes")
         isAskingPassword = false
         guard isLocked else { return }
+        guard asked == room else { return listen() }       // the answer was for another room
         switch answer {
         case .yes, .nothingToAsk: open()                   // without any password there is nothing to protect them with
         default:                  listen()
@@ -197,6 +249,7 @@ final class NotesLock: ObservableObject {
         isListening = false
         isSudden = false
         sign = .welcome
+        opened.insert(room)
         isLocked = false
         used()
         watchTime()
@@ -215,10 +268,14 @@ final class NotesLock: ObservableObject {
     func setOn(_ on: Bool) async -> String? {
         guard on != isOn, !isLocked else { return nil }
         if on && !keeper.hasPassword { return "Your user on this Mac has no password. Set one in System Settings first." }
-        switch await keeper.password(on ? "lock your notes from now on" : "stop locking your notes") {
+        let asked = room
+        let answer = await keeper.password(on ? "lock the notes in this room" : "stop locking the notes in this room")
+        guard asked == room else { return "Nothing was changed." }
+        switch answer {
         case .yes, .nothingToAsk:
             isOn = on
-            defaults.set(on, forKey: Self.onKey)
+            if on { withLock.insert(room); opened.insert(room) } else { withLock.remove(room); opened.remove(room) }
+            save()
             used()
             watchTime()
             onSwitch()

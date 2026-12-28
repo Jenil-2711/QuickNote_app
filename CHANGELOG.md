@@ -14,6 +14,9 @@ All notable changes are listed here. The longer story of each change, including 
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
+- **Rooms**: up to six, each with its own boards, notes, Archive, Trash, light, wall, desk and, if you like, its own lock. The green button at the upper left takes you there. Search looks in all of them.
+- **A second look, the Night studio**: dark slats, black oak and light strips in the colour of the light remote.
+- **Stars** as a wall, in both rooms.
 - **Encrypt your notes**, their backups and pictures. The key stays in the Keychain of your Mac; a random recovery key, only for you, opens them on a new one. Off until you switch it on.
 - **Lock your notes** with Touch ID or the password of your Mac: linen curtains and a flip board, off until you switch it on.
 - **Pin what you copied** in any app, words or a link, with keys you choose (off until you switch it on). A small sheet asks first. Links and snippets have boards of their own, with long strips, that exist only while something is on them.

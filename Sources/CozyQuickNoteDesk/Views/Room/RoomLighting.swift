@@ -206,38 +206,62 @@ enum LightMode: String, CaseIterable, Identifiable {
 final class RoomLighting: ObservableObject {
     static let shared = RoomLighting()
 
-    @Published var lampOn: Bool { didSet { defaults.set(lampOn, forKey: "room.lampOn") } }
-    @Published var lampLevel: Double { didSet { defaults.set(lampLevel, forKey: "room.lampLevel") } }
+    @Published var lampOn: Bool { didSet { defaults.set(lampOn, forKey: key("room.lampOn")) } }
+    @Published var lampLevel: Double { didSet { defaults.set(lampLevel, forKey: key("room.lampLevel")) } }
     /// Keeps the name the old "Twinkling fairy lights" switch was saved under.
-    @Published var lightsOn: Bool { didSet { defaults.set(lightsOn, forKey: "showDecorations") } }
-    @Published var lightsLevel: Double { didSet { defaults.set(lightsLevel, forKey: "room.lightsLevel") } }
+    @Published var lightsOn: Bool { didSet { defaults.set(lightsOn, forKey: key("showDecorations")) } }
+    @Published var lightsLevel: Double { didSet { defaults.set(lightsLevel, forKey: key("room.lightsLevel")) } }
     @Published var lightsColor: LightColor {
-        didSet { defaults.set(try? JSONEncoder().encode(lightsColor), forKey: "room.lightsColor") }
+        didSet { defaults.set(try? JSONEncoder().encode(lightsColor), forKey: key("room.lightsColor")) }
     }
-    @Published var lightsMode: LightMode { didSet { defaults.set(lightsMode.rawValue, forKey: "room.lightsMode") } }
-    @Published var lightsSpeed: Double { didSet { defaults.set(lightsSpeed, forKey: "room.lightsSpeed") } }
-    @Published var time: RoomTime { didSet { defaults.set(time.rawValue, forKey: "room.time") } }
+    @Published var lightsMode: LightMode { didSet { defaults.set(lightsMode.rawValue, forKey: key("room.lightsMode")) } }
+    @Published var lightsSpeed: Double { didSet { defaults.set(lightsSpeed, forKey: key("room.lightsSpeed")) } }
+    @Published var time: RoomTime { didSet { defaults.set(time.rawValue, forKey: key("room.time")) } }
     /// The remote's panel is open.
     @Published var showRemote = false
 
     static let levels = 0.1...1.0
 
     private let defaults: UserDefaults
+    /// Each room has its own light.
+    private var room: UUID
+    private func key(_ name: String) -> String { RoomKeys.key(name, room) }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        func number(_ key: String, _ fallback: Double, in range: ClosedRange<Double>) -> Double {
-            guard let saved = defaults.object(forKey: key) as? Double else { return fallback }
-            return min(max(saved, range.lowerBound), range.upperBound)
+        let room = RoomKeys.shown(in: defaults), saved = Saved(defaults, room)
+        self.room = room
+        (lampOn, lampLevel, lightsOn, lightsLevel) = (saved.lampOn, saved.lampLevel, saved.lightsOn, saved.lightsLevel)
+        (lightsColor, lightsMode, lightsSpeed, time) = (saved.lightsColor, saved.lightsMode, saved.lightsSpeed, saved.time)
+    }
+
+    func enter(_ new: UUID) {
+        guard new != room else { return }
+        room = new
+        showRemote = false
+        let saved = Saved(defaults, new)
+        (lampOn, lampLevel, lightsOn, lightsLevel) = (saved.lampOn, saved.lampLevel, saved.lightsOn, saved.lightsLevel)
+        (lightsColor, lightsMode, lightsSpeed, time) = (saved.lightsColor, saved.lightsMode, saved.lightsSpeed, saved.time)
+    }
+
+    private struct Saved {
+        let lampOn: Bool, lampLevel: Double, lightsOn: Bool, lightsLevel: Double
+        let lightsColor: LightColor, lightsMode: LightMode, lightsSpeed: Double, time: RoomTime
+
+        init(_ defaults: UserDefaults, _ room: UUID) {
+            func key(_ name: String) -> String { RoomKeys.key(name, room) }
+            func number(_ name: String, _ fallback: Double, in range: ClosedRange<Double>) -> Double {
+                guard let saved = defaults.object(forKey: key(name)) as? Double else { return fallback }
+                return min(max(saved, range.lowerBound), range.upperBound)
+            }
+            lampOn = defaults.object(forKey: key("room.lampOn")) as? Bool ?? true
+            lampLevel = number("room.lampLevel", 0.8, in: 0.1...1.0)
+            lightsOn = defaults.object(forKey: key("showDecorations")) as? Bool ?? true
+            lightsLevel = number("room.lightsLevel", 0.8, in: 0.1...1.0)
+            lightsColor = defaults.data(forKey: key("room.lightsColor")).flatMap { try? JSONDecoder().decode(LightColor.self, from: $0) } ?? .warmWhite
+            lightsMode = LightMode(rawValue: defaults.string(forKey: key("room.lightsMode")) ?? "") ?? .twinkle
+            lightsSpeed = number("room.lightsSpeed", 0.4, in: 0...1)
+            time = RoomTime(rawValue: defaults.string(forKey: key("room.time")) ?? "") ?? .clock
         }
-        lampOn = defaults.object(forKey: "room.lampOn") as? Bool ?? true
-        lampLevel = number("room.lampLevel", 0.8, in: Self.levels)
-        lightsOn = defaults.object(forKey: "showDecorations") as? Bool ?? true
-        lightsLevel = number("room.lightsLevel", 0.8, in: Self.levels)
-        lightsColor = defaults.data(forKey: "room.lightsColor")
-            .flatMap { try? JSONDecoder().decode(LightColor.self, from: $0) } ?? .warmWhite
-        lightsMode = LightMode(rawValue: defaults.string(forKey: "room.lightsMode") ?? "") ?? .twinkle
-        lightsSpeed = number("room.lightsSpeed", 0.4, in: 0...1)
-        time = RoomTime(rawValue: defaults.string(forKey: "room.time") ?? "") ?? .clock
     }
 }

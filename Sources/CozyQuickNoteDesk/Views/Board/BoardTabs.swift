@@ -77,10 +77,29 @@ struct BoardItems: View {
             Button("Move Right") { manager.moveBoard(board.id, by: 1) }
                 .disabled(manager.boards.last?.id == board.id)
         }
+        let others = manager.rooms.filter { $0.id != board.room && manager.noteBoards(in: $0.id).count < NoteBoard.most }
+        if !others.isEmpty, !board.hasStrips, manager.noteBoards(in: board.room).count > 1 {
+            Menu("Move to Room") { ForEach(others) { room in Button(room.name) { manager.moveBoard(board.id, toRoom: room.id) } } }
+        }
         if manager.canDelete(board.id) {
             Divider()
             Button("Delete Board…") { AppNavigation.shared.boardToDelete = board }
         }
+    }
+}
+
+/// Where a note can go in another room. From a locked one only its name is known.
+@MainActor
+enum OtherRooms {
+    struct Place: Identifiable {
+        let id: UUID
+        let name: String
+    }
+
+    static func boards(in room: NoteRoom) -> [Place] {
+        let boards = NoteManager.shared.noteBoards(in: room.id)
+        if NotesLock.shared.isHidden(room.id) { return boards.prefix(1).map { Place(id: $0.id, name: "Its first board") } }
+        return boards.map { Place(id: $0.id, name: $0.name) }
     }
 }
 
@@ -94,6 +113,9 @@ struct MoveToBoardMenu<Name: View>: View {
         Menu {
             ForEach(manager.noteBoards.filter { $0.id != manager.board.id }) { board in
                 Button(board.name) { AppNavigation.shared.moveNotes(ids, to: board.id) }
+            }
+            ForEach(manager.rooms.filter { $0.id != manager.room.id }) { room in
+                Menu(room.name) { ForEach(OtherRooms.boards(in: room)) { place in Button(place.name) { AppNavigation.shared.moveNotes(ids, to: place.id) } } }
             }
             if manager.noteBoards.count < NoteBoard.most {
                 if manager.noteBoards.count > 1 { Divider() }

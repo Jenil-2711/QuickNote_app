@@ -5,7 +5,7 @@ import CoreGraphics
 enum WindowView: String, CaseIterable, Identifiable {
     /// The cream wall.
     case wall
-    case wood, hexagons, brick
+    case wood, hexagons, brick, stars
     /// A picture from your Mac, hung as the wall and lit like the room.
     case ownWall
     case sea, mountains, hills, city
@@ -20,6 +20,7 @@ enum WindowView: String, CaseIterable, Identifiable {
         case .wood:      return "Dark wood"
         case .hexagons:  return "Hexagons"
         case .brick:     return "Brick"
+        case .stars:     return "Stars"
         case .ownWall:   return "My picture"
         case .sea:       return "Sea"
         case .mountains: return "Mountains"
@@ -29,12 +30,16 @@ enum WindowView: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Each room has a wall of its own.
+    func label(in room: RoomStyle) -> String { self == .wall && room == .studio ? "Dark slats" : label }
+
     var icon: String {
         switch self {
         case .wall:      return "square"
         case .wood:      return "rectangle.split.3x1"
         case .hexagons:  return "hexagon"
         case .brick:     return "square.grid.3x2"
+        case .stars:     return "sparkles"
         case .ownWall:   return "photo"
         case .sea:       return "sailboat"
         case .mountains: return "mountain.2"
@@ -46,7 +51,7 @@ enum WindowView: String, CaseIterable, Identifiable {
 
     static let drawn: [WindowView] = [.sea, .mountains, .hills, .city]
     static let windows = drawn + [.own]
-    static let walls: [WindowView] = [.wall, .wood, .hexagons, .brick, .ownWall]
+    static let walls: [WindowView] = [.wall, .wood, .hexagons, .brick, .stars, .ownWall]
 
     /// Weather and the light outside belong to a window only.
     var isWindow: Bool { Self.windows.contains(self) }

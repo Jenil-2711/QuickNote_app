@@ -2,7 +2,15 @@ import Foundation
 import Security
 
 extension NotesSafe {
-    static let shared = NotesSafe(chest: KeychainChest(), defaults: .standard)
+    static let shared = TestRun.isOn ? NotesSafe(chest: NoChest(), defaults: UserDefaults(suiteName: TestRun.folder.lastPathComponent) ?? .standard)
+                                     : NotesSafe(chest: KeychainChest(), defaults: .standard)
+}
+
+/// While tests run: the Keychain is never asked.
+private struct NoChest: KeyChest {
+    func load() throws -> Data? { nil }
+    func save(_ data: Data) throws { throw SafeProblem.keychain("not in tests") }
+    func remove() {}
 }
 
 /// One entry in the login Keychain of this Mac. It does not go to iCloud, and macOS gives it only to this app.

@@ -16,6 +16,21 @@ final class SafeViewsTests: XCTestCase {
 
     override func tearDown() async throws { try? FileManager.default.removeItem(at: directory) }
 
+    /// These tests run on a Mac with real notes in it.
+    func testTestsNeverComeNearTheRealNotesOrTheirKey() throws {
+        XCTAssertTrue(TestRun.isOn)
+        let real = try XCTUnwrap(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first).path
+        for place in [JSONNoteStore.defaultDirectory, BackupStore().folder, TemplateStore().fileURL, PhotoStore().folder, NotePictures.shared.store.folder] {
+            XCTAssertFalse(place.path.hasPrefix(real), place.path)
+        }
+        XCTAssertEqual(NoteManager.shared.notes, [])
+        XCTAssertFalse(NoteManager.shared.needsKey)
+        XCTAssertFalse(NotesSafe.shared.isOn)
+        XCTAssertNil(NotesSafe.shared.vault)
+        XCTAssertThrowsError(try NotesSafe.shared.use(Vault.new(), in: directory))
+        XCTAssertFalse(NotesSafe.shared.isOn)
+    }
+
     func testTheUnfinishedLeafIsEncryptedToo() throws {
         let safe = NotesSafe(chest: MemoryChest(), defaults: defaults)
         XCTAssertTrue(LeafDraft.write("half a thought", safe, defaults))

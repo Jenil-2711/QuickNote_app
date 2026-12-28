@@ -64,6 +64,7 @@ struct RoomBackground: View {
     @ObservedObject private var scene = RoomWindow.shared
     @ObservedObject private var companion = CatCompanion.shared
     @ObservedObject private var season = RoomSeason.shared
+    @ObservedObject private var choice = RoomChoice.shared
     /// With "Reduce Motion" switched on in System Settings, the lights stay still.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.daylight) private var daylight
@@ -74,7 +75,7 @@ struct RoomBackground: View {
                 if part == .room, !isBlurred, let window = scene.look, window.view.isWindow, !WeatherSheet.sheets(for: window.weather).isEmpty {
                     WeatherPicture(look: WeatherLook(weather: window.weather, sky: Sky(in: daylight),
                                                      desk: desk.isEditing ? nil : desk.shown, season: season.current, hasKitten: companion.cat != nil,
-                                                     moves: scene.weatherMoves && !reduceMotion))
+                                                     moves: scene.weatherMoves && !reduceMotion, style: choice.style))
                 }
             }
             .overlay(Color.black.opacity(dim))
@@ -86,7 +87,7 @@ struct RoomBackground: View {
         let strength = Daylight.lampStrength(in: daylight)
         let lamp = lighting.lampOn && !desk.layout.isPutAway(.lamp) ? lighting.lampLevel : 0
         let bulbs = lighting.lightsOn ? lighting.lightsLevel : 0
-        let mode = reduceMotion ? LightMode.steady : lighting.lightsMode
+        let mode = reduceMotion ? LightMode.steady : choice.style.mode(lighting.lightsMode)
         return RoomLook(
             light: RoomLight(daylight: daylight, lamp: lamp * strength, bulbs: bulbs * strength * mode.roomShare,
                              bulbsColor: lighting.lightsColor, candle: scene.candleOn ? strength : 0,
@@ -102,7 +103,8 @@ struct RoomBackground: View {
             catName: part == .room ? companion.cat?.name : nil,
             season: part == .board ? nil : season.current,
             background: board,
-            candleMoves: part == .room && !reduceMotion
+            candleMoves: part == .room && !reduceMotion,
+            style: choice.style
         )
     }
 }

@@ -78,3 +78,5 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 62 | [Snippets and links](62-snippets-and-links.md) | Feature |
 | 63 | [Lock with Touch ID](63-lock-with-touch-id.md) | Feature |
 | 64 | [Encrypted notes](64-encrypted-notes.md) | Feature |
+| 65 | [A second room](65-night-studio.md) | Feature |
+| 66 | [Several rooms](66-several-rooms.md) | Feature |

@@ -106,8 +106,15 @@ struct NotesSettings: View {
 @MainActor
 struct RoomSettings: View {
     @ObservedObject private var desk = DeskArrangement.shared
+    @ObservedObject private var choice = RoomChoice.shared
+    @ObservedObject private var manager = NoteManager.shared
 
     var body: some View {
+        SettingsGroup(title: "The room “\(manager.room.name)”") {
+            RoomLooks(chosen: choice.style) { choice.choose($0) }
+            SettingsHint(text: choice.style.hint + " The look, the light, the wall and the desk belong to this room; its notes stay the same.")
+            SettingsHint(text: "Go to another room, or make a new one, with the green button at the upper left of the room.")
+        }
         LightChoices()
         SettingsGroup(title: "Desk") {
             HStack(spacing: 10) {

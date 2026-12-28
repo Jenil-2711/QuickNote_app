@@ -2,6 +2,14 @@ import AppKit
 import UserNotifications
 
 extension NotesLock {
+    /// Before another room is seen: its lock, and then everything that makes it look as it does.
+    private static func enterEverywhere(_ room: UUID) {
+        NotesLock.shared.enter(room)
+        RoomChoice.shared.enter(room)
+        RoomLighting.shared.enter(room)
+        RoomWindow.shared.enter(room)
+    }
+
     /// Joins the lock to the rest of the app. Called once, before anything is shown.
     func connect() {
         isAppActive = { NSApp.isActive }
@@ -16,9 +24,12 @@ extension NotesLock {
             navigation.restBoard()
             navigation.boardEditor = nil
             navigation.boardToDelete = nil
+            navigation.roomToDelete = nil
             navigation.largePicture = nil
             navigation.focusedNoteID = nil
         }
+        NoteManager.shared.onRoom = Self.enterEverywhere
+        Self.enterEverywhere(NoteManager.shared.room.id)       // the notes know best which rooms there are
         onSwitch = {
             // Reminders are written down in macOS with their words; they are written again without them.
             if SystemReminders.isAvailable { UNUserNotificationCenter.current().removeAllDeliveredNotifications() }

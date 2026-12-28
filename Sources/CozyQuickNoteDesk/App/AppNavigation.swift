@@ -14,6 +14,12 @@ enum BoardEditor: Equatable {
     case change(UUID)
 }
 
+/// What the panel for a room is open for.
+enum RoomEditor: Equatable {
+    case new
+    case change(UUID)
+}
+
 /// Shared state for the room window: the current tab, and a note to draw attention to
 /// (used when you open a note from search).
 @MainActor
@@ -44,6 +50,34 @@ final class AppNavigation: ObservableObject {
         tell("Goodbye, \(name)! To have a kitten again, choose Room > Get a Kitten in the menu bar, or look in Settings.")
     }
 
+    /// The list of rooms, its panel, and the room you are asked about before it is deleted.
+    @Published var showRooms = false
+    @Published var roomEditor: RoomEditor?
+    @Published var roomToDelete: NoteRoom?
+
+    /// Goes to another room. What was being written is finished first.
+    func enterRoom(_ id: UUID) {
+        guard id != NoteManager.shared.room.id else { return }
+        leaveQuietly()
+        NoteManager.shared.enter(id)
+    }
+
+    func deleteRoom(_ id: UUID) {
+        guard !NotesLock.shared.isHidden(id) else { return }
+        if NoteManager.shared.room.id == id { leaveQuietly() }
+        NoteManager.shared.deleteRoom(id)
+        NotesLock.shared.forget(id)
+    }
+
+    private func leaveQuietly() {
+        finishWriting()
+        DeskArrangement.shared.finish()
+        tab = .board
+        restBoard()
+        (boardEditor, boardToDelete, largePicture, focusedNoteID) = (nil, nil, nil, nil)
+        (showWindowPanel, highlightedNoteID) = (false, nil)
+    }
+
     @Published var boardEditor: BoardEditor?
     /// The picture that is shown large.
     @Published var largePicture: NotePicture?
@@ -54,6 +88,7 @@ final class AppNavigation: ObservableObject {
 
     /// Changes to another of your boards. What was being written is finished first.
     func showBoard(_ id: UUID) {
+        if let room = NoteManager.shared.allBoards.first(where: { $0.id == id && $0.deletedAt == nil })?.room { enterRoom(room) }
         if NotesLock.shared.isLocked { return NotesLock.shared.whenOpen { self.showBoard(id) } }
         tab = .board
         guard id != NoteManager.shared.board.id else { return }
@@ -168,6 +203,7 @@ final class AppNavigation: ObservableObject {
 
     /// Jumps to a note, on the board or in the Archive, and gives it a glowing outline for a few seconds.
     func reveal(_ note: Note) {
+        if let room = NoteManager.shared.room(of: note), room.deletedAt == nil { enterRoom(room.id) }
         if NotesLock.shared.isLocked { return NotesLock.shared.whenOpen { self.reveal(note) } }
         tab = note.isCompleted ? .archive : .board
         highlightedNoteID = note.id
