@@ -34,6 +34,13 @@ final class RoomStyleTests: XCTestCase {
         XCTAssertEqual(Set(RoomStyle.allCases.map(\.wallName)).count, RoomStyle.allCases.count)
     }
 
+    func testTheTrainLooksOutAtTheHills() {
+        XCTAssertEqual(RoomStyle.train.usualView, .hills)
+        XCTAssertEqual(WindowView.wall.label(in: .train), "Blind down")
+        XCTAssertEqual(RoomStyle.train.lightsName, "Wall lamps")
+        for style in RoomStyle.allCases { XCTAssertTrue(style.usualView == .wall || style.usualView.isWindow, style.label) }
+    }
+
     func testStripsHaveNoSingleBulbs() {
         let studio = RoomStyle.studio
         XCTAssertEqual(studio.mode(.twinkle), .steady)

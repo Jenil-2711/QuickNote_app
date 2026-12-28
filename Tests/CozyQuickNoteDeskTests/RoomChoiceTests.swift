@@ -204,6 +204,20 @@ final class RoomChoiceTests: XCTestCase {
         XCTAssertGreaterThan(outside.brightness, try average(renderer.picture(day, blurred: false), books).brightness * 1.5)
     }
 
+    func testTheTrainKeepsItsWindowAndCurtains() throws {
+        let renderer = RoomRenderer(), glass = CGRect(x: 0.36, y: 0.10, width: 0.12, height: 0.08), curtain = CGRect(x: 0.172, y: 0.12, width: 0.04, height: 0.1)
+        renderer.use(.train)
+        let day = RoomLight(daylight: Daylight.day, lamp: 0, bulbs: 0, bulbsColor: .warmWhite)
+        for look in [nil, WindowLook(view: .hills, weather: .clear), WindowLook(view: .stars, weather: .clear)] {
+            let red = try average(renderer.picture(day, window: look, blurred: false), curtain)
+            XCTAssertGreaterThan(red.red, red.green * 1.8)
+        }
+        let hills = try average(renderer.picture(day, window: WindowLook(view: .hills, weather: .clear), blurred: false), glass)
+        let blind = try average(renderer.picture(day, blurred: false), glass)
+        XCTAssertGreaterThan(hills.blue, blind.blue + 0.1)
+        XCTAssertGreaterThan(blind.red, blind.blue)
+    }
+
     func testStarsShineAtNightInBothRooms() throws {
         let renderer = RoomRenderer(), sky = CGRect(x: 0.25, y: 0.12, width: 0.15, height: 0.1)
         for style in RoomStyle.allCases {

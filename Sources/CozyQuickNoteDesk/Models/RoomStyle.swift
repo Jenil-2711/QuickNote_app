@@ -3,7 +3,7 @@ import Foundation
 /// The rooms you can choose. Everything stands in the same place in each of them (RoomLayout), so all controls fit.
 /// The names are saved, so they stay.
 enum RoomStyle: String, CaseIterable, Identifiable {
-    case study, studio, highrise, library
+    case study, studio, highrise, library, train
 
     var id: String { rawValue }
 
@@ -13,6 +13,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         case .studio: return "Night studio"
         case .highrise: return "High-rise"
         case .library: return "Old library"
+        case .train: return "Night train"
         }
     }
 
@@ -22,6 +23,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         case .studio: return "Dark slats, black oak and hidden light strips. They take the colour of the light remote."
         case .highrise: return "Steel, pale stone and a window from floor to ceiling, with a whole city far below."
         case .library: return "Books up to the ceiling, mahogany and brass lights, as quiet as it sounds."
+        case .train: return "Polished wood, brass and red curtains, with the land outside your window."
         }
     }
 
@@ -59,6 +61,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         case .studio:   return Light(exposure: 1 / 1.4, night: 0.80, nightBlue: 0.85, depth: 2.2, lamp: 0.65, lights: 1.3, board: 1.3, notes: 3.4)
         case .highrise: return Light(exposure: 1 / 1.25, nightBlue: 0.90, depth: 1.6, lamp: 0.65, lights: 1.0, board: 1.2, notes: 3.0)
         case .library:  return Light(exposure: 1 / 1.25, night: 0.90, nightBlue: 0.80, depth: 1.4, lamp: 0.65, lights: 1.0, board: 1.2, notes: 3.0)
+        case .train:    return Light(exposure: 1 / 1.25, night: 0.90, nightBlue: 0.85, depth: 1.4, lamp: 0.65, lights: 1.0, board: 1.2, notes: 3.0)
         }
     }
 
@@ -94,6 +97,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         case .study:             return "String of lights"
         case .studio, .highrise: return "Light strips"
         case .library:           return "Brass lights"
+        case .train:             return "Wall lamps"
         }
     }
 
@@ -106,9 +110,16 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         case .studio:   return "Dark slats"
         case .highrise: return "Concrete"
         case .library:  return "Bookshelves"
+        case .train:    return "Blind down"
         }
     }
 
     /// What this room is made for: it begins with this view, and you can change it.
-    var usualView: WindowView { self == .highrise ? .skyline : .wall }
+    var usualView: WindowView {
+        switch self {
+        case .highrise:                 return .skyline
+        case .train:                    return .hills
+        case .study, .studio, .library: return .wall
+        }
+    }
 }

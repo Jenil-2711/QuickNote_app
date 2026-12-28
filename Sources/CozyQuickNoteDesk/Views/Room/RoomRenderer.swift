@@ -103,6 +103,7 @@ final class RoomRenderer: @unchecked Sendable {
         case .studio:   coats = [(.saturation, 0.5, 1), (.multiply, 0.42, 1)]
         case .highrise: coats = [(.saturation, 0.5, 1), (.normal, 0.72, 0.5)]
         case .library:  coats = [(.multiply, 0.62, 1)]
+        case .train:    coats = [(.multiply, 0.74, 1)]
         }
         if !coats.isEmpty {
             let all = CGRect(origin: .zero, size: size), edge = Self.frameWidth
