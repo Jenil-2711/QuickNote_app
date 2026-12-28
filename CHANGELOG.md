@@ -15,6 +15,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
 - **Rooms**: up to six, each with its own boards, notes, Archive, Trash, light, wall, desk and, if you like, its own lock. The green button at the upper left takes you there. Search looks in all of them.
+- **A third look, the High-rise**: steel, pale stone and a window from floor to ceiling. Its view, the Skyline, is there for every room.
 - **A second look, the Night studio**: dark slats, black oak and light strips in the colour of the light remote.
 - **Stars** as a wall, in both rooms.
 - **Encrypt your notes**, their backups and pictures. The key stays in the Keychain of your Mac; a random recovery key, only for you, opens them on a new one. Off until you switch it on.

@@ -208,7 +208,8 @@ def save_mask(name, white, black, height):
     Image.merge("LA", (Image.new("L", (W, height), 255), Image.fromarray(free))).save(RES / name, optimize=True)
 
 
-def rooms(prefix, height):
+def rooms(prefix, height, paint=paint):
+    """All pictures of one room. Another room brings its own `paint`."""
     save_picture(f"{prefix}room.jpg", paint("wall")[:height])
     for kind, name, mask in (("window", "room_window", "window_glass"), ("open", "room_open", "wall_free")):
         white, black = paint(kind, 255), paint(kind, 0)
@@ -228,10 +229,10 @@ def rooms(prefix, height):
         Image.fromarray(front[y:y + h, x:x + w], "RGBA").save(RES / f"{prefix}{name}.png", optimize=True)
 
 
-def light():
+def light(prefix="studio_", paint=paint, ceiling=56, shelves=((24, 392, 487), (24, 392, 828), (2010, 2380, 467), (2010, 2380, 805))):
     mask = np.clip((paint("wall", strip=255) - paint("wall", strip=0)).mean(-1) / 255, 0, 1)[:DESK]
     soft = np.asarray(Image.fromarray((mask * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(10)), np.float32) / 255
-    Image.fromarray((np.clip(mask * .85 + soft * .42, 0, 1) * 255).astype("uint8")).convert("RGB").save(RES / "studio_led.jpg", quality=88)
+    Image.fromarray((np.clip(mask * .85 + soft * .42, 0, 1) * 255).astype("uint8")).convert("RGB").save(RES / f"{prefix}led.jpg", quality=88)
     yy, xx = np.mgrid[0:H // 4, 0:W // 4].astype(np.float32) * 4 + 2
 
     def strip(x0, x1, y, way, reach, power):
@@ -239,11 +240,11 @@ def light():
         v = power / (1 + (dx / (reach * .6)) ** 2 + (np.maximum(dy, 0) / reach) ** 2) ** 1.25
         return v * np.where(dy >= 0, 1, np.exp(np.minimum(dy, 0) / 9))
 
-    total = strip(0, W, 56, 1, 190, .95) + strip(0, W, DESK - 4, -1, 150, .85) + strip(0, W, DESK, 1, 300, .62) + .10
-    for x0, x1, y in ((24, 392, 487), (24, 392, 828), (2010, 2380, 467), (2010, 2380, 805)):
+    total = strip(0, W, ceiling, 1, 190, .95) + strip(0, W, DESK - 4, -1, 150, .85) + strip(0, W, DESK, 1, 300, .62) + .10
+    for x0, x1, y in shelves:
         total += strip(x0, x1, y, 1, 125, .9)
     total = np.clip(total, 0, 1) ** .58                # the light reaches far into the room, and is no stronger beside the strips
-    Image.fromarray((total * 255).astype("uint8")).convert("RGB").save(RES / "studio_light_bulbs.jpg", quality=94)
+    Image.fromarray((total * 255).astype("uint8")).convert("RGB").save(RES / f"{prefix}light_bulbs.jpg", quality=94)
 
 
 def things():
@@ -263,30 +264,36 @@ def things():
         dark(Image.open(RES / f"{name}.png"), .5, .12).save(RES / f"studio_{name}.png", optimize=True)
 
 
-def small_pictures():
-    """Both rooms as you choose them in Settings: a study by day, a studio by night."""
+def small_picture(name, prefix, daylight, reach=None, behind=None, frame=lambda grey: grey, cork=(1, 1, 1)):
+    """A room as you choose it in Settings. `reach` is the colour of the strips; `behind` is seen through the window."""
     items = re.findall(rf"\(\.(\w+), {RECT}\)", LAYOUT)
     fx, fy, fw, fh = pixels(re.search(rf"boardFrame = {RECT}", LAYOUT).groups())
-    for name, prefix in (("study", ""), ("studio", "studio_")):
-        image = Image.open(RES / f"{prefix}room.jpg").convert("RGBA")
-        for item, *area in items:
-            x, y, w, h = pixels(area)
-            own = RES / f"{prefix}item_{item}.png"
-            image.alpha_composite(Image.open(own if own.exists() else RES / f"item_{item}.png").convert("RGBA").resize((w, h), Image.LANCZOS), (x, y))
-        a = np.asarray(image.convert("RGB"), np.float32) / 255
-        board = np.asarray(Image.open(RES / "board.jpg").convert("RGB").resize((round(fw * .8), round(fh * .8)), Image.LANCZOS), np.float32) / 255
-        if prefix:
-            warm = np.array((1, .72, .30))
-            reach = np.asarray(Image.open(RES / "studio_light_bulbs.jpg").convert("L").resize((W, H), Image.BICUBIC), np.float32)[..., None] / 255
-            a = a / LIGHTER * (.19 + reach * warm * .95)
-            line = np.asarray(Image.open(RES / "studio_led.jpg").convert("L"), np.float32)[..., None] / 255
-            a[:DESK] += line * (1 + (warm - 1) * .62) * .8
-            edge = np.ones(board.shape[:2] + (1,), bool)
-            edge[24:-24, 24:-24] = False
-            board = np.where(edge, board.mean(-1, keepdims=True) * .42, board) * np.array((.62, .55, .46))
-        x, y = fx + round(fw * .1), 1178 - board.shape[0]
-        a[y:y + board.shape[0], x:x + board.shape[1]] = board
-        Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8")).resize((480, 300), Image.LANCZOS).save(RES / f"small_{name}.jpg", quality=88)
+    image = Image.open(RES / f"{prefix}{'room_window' if behind else 'room'}.jpg").convert("RGBA")
+    things = Image.new("RGBA", image.size)
+    for item, *area in items:
+        x, y, w, h = pixels(area)
+        own = RES / f"{prefix}item_{item}.png"
+        things.alpha_composite(Image.open(own if own.exists() else RES / f"item_{item}.png").convert("RGBA").resize((w, h), Image.LANCZOS), (x, y))
+    image.alpha_composite(things)
+    a = np.asarray(image.convert("RGB"), np.float32) / 255
+    board = np.asarray(Image.open(RES / "board.jpg").convert("RGB").resize((round(fw * .8), round(fh * .8)), Image.LANCZOS), np.float32) / 255
+    if prefix:
+        lit = np.array(daylight, np.float32)[None, None]
+        if reach:
+            far = np.asarray(Image.open(RES / f"{prefix}light_bulbs.jpg").convert("L").resize((W, H), Image.BICUBIC), np.float32)[..., None] / 255
+            lit = lit + far * np.array(reach)
+        a = a / LIGHTER * lit
+        if behind:
+            free = np.asarray(Image.open(RES / f"{prefix}window_glass.png").convert("LA"), np.float32)[..., 1:] / 255 * (1 - np.asarray(things, np.float32)[:DESK, :, 3:] / 255)
+            a[:DESK] += np.asarray(Image.open(RES / f"{behind}.jpg").convert("RGB").resize((W, DESK)), np.float32) / 255 * free
+        if reach:
+            a[:DESK] += np.asarray(Image.open(RES / f"{prefix}led.jpg").convert("L"), np.float32)[..., None] / 255 * (1 + (np.array(reach) - 1) * .6) * .8
+        edge = np.ones(board.shape[:2] + (1,), bool)
+        edge[24:-24, 24:-24] = False
+        board = np.where(edge, frame(board.mean(-1, keepdims=True)), board) * np.array(cork)
+    x, y = fx + round(fw * .1), 1178 - board.shape[0]
+    a[y:y + board.shape[0], x:x + board.shape[1]] = board
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8")).resize((480, 300), Image.LANCZOS).save(RES / f"small_{name}.jpg", quality=88)
 
 
 def stars():
@@ -328,5 +335,6 @@ if __name__ == "__main__":
         stars()
         if any(job.result() for job in jobs):
             sys.exit("a season failed")
-    small_pictures()
+    small_picture("study", "", (1, 1, 1))
+    small_picture("studio", "studio_", (.19, .19, .19), reach=(.95, .68, .29), frame=lambda grey: grey * .42, cork=(.74, .66, .55))
     print("done")

@@ -29,6 +29,7 @@ extension NotesLock {
             navigation.focusedNoteID = nil
         }
         NoteManager.shared.onRoom = Self.enterEverywhere
+        RoomChoice.shared.onView = { RoomWindow.shared.lookAgain() }
         Self.enterEverywhere(NoteManager.shared.room.id)       // the notes know best which rooms there are
         onSwitch = {
             // Reminders are written down in macOS with their words; they are written again without them.

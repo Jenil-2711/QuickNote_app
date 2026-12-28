@@ -3,7 +3,7 @@ import Foundation
 /// The rooms you can choose. Everything stands in the same place in each of them (RoomLayout), so all controls fit.
 /// The names are saved, so they stay.
 enum RoomStyle: String, CaseIterable, Identifiable {
-    case study, studio
+    case study, studio, highrise
 
     var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         switch self {
         case .study:  return "Study"
         case .studio: return "Night studio"
+        case .highrise: return "High-rise"
         }
     }
 
@@ -18,6 +19,7 @@ enum RoomStyle: String, CaseIterable, Identifiable {
         switch self {
         case .study:  return "Warm wood, ivy and a string of bulbs."
         case .studio: return "Dark slats, black oak and hidden light strips. They take the colour of the light remote."
+        case .highrise: return "Steel, pale stone and a window from floor to ceiling, with a whole city far below."
         }
     }
 
@@ -36,32 +38,58 @@ enum RoomStyle: String, CaseIterable, Identifiable {
     /// A string of bulbs, or strips behind the shelves.
     var hasBulbs: Bool { self == .study }
 
-    /// The pictures of the studio are painted lighter, and all its light is taken back by this. So much light comes
-    /// together there that one colour would reach its limit before the others, and warm light would turn green.
-    var exposure: Double { hasBulbs ? 1 : 1 / 1.4 }
-
-    /// The studio is darker at night.
-    func daylight(_ light: LightColor) -> LightColor {
-        guard !hasBulbs else { return light }
-        let share = min(1, light.brightness / 0.90), dim = 0.80 + 0.20 * share
-        return LightColor(red: light.red * dim, green: light.green * dim, blue: light.blue * dim * (0.85 + 0.15 * share))
+    /// How a room with light strips behaves; the first room is the measure for all others.
+    private struct Light {
+        /// The pictures are painted lighter, and all light is taken back by this. So much light comes together
+        /// that one colour would reach its limit before the others, and warm light would turn green.
+        var exposure = 1.0
+        /// How much of the daylight is left at night, and how much of its blue.
+        var night = 1.0, nightBlue = 1.0
+        /// Light strips have stronger colours than small bulbs.
+        var depth = 1.0
+        /// The strips also light the board and the notes, more than a string of small bulbs does.
+        var lamp = 1.0, lights = 1.0, board = 1.0, notes = 1.0
     }
 
-    /// Light strips have stronger colours than small bulbs.
+    private var light: Light {
+        switch self {
+        case .study:    return Light()
+        case .studio:   return Light(exposure: 1 / 1.4, night: 0.80, nightBlue: 0.85, depth: 2.2, lamp: 0.65, lights: 1.3, board: 1.3, notes: 3.4)
+        case .highrise: return Light(exposure: 1 / 1.25, nightBlue: 0.90, depth: 1.6, lamp: 0.65, lights: 1.0, board: 1.2, notes: 3.0)
+        }
+    }
+
+    var exposure: Double { light.exposure }
+    var lampShare: Double { light.lamp }
+    var lightsShare: Double { light.lights }
+    var boardShare: Double { light.board }
+    var notesShare: Double { light.notes }
+
+    func daylight(_ color: LightColor) -> LightColor {
+        guard !hasBulbs else { return color }
+        let share = min(1, color.brightness / 0.90), dim = light.night + (1 - light.night) * share
+        return LightColor(red: color.red * dim, green: color.green * dim, blue: color.blue * dim * (light.nightBlue + (1 - light.nightBlue) * share))
+    }
+
     func lights(_ color: LightColor) -> LightColor {
         guard !hasBulbs else { return color }
-        return LightColor(red: pow(color.red, 2.2), green: pow(color.green, 2.2), blue: pow(color.blue, 2.2))
+        return LightColor(red: pow(color.red, light.depth), green: pow(color.green, light.depth), blue: pow(color.blue, light.depth))
     }
 
-    var lampShare: Double { hasBulbs ? 1 : 0.65 }
-    var lightsShare: Double { hasBulbs ? 1 : 1.3 }
-    /// The strips also light the board and the notes, more than a string of small bulbs does.
-    var boardShare: Double { hasBulbs ? 1 : 1.3 }
-    var notesShare: Double { hasBulbs ? 1 : 3.4 }
+    /// Beside a bright window, lamps and strips hardly show: 1 at night, about half at noon. Without this, all
+    /// lights together with the evening sun would reach the limit.
+    func lampsLeft(in daylight: LightColor) -> Double {
+        hasBulbs ? 1 : 1 - 0.62 * min(max((daylight.brightness - Daylight.night.brightness) / (Daylight.day.brightness - Daylight.night.brightness), 0), 1)
+    }
 
     /// Single bulbs can twinkle and chase; a strip can only change as a whole.
     var modes: [LightMode] { hasBulbs ? LightMode.allCases : [.steady, .blink, .flash, .flow] }
     func mode(_ chosen: LightMode) -> LightMode { modes.contains(chosen) ? chosen : .steady }
 
     var lightsName: String { hasBulbs ? "String of lights" : "Light strips" }
+
+    // MARK: - Window
+
+    /// What this room is made for: it begins with this view, and you can change it.
+    var usualView: WindowView { self == .highrise ? .skyline : .wall }
 }

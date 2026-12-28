@@ -34,7 +34,12 @@ final class RoomWindow: ObservableObject {
         guard new != room else { return }
         room = new
         problem = nil
-        let saved = Saved(defaults, new)
+        lookAgain()
+    }
+
+    /// The look of the room may have brought its own view.
+    func lookAgain() {
+        let saved = Saved(defaults, room)
         (view, weather, weatherMoves) = (saved.view, saved.weather, saved.weatherMoves)
         (candleOn, picture, wallPicture) = (saved.candleOn, saved.picture, saved.wallPicture)
     }

@@ -79,17 +79,36 @@ final class RoomChoiceTests: XCTestCase {
     func testThePicturesOfTheStudioFit() throws {
         let names = ["room", "room_window", "room_open", "window_glass", "wall_free", "front_photo1", "front_photo2", "front_books", "cat_house", "cat_step", "cat_ledge"]
             + DeskItem.allCases.filter { $0 != .cushion && $0 != .lamp }.map { "item_\($0.rawValue)" }
-        for name in names {
-            let first = try XCTUnwrap(AppResources.cgImage(name), name), second = try XCTUnwrap(AppResources.cgImage("studio_" + name), name)
-            XCTAssertEqual(first.width, second.width, name)
-            XCTAssertEqual(first.height, second.height, name)
+        for prefix in RoomStyle.allCases.filter({ !$0.hasBulbs }).map(\.prefix) {
+            for name in names {
+                let first = try XCTUnwrap(AppResources.cgImage(name), name), second = try XCTUnwrap(AppResources.cgImage(prefix + name), prefix + name)
+                XCTAssertEqual(first.width, second.width, prefix + name)
+                XCTAssertEqual(first.height, second.height, prefix + name)
+            }
+            for name in ["led", "light_bulbs"] { XCTAssertNotNil(AppResources.cgImage(prefix + name), prefix + name) }
         }
+        for style in RoomStyle.allCases { XCTAssertNotNil(AppResources.cgImage("small_\(style.rawValue)")) }
         for season in Season.allCases {
             for name in ["room", "room_window", "room_open", "window_glass", "wall_free", "front_photo1", "front_photo2", "front_books"] {
                 XCTAssertNotNil(AppResources.cgImage("studio_season_\(season.rawValue)_\(name)"), "\(season) \(name)")
             }
         }
-        for name in ["studio_led", "studio_light_bulbs", "wall_stars", "wall_starsGlow", "small_study", "small_studio"] { XCTAssertNotNil(AppResources.cgImage(name), name) }
+        for name in ["wall_stars", "wall_starsGlow", "view_skyline_day", "view_skyline_sunset", "view_skyline_night"] { XCTAssertNotNil(AppResources.cgImage(name), name) }
+    }
+
+    func testAHighRiseGetsItsViewButYourOwnChoiceStays() throws {
+        let defaults = try makeDefaults(), choice = RoomChoice(defaults: defaults, desk: DeskArrangement(defaults: defaults)), window = RoomWindow(defaults: defaults), other = UUID()
+        choice.onView = { window.lookAgain() }
+        choice.choose(.highrise)
+        XCTAssertEqual(window.view, .skyline)
+        window.choose(.sea)
+        choice.choose(.study)
+        choice.choose(.highrise)
+        XCTAssertEqual(window.view, .sea)
+        choice.choose(.highrise, for: other)               // a new room, before you go there
+        XCTAssertEqual(window.view, .sea)
+        window.enter(other)
+        XCTAssertEqual(window.view, .skyline)
     }
 
     func testTheRoomsCanBeDrawn() {
@@ -156,6 +175,21 @@ final class RoomChoiceTests: XCTestCase {
         let second = renderer.board(light)
         XCTAssertLessThan(try average(second, frame).brightness, try average(first, frame).brightness * 0.6)
         XCTAssertEqual(try average(second, cork).brightness, try average(first, cork).brightness, accuracy: 0.05)
+    }
+
+    func testTheHighRiseHasSteelAndTheCityBehindIt() throws {
+        let renderer = RoomRenderer(), look = WindowLook(view: .skyline, weather: .clear)
+        renderer.use(.highrise)
+        let day = RoomLight(daylight: Daylight.day, lamp: 0, bulbs: 0, bulbsColor: .warmWhite), sky = CGRect(x: 0.36, y: 0.07, width: 0.1, height: 0.06)
+        let above = try average(renderer.picture(day, window: look, blurred: false), sky)
+        XCTAssertGreaterThan(above.blue, above.red + 0.1)
+        XCTAssertLessThan(try average(renderer.picture(night(0), window: look, blurred: false), sky).brightness, above.brightness * 0.4)
+        let concrete = try average(renderer.picture(day, blurred: false), sky)
+        XCTAssertEqual(concrete.red, concrete.blue, accuracy: 0.08)
+        let frame = try average(renderer.board(day), CGRect(x: 0.2, y: 0.008, width: 0.6, height: 0.018))
+        XCTAssertEqual(frame.red, frame.blue, accuracy: 0.08)
+        let warm = try average(renderer.picture(night(0.68, lamp: 0.68), window: look, blurred: false), CGRect(x: 0.02, y: 0.70, width: 0.03, height: 0.05))
+        XCTAssertGreaterThan(warm.red, warm.green)
     }
 
     func testStarsShineAtNightInBothRooms() throws {

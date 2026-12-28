@@ -18,6 +18,14 @@ final class RoomStyleTests: XCTestCase {
         XCTAssertEqual(RoomStyle.studio.names("item_cushion", nil), ["studio_item_cushion", "item_cushion"])
     }
 
+    func testTheHighRiseBeginsWithItsView() {
+        XCTAssertEqual(RoomStyle.highrise.usualView, .skyline)
+        XCTAssertTrue(WindowView.skyline.isWindow)
+        XCTAssertEqual(WindowView.wall.label(in: .highrise), "Concrete")
+        XCTAssertEqual(WindowView.sea.label(in: .highrise), "Sea")
+        XCTAssertEqual(RoomStyle.highrise.names("item_books", .winter).last, "item_books")
+    }
+
     func testStripsHaveNoSingleBulbs() {
         let studio = RoomStyle.studio
         XCTAssertEqual(studio.mode(.twinkle), .steady)
@@ -28,15 +36,19 @@ final class RoomStyleTests: XCTestCase {
 
     /// Warm light may not turn green: where all lights come together, no colour reaches its limit.
     func testAllLightsTogetherStayBelowTheLimit() {
-        let studio = RoomStyle.studio, night = studio.daylight(Daylight.night)
-        let strength = Daylight.lampStrength(in: Daylight.night)
-        for (name, color) in LightColor.presets {
-            let strips = studio.lights(color), level = min(1, 0.8 * strength * studio.lightsShare), lamp = 0.5 * 0.8 * strength * studio.lampShare
-            for (part, own) in [(\LightColor.red, 1.0), (\.green, 0.8), (\.blue, 0.52)] {
-                let sum = (night[keyPath: part] + strips[keyPath: part] * level + own * lamp) * studio.exposure
-                XCTAssertLessThan(sum, 1.02, name)
+        for style in RoomStyle.allCases where !style.hasBulbs {
+            for hour in [Daylight.night, Daylight.sunset, Daylight.day] {
+                let outside = style.daylight(hour), strength = Daylight.lampStrength(in: hour) * style.lampsLeft(in: hour) * 0.8
+                for (name, color) in LightColor.presets {
+                    let strips = style.lights(color), level = min(1, strength * style.lightsShare), lamp = 0.5 * strength * style.lampShare
+                    for (part, own) in [(\LightColor.red, 1.0), (\.green, 0.8), (\.blue, 0.52)] {
+                        let sum = (outside[keyPath: part] + strips[keyPath: part] * level + own * lamp) * style.exposure
+                        XCTAssertLessThan(sum, 1.02, "\(name) in the \(style.label)")
+                    }
+                }
             }
         }
+        let studio = RoomStyle.studio, night = studio.daylight(Daylight.night)
         XCTAssertLessThan(night.brightness, Daylight.night.brightness * 0.95)
         XCTAssertGreaterThan(studio.daylight(Daylight.day).brightness, Daylight.day.brightness * 0.9)
     }

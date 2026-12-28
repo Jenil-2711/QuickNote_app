@@ -80,3 +80,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 64 | [Encrypted notes](64-encrypted-notes.md) | Feature |
 | 65 | [A second room](65-night-studio.md) | Feature |
 | 66 | [Several rooms](66-several-rooms.md) | Feature |
+| 67 | [The High-rise](67-high-rise.md) | Feature |

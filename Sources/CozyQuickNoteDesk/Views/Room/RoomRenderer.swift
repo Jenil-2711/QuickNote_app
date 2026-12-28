@@ -36,6 +36,7 @@ final class RoomRenderer: @unchecked Sendable {
         guard new != style else { return }
         style = new
         (unlit, outside, freeAreas) = (nil, nil, [:])
+        strips = new.hasBulbs ? nil : AppResources.cgImage(new.prefix + "light_bulbs")
     }
 
     init(photos: PhotoStore = PhotoStore()) { self.photos = photos }
@@ -43,8 +44,8 @@ final class RoomRenderer: @unchecked Sendable {
     private lazy var maps: [String: CGImage] = ["ambient", "lamp", "bulbs"].reduce(into: [:]) {
         $0[$1] = AppResources.cgImage("light_\($1)")
     }
-    /// How far the light strips reach.
-    private lazy var strips = AppResources.cgImage("studio_light_bulbs")
+    /// How far the light strips of this room reach.
+    private var strips: CGImage?
 
     /// - Parameters:
     ///   - desk: where things stand, or nil for an empty desk (while it is being arranged)
@@ -78,7 +79,7 @@ final class RoomRenderer: @unchecked Sendable {
             context.draw(view, in: wall)
         }
         if !style.hasBulbs, light.bulbs > 0,
-           let glow = paintGlow("studio_led", LightColor.white.mixed(with: style.lights(light.bulbsColor), 0.62), 0.82 * min(1, light.bulbs * 1.2),
+           let glow = paintGlow(style.prefix + "led", LightColor.white.mixed(with: style.lights(light.bulbsColor), 0.62), 0.82 * min(1, light.bulbs * 1.2),
                                 on: freeArea(Self.everything, desk, hasHouse: hasHouse, season: nil)) {
             context.draw(glow, in: wall)
         }
@@ -95,16 +96,22 @@ final class RoomRenderer: @unchecked Sendable {
         guard let context = context(size) else { return nil }
         context.interpolationQuality = .high
         context.draw(unlitBoard.image, in: CGRect(origin: .zero, size: size))
-        if style == .studio {
-            // The same frame, in black oak.
+        // The same frame, in black oak or in steel.
+        let coats: [(mode: CGBlendMode, grey: CGFloat, alpha: CGFloat)]
+        switch style {
+        case .study:    coats = []
+        case .studio:   coats = [(.saturation, 0.5, 1), (.multiply, 0.42, 1)]
+        case .highrise: coats = [(.saturation, 0.5, 1), (.normal, 0.72, 0.5)]
+        }
+        if !coats.isEmpty {
             let all = CGRect(origin: .zero, size: size), edge = Self.frameWidth
             context.saveGState()
             context.addRect(all)
             context.addRect(all.insetBy(dx: edge, dy: edge))
             context.clip(using: .evenOdd)
-            for (mode, grey) in [(CGBlendMode.saturation, 0.5), (.multiply, 0.42)] {
-                context.setBlendMode(mode)
-                context.setFillColor(CGColor(srgbRed: grey, green: grey, blue: grey, alpha: 1))
+            for coat in coats {
+                context.setBlendMode(coat.mode)
+                context.setFillColor(CGColor(srgbRed: coat.grey, green: coat.grey, blue: coat.grey, alpha: coat.alpha))
                 context.fill(all)
             }
             context.restoreGState()
@@ -547,6 +554,7 @@ final class RoomRenderer: @unchecked Sendable {
     private func paintLight(_ light: RoomLight, lamp: CGRect, inRoom: Bool) -> CGImage? {
         let exposure = inRoom ? style.exposure : 1, daylight = inRoom ? style.daylight(light.daylight) : light.daylight
         let black = LightColor(red: 0, green: 0, blue: 0), lampShare = inRoom ? style.lampShare : 1, isStrips = inRoom && !style.hasBulbs
+        let left = style.lampsLeft(in: light.daylight)
         let size = CGSize(width: Self.size.width / 4, height: Self.size.height / 4)
         let all = CGRect(origin: .zero, size: size)
         guard let sum = context(size) else { return nil }
@@ -557,8 +565,8 @@ final class RoomRenderer: @unchecked Sendable {
             sum.draw(ambient, in: all)
         }
         sum.setBlendMode(.plusLighter)
-        for (name, level, color) in [("lamp", light.lamp * lampShare, LightColor.lampGlow),
-                                     ("bulbs", min(1, light.bulbs * (inRoom ? style.lightsShare : style.boardShare)), isStrips ? style.lights(light.bulbsColor) : light.bulbsColor)]
+        for (name, level, color) in [("lamp", light.lamp * lampShare * left, LightColor.lampGlow),
+                                     ("bulbs", min(1, light.bulbs * (inRoom ? style.lightsShare : style.boardShare) * left), isStrips ? style.lights(light.bulbsColor) : light.bulbsColor)]
         where level > 0 {
             guard let map = isStrips && name == "bulbs" ? strips : maps[name], let tinted = context(size) else { continue }
             if name == "lamp" {

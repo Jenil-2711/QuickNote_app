@@ -8,7 +8,7 @@ enum WindowView: String, CaseIterable, Identifiable {
     case wood, hexagons, brick, stars
     /// A picture from your Mac, hung as the wall and lit like the room.
     case ownWall
-    case sea, mountains, hills, city
+    case sea, mountains, hills, city, skyline
     /// A picture from your Mac, seen through the window.
     case own
 
@@ -26,12 +26,13 @@ enum WindowView: String, CaseIterable, Identifiable {
         case .mountains: return "Mountains"
         case .hills:     return "Hills"
         case .city:      return "City"
+        case .skyline:   return "Skyline"
         case .own:       return "My picture"
         }
     }
 
     /// Each room has a wall of its own.
-    func label(in room: RoomStyle) -> String { self == .wall && room == .studio ? "Dark slats" : label }
+    func label(in room: RoomStyle) -> String { self != .wall || room == .study ? label : room == .studio ? "Dark slats" : "Concrete" }
 
     var icon: String {
         switch self {
@@ -45,11 +46,12 @@ enum WindowView: String, CaseIterable, Identifiable {
         case .mountains: return "mountain.2"
         case .hills:     return "tree"
         case .city:      return "building.2"
+        case .skyline:   return "building.2.crop.circle"
         case .own:       return "photo"
         }
     }
 
-    static let drawn: [WindowView] = [.sea, .mountains, .hills, .city]
+    static let drawn: [WindowView] = [.sea, .mountains, .hills, .city, .skyline]
     static let windows = drawn + [.own]
     static let walls: [WindowView] = [.wall, .wood, .hexagons, .brick, .stars, .ownWall]
 
