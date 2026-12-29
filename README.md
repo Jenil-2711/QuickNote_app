@@ -8,6 +8,13 @@
 
 <p align="center"><a href="https://github.com/Jenil-2711/QuickNote_app/releases/latest"><img src="assets/download.svg" width="264" alt="Download for Mac"></a></p>
 
+<p align="center">
+<a href="https://github.com/Jenil-2711/QuickNote_app/releases/latest"><img src="https://img.shields.io/github/v/release/Jenil-2711/QuickNote_app?label=version&color=6f9a63" alt="Newest version"></a>
+<img src="https://img.shields.io/badge/macOS-13%2B-8a5a3c" alt="macOS 13 or later">
+<img src="https://img.shields.io/badge/Swift-5.9-d9874a" alt="Swift 5.9">
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c9a94f" alt="MIT license"></a>
+</p>
+
 ![The study with a cork board, notes and a kitten on its cushion](screenshots/room-study.jpg)
 
 ## How it works
@@ -49,6 +56,9 @@ Each room has its own boards, notes, light and window, and its own look.
 *The pictures are put together from the app's own drawings, with example notes. Small things, such as the lettering, look a little different in the app.*
 
 ## The same notes on every Mac
+
+![The login page: a kitten at the window at night, a glowing leaf, and notes that fly up from it](screenshots/login.jpg)
+
 Only if you want to: sign up with Google, and your notes, boards, rooms and pictures are the same on all your Macs. They are kept in a hidden folder of **your own** Google Drive, which only this app can open. Nobody else has them, not even the maker of this app.
 
 Without an account, the app works in just the same way, and nothing leaves your Mac. More in [Privacy](docs/PRIVACY.md).
@@ -68,11 +78,18 @@ cd QuickNote_app
 ./scripts/build_app.sh --install
 ```
 
+## How it's built
+
+![A drawing: the leaf, the search and the room ask the NoteManager, which saves the notes file and its backups. With an account, the SyncKeeper and GoogleLogin join in, with your own Google Drive and a small helper that only sends the code](screenshots/how-it-is-built.png)
+
+Swift and SwiftUI, without any packages from others. The artwork comes from Python scripts, and more than 460 tests watch over your notes. More in [Development](docs/DEVELOPMENT.md) and [Design](docs/DESIGN.md).
+
 ## More
 - [All features](docs/FEATURES.md)
 - [Development](docs/DEVELOPMENT.md): how to run it, where things are, and how the artwork is made
 - [Roadmap](improvements/ROADMAP.md) and [project history](improvements/): every change, bug and lesson
 - [Privacy](docs/PRIVACY.md): where your notes are, with and without an account
+- [Security](SECURITY.md): how to report a problem privately
 - [Contributing](CONTRIBUTING.md): ideas and bug reports are welcome
 
 ## License
