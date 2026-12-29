@@ -27,7 +27,7 @@ struct LoginView: View {
                 bar
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    LoginPanel(keeper: keeper, large: min(138, geo.size.height * 0.176))
+                    LoginPanel(keeper: keeper, large: min(138, geo.size.height * 0.176 - (keeper.problem == nil ? 0 : 20)))
                     Spacer(minLength: 0)
                     foot
                 }
@@ -156,6 +156,13 @@ struct LoginPanel: View {
             button("Log in with Google", hasLogo: true) { await keeper.logIn() }
         }
         .padding(.top, 32)
+        if keeper.problem == nil {                          // whoever misses that box cannot come in
+            Text("On Google's page, please tick the box for the app's own folder.")
+                .font(Theme.hand(15))
+                .foregroundColor(LoginColor.paper.opacity(0.85))
+                .frame(maxWidth: .infinity)
+                .padding(.top, 14)
+        }
         below("Continue without an account", arrow: true) { keeper.goOnWithout() }
     }
 

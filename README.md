@@ -6,6 +6,8 @@
 
 <p align="center"><b>For macOS 13 and later · Free and open source · No account needed</b></p>
 
+<p align="center"><a href="https://github.com/Jenil-2711/QuickNote_app/releases/latest"><img src="assets/download.svg" width="264" alt="Download for Mac"></a></p>
+
 ![The study with a cork board, notes and a kitten on its cushion](screenshots/room-study.jpg)
 
 ## How it works
@@ -52,15 +54,19 @@ Only if you want to: sign up with Google, and your notes, boards, rooms and pict
 Without an account, the app works in just the same way, and nothing leaves your Mac. More in [Privacy](docs/PRIVACY.md).
 
 ## Install
-There is no ready-made download yet. Until then, you can build the app on your Mac. You need macOS 13 or later and Xcode 15 or later.
+1. **[Download](https://github.com/Jenil-2711/QuickNote_app/releases/latest)** the `.dmg`, open it, and drag the app into Applications.
+2. Open the app. The first time, macOS says that it cannot check it: open **System Settings → Privacy & Security** and click **Open Anyway**. You do this once. Apple checks only apps of paying developers, and this one is free.
+
+A leaf appears in the menu bar, and the shortcut works from any app.
+
+### Or build it yourself
+You need macOS 13 or later and Xcode 15 or later.
 
 ```bash
 git clone https://github.com/Jenil-2711/QuickNote_app.git
 cd QuickNote_app
 ./scripts/build_app.sh --install
 ```
-
-A leaf appears in the menu bar, and the shortcut works from any app.
 
 ## More
 - [All features](docs/FEATURES.md)

@@ -4,9 +4,21 @@ All notable changes are listed here. The longer story of each change, including 
 
 ## [Unreleased]
 
-### Added
-- **Search notes**: a second global shortcut (default ⌃⌥F, changeable in Settings) opens a search window. Type to filter your notes, use the arrow keys, press Return to jump to the note.
+## [1.0.0] - 2026-12-30
 
+First public release.
+
+### Added
+- Global shortcut (default ⌃⌥N, changeable in Settings) that opens a translucent leaf to write on
+- Cork board of sticky notes in eight stationery designs and six pastel colours
+- Tick a note to move it to the Archive; restore it, delete it, or empty the Archive
+- A virtual study room with fairy lights, drawn entirely by the scripts in `scripts/`
+- Runs quietly in the menu bar; the Dock icon appears only while the room window is open
+- Optional Open at login
+- One-copy guard, so a second launch hands over to the first
+- Safe storage: atomic saves, damaged files set aside, autosave
+- `.dmg` and `.zip` builds for Apple Silicon and Intel, built by `scripts/build_app.sh`
+- **Search notes**: a second global shortcut (default ⌃⌥F, changeable in Settings) opens a search window. Type to filter your notes, use the arrow keys, press Return to jump to the note.
 - **Welcome tour** for first-time users (replay it from the menu bar or Settings).
 - **Important notes**: a star on each note keeps it in front of the others and first in search.
 - **Accessibility**: VoiceOver labels on every control, notes read out sensibly, a Notes menu with keyboard shortcuts (⌘N, ⌘1, ⌘2, ⌘F, ⇧⌘N), and the fairy lights respect Reduce Motion.
@@ -54,6 +66,8 @@ All notable changes are listed here. The longer story of each change, including 
 - **Lights**: a lamp you can click and dim, switches on the wall, and a remote for the string of lights: colours, six modes (twinkle, steady, slow blink, blink, chase and colour flow), speed and brightness.
 
 ### Changed
+What is different from the first builds, which were never released:
+
 - Deleting a note moves it to the Trash, with an Undo button.
 - Notes, switches and panels darken with the room at night, and stay easy to read. The leaf, search and Settings darken when macOS is in Dark Mode.
 - The desk is tidier: nothing stands in front of the board any more, the notebook lies straight with its pen beside it, and things that belong together stand together.
@@ -88,22 +102,6 @@ All notable changes are listed here. The longer story of each change, including 
 - Quitting right after ticking a note still files it.
 - The room window, the leaf and the search window no longer follow you across desktops: each stays on the desktop where you opened it, can be dragged to another desktop like any normal window, and other desktops show your wallpaper.
 
-## [1.0.0] - 2026-11-24
-
-First public release.
-
-### Added
-- Global shortcut (default ⌃⌥N, changeable in Settings) that opens a translucent leaf to write on
-- Cork board of sticky notes in eight stationery designs and six pastel colours
-- Tick a note to move it to the Archive; restore it, delete it, or empty the Archive
-- A virtual study room with fairy lights, drawn entirely by the scripts in `scripts/`
-- Runs quietly in the menu bar; the Dock icon appears only while the room window is open
-- Optional Open at login
-- One-copy guard, so a second launch hands over to the first
-- Safe storage: atomic saves, damaged files set aside, autosave
-- `.dmg` and `.zip` builds for Apple Silicon and Intel, built by `scripts/build_app.sh`
-
 ### Known limits
 - The app is not notarized, so macOS asks you to approve it once (System Settings → Privacy & Security → Open Anyway)
-- Long text in a small note scrolls instead of growing the note
 - Intel (x86_64) support is deprecated by newer macOS SDKs and may be dropped later

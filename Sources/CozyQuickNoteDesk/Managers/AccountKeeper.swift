@@ -21,7 +21,7 @@ enum LoginProblem: LocalizedError, Equatable {
         switch self {
         case .cancelled: return nil
         case .offline:   return "There is no connection to the internet. Try again when there is one."
-        case .noDrive:   return "The app needs its own hidden folder in your Google Drive to keep your notes. Please allow it on the page of Google."
+        case .noDrive:   return "One box was not ticked. Try again, and on Google's page tick the box about the app's own data in your Google Drive. Without it, your notes have no place to be kept."
         case .mailbox:   return "The code could not be sent now. Please try again later. Until then you can go on without an account."
         case .tooMany:   return "That was a little fast. Wait a minute, then try again."
         case .codeIsOld: return "This code is too old. Send a new one."
