@@ -2,12 +2,16 @@ import SwiftUI
 
 /// The pages of Settings, always in view on the left: so you know what can be changed.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, notes, room, window, sounds, focus, kitten, shortcuts, backups, tips
+    case general, account, notes, room, window, sounds, focus, kitten, shortcuts, backups, tips
     var id: String { rawValue }
+
+    /// The account only when there is somewhere to sign in to.
+    @MainActor static var shown: [SettingsPage] { allCases.filter { $0 != .account || AccountKeeper.shared.isAvailable } }
 
     var label: String {
         switch self {
         case .general:   return "General"
+        case .account:   return "Account"
         case .notes:     return "Notes and boards"
         case .room:      return "Room and light"
         case .window:    return "Window and seasons"
@@ -23,6 +27,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .general:   return "gearshape"
+        case .account:   return "person.crop.circle"
         case .notes:     return "note.text"
         case .room:      return "lamp.desk"
         case .window:    return "cloud.sun"
@@ -82,7 +87,7 @@ struct SettingsView: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ForEach(SettingsPage.allCases) { item in
+            ForEach(SettingsPage.shown) { item in
                 let isOpen = pages.current == item
                 Button { pages.current = item } label: {
                     HStack(spacing: 10) {
@@ -109,6 +114,7 @@ struct SettingsView: View {
     @ViewBuilder private var page: some View {
         switch pages.current {
         case .general:   GeneralSettings()
+        case .account:   AccountSettings(keeper: .shared)
         case .notes:     if lock.isLocked { LockedSettings() } else { NotesSettings() }
         case .room:      RoomSettings()
         case .window:    WindowChoices(hasLight: false)

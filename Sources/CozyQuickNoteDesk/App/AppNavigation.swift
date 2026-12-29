@@ -78,7 +78,7 @@ final class AppNavigation: ObservableObject {
     }
 
     /// Something lies over the board that the keys belong to.
-    var hasPanel: Bool { boardEditor != nil || roomEditor != nil || largePicture != nil || boardToDelete != nil || roomToDelete != nil || showWelcome }
+    var hasPanel: Bool { boardEditor != nil || roomEditor != nil || largePicture != nil || boardToDelete != nil || roomToDelete != nil || showWelcome || AccountKeeper.shared.isShown }
 
     /// Nothing waits for you when the window is opened again.
     func closePanels() {

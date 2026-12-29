@@ -1,0 +1,9 @@
+{
+  "name": "cozy-code-helper",
+  "description": "Sends a code to a new email address and forgets it. Used by Cozy Quick-Note Desk.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "nodemailer": "^7.0.0" }
+}

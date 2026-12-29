@@ -5,6 +5,7 @@ struct RootView: View {
     @ObservedObject private var navigation = AppNavigation.shared
     @ObservedObject private var companion = CatCompanion.shared
     @ObservedObject private var lock = NotesLock.shared
+    @ObservedObject private var keeper = AccountKeeper.shared
     @EnvironmentObject private var manager: NoteManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -37,6 +38,7 @@ struct RootView: View {
                 OnboardingView { navigation.finishWelcome() }
             }
         }
+        .overlay { if keeper.isShown { LoginView(keeper: keeper) } }
         .modifier(InRoomLight())
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: navigation.showWelcome)
         .ignoresSafeArea(.container, edges: .top)     // the walnut bar sits under the transparent title bar

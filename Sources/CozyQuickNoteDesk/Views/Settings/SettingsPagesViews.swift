@@ -44,6 +44,51 @@ struct GeneralSettings: View {
     }
 }
 
+/// Your account, or the way to one.
+@MainActor
+struct AccountSettings: View {
+    @ObservedObject var keeper: AccountKeeper
+    @State private var isLeaving = false
+
+    var body: some View {
+        if let me = keeper.account {
+            HStack(spacing: 14) {
+                Text(me.name.prefix(1).uppercased())
+                    .font(Theme.serif(22)).foregroundColor(Theme.cream)
+                    .frame(width: 46, height: 46).background(Circle().fill(Theme.sage)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(me.name).font(Theme.serif(17)).lineLimit(1)
+                    Text(me.email).font(Theme.hand(14)).lineLimit(1).truncationMode(.middle)
+                }
+                Spacer(minLength: 8)
+                Button("Log out…") { isLeaving = true }.buttonStyle(CozyButtonStyle(kind: .plain)).disabled(keeper.isBusy)
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.beige.opacity(0.5)))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.walnut.opacity(0.25), lineWidth: 1))
+            .alert("Log out?", isPresented: $isLeaving) {
+                Button("Stay", role: .cancel) {}
+                Button("Log out") {
+                    Task { await keeper.logOut() }
+                    MainWindowController.shared.show()
+                }
+            } message: {
+                Text("Your notes are safe in your Google Drive. Log in again, and everything is back.")
+            }
+            SettingsHint(text: "Your notes are in a hidden folder of your own Google Drive. Only this app can open it.")
+        } else {
+            SettingsHint(text: "With an account your notes are the same on every Mac. Without one, the app works as it always did.")
+            Button("Sign up or log in…") {
+                keeper.showLogin()
+                MainWindowController.shared.show()
+            }
+            .buttonStyle(CozyButtonStyle(kind: .primary))
+            .disabled(!keeper.isAvailable)
+        }
+        if let problem = keeper.problem { SettingsHint(text: problem, isProblem: true) }
+    }
+}
+
 @MainActor
 struct NotesSettings: View {
     @AppStorage("noteFontSize") private var noteFontSize = 15.0
