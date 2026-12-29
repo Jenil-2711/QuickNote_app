@@ -4,7 +4,7 @@ import Foundation
 /// What is said to Google and what it answers, without saying it: only addresses, forms and answers.
 enum GoogleWords {
     /// Not a secret: everybody who has the app can read it. Empty means that there is no login yet.
-    static let clientID = ""
+    static let clientID = "573596508998-ftv4gve1gmgng8eil7ageepe75n17if6.apps.googleusercontent.com"
     /// Sends the code to a new email, and forgets it (the folder `server`).
     static let helper = ""
 
@@ -63,6 +63,36 @@ enum GoogleWords {
         func safe(_ text: String) -> String { text.addingPercentEncoding(withAllowedCharacters: allowed) ?? "" }
         return Data(fields.sorted { $0.key < $1.key }.map { "\(safe($0.key))=\(safe($0.value))" }.joined(separator: "&").utf8)
     }
+
+    // MARK: - The hidden folder
+
+    /// A file in the folder. Two files may have the same name there, so it is known by its id.
+    struct File: Codable, Equatable { var id: String, name: String, modifiedTime: String? }
+    struct Files: Decodable { var files: [File], nextPageToken: String? }
+
+    static func list(after page: String? = nil) -> URL? {
+        var parts = URLComponents(string: "https://www.googleapis.com/drive/v3/files")
+        parts?.queryItems = [URLQueryItem(name: "spaces", value: "appDataFolder"), URLQueryItem(name: "pageSize", value: "1000"),
+                             URLQueryItem(name: "fields", value: "nextPageToken,files(id,name,modifiedTime)")] + (page.map { [URLQueryItem(name: "pageToken", value: $0)] } ?? [])
+        return parts?.url
+    }
+
+    static func contents(of id: String) -> URL? { URL(string: "https://www.googleapis.com/drive/v3/files/\(id)?alt=media") }
+    static func replace(_ id: String) -> URL? { URL(string: "https://www.googleapis.com/upload/drive/v3/files/\(id)?uploadType=media&fields=id,name,modifiedTime") }
+    static let new = URL(string: "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime")
+
+    /// A new file: what it is called, and then what is in it.
+    static func parcel(name: String, data: Data, boundary: String) -> Data {
+        let about = (try? JSONEncoder().encode(About(name: name, parents: ["appDataFolder"]))) ?? Data()
+        var parcel = Data("--\(boundary)\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n".utf8)
+        parcel += about + Data("\r\n--\(boundary)\r\nContent-Type: application/octet-stream\r\n\r\n".utf8) + data + Data("\r\n--\(boundary)--\r\n".utf8)
+        return parcel
+    }
+    private struct About: Encodable { var name: String, parents: [String] }
+
+    /// The file that says that there is an account, and how you want to be called.
+    static let accountFile = "account.json"
+    struct Card: Codable, Equatable { var name: String }
 
     // MARK: - Answers
 

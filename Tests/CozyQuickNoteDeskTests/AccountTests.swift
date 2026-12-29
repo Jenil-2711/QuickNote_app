@@ -134,6 +134,19 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(String(decoding: GoogleWords.form(["b": "1 2&", "a": "x/y"]), as: UTF8.self), "a=x%2Fy&b=1%202%26")
     }
 
+    func testFilesGoOnlyIntoTheHiddenFolder() throws {
+        let list = try XCTUnwrap(GoogleWords.list(after: "next page"))
+        XCTAssertTrue(list.absoluteString.contains("spaces=appDataFolder"))
+        XCTAssertTrue(list.absoluteString.contains("pageToken=next%20page"))
+        let parcel = String(decoding: GoogleWords.parcel(name: "a \"b\".json", data: Data("{}".utf8), boundary: "cut"), as: UTF8.self)
+        XCTAssertTrue(parcel.hasPrefix("--cut\r\nContent-Type: application/json"))
+        XCTAssertTrue(parcel.contains("\"appDataFolder\""))
+        XCTAssertTrue(parcel.contains(#"a \"b\".json"#))
+        XCTAssertTrue(parcel.hasSuffix("\r\n\r\n{}\r\n--cut--\r\n"))
+        let files = try JSONDecoder().decode(GoogleWords.Files.self, from: Data(#"{"files":[{"id":"1","name":"account.json"}]}"#.utf8))
+        XCTAssertEqual(files.files, [GoogleWords.File(id: "1", name: "account.json", modifiedTime: nil)])
+    }
+
     func testTheAnswersOfGoogleAreRead() throws {
         let keys = try JSONDecoder().decode(GoogleWords.Keys.self, from: Data(#"{"access_token":"a","expires_in":3599,"scope":"openid https://www.googleapis.com/auth/drive.appdata","id_token":"i","refresh_token":"r"}"#.utf8))
         XCTAssertTrue(keys.opensFolder)

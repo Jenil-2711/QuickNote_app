@@ -1,10 +1,10 @@
 import Foundation
 
 /// A login that only pretends, for the tests and for looking at the pages: nothing goes to the internet, and nothing is
-/// kept. The code is always 123456. To try it:  open --env COZY_TRY_LOGIN=1 -a "Cozy Quick-Note Desk"
+/// kept. The code is always 123456.
 @MainActor
 final class PretendLogin: LoginService {
-    nonisolated static var isWanted: Bool { ProcessInfo.processInfo.environment["COZY_TRY_LOGIN"] != nil }
+    nonisolated static var wanted: String? { ProcessInfo.processInfo.environment["COZY_TRY_LOGIN"] }
 
     var email = "mia@example.com"
     var accounts: [String: String] = [:]

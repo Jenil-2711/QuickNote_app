@@ -15,9 +15,9 @@ private struct NoChest: KeyChest {
 
 /// One entry in the login Keychain of this Mac. It does not go to iCloud, and macOS gives it only to this app.
 struct KeychainChest: KeyChest {
-    private let entry: [CFString: Any] = [kSecClass: kSecClassGenericPassword,
-                                          kSecAttrService: "dev.cozy.QuickNoteDesk.notes",
-                                          kSecAttrAccount: "key"]
+    var service = "dev.cozy.QuickNoteDesk.notes"
+    var label = "Cozy Quick-Note Desk: key for your notes"
+    private var entry: [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: "key"] }
 
     func load() throws -> Data? {
         var found: CFTypeRef?
@@ -31,7 +31,7 @@ struct KeychainChest: KeyChest {
     func save(_ data: Data) throws {
         var status = SecItemUpdate(entry as CFDictionary, [kSecValueData: data] as CFDictionary)
         if status == errSecItemNotFound {
-            let new = entry.merging([kSecValueData: data, kSecAttrLabel: "Cozy Quick-Note Desk: key for your notes", kSecAttrSynchronizable: false]) { $1 }
+            let new = entry.merging([kSecValueData: data, kSecAttrLabel: label, kSecAttrSynchronizable: false]) { $1 }
             status = SecItemAdd(new as CFDictionary, nil)
         }
         guard status == errSecSuccess else { throw problem(status) }

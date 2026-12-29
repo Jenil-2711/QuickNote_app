@@ -30,6 +30,11 @@ final class LoginViewTests: XCTestCase {
         }
     }
 
+    /// The example from the standard (RFC 7636): only with real fingerprints does Google let anybody in.
+    func testTheProofIsWhatGoogleExpects() {
+        XCTAssertEqual(GoogleWords.Proof(secret: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk").fingerprint, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+    }
+
     /// Nobody sees a login that leads nowhere.
     func testTheAppHasNoLoginYet() {
         XCTAssertFalse(AccountKeeper.shared.isAvailable)

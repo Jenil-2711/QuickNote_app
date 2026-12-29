@@ -1,12 +1,13 @@
 import SwiftUI
 
 extension AccountKeeper {
-    /// The real login comes with the connection to Google. Until then there is only the one that pretends, if you ask for it.
+    /// The login is shown to everybody once the notes are kept in the Drive, too. Until then it is there only if you ask for it:
+    /// COZY_TRY_LOGIN=1 only pretends, COZY_TRY_LOGIN=google really signs in. Neither touches your notes.
     static let shared: AccountKeeper = {
-        guard PretendLogin.isWanted, !TestRun.isOn else { return AccountKeeper(service: nil) }
+        guard let trial = PretendLogin.wanted, !TestRun.isOn else { return AccountKeeper(service: nil) }
         let name = "dev.cozy.QuickNoteDesk.try-login", empty = UserDefaults(suiteName: name)
         empty?.removePersistentDomain(forName: name)
-        return AccountKeeper(service: PretendLogin(), defaults: empty ?? .standard)
+        return AccountKeeper(service: trial == "google" && GoogleWords.isReady ? GoogleLogin() : PretendLogin(), defaults: empty ?? .standard)
     }()
 }
 
