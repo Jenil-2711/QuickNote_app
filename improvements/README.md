@@ -86,3 +86,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 70 | [The Attic](70-attic.md) | Feature |
 | 71 | [The Café corner](71-cafe-corner.md) | Feature |
 | 72 | [Reading everything again](72-reading-everything-again.md) | Bug fixes |
+| 73 | [A README you can see](73-a-readme-you-can-see.md) | Documentation |

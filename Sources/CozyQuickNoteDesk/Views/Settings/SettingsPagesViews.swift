@@ -92,6 +92,7 @@ struct NotesSettings: View {
             }
             if let message { SettingsHint(text: message) }
             if library.saved.isEmpty { SettingsHint(text: "Right-click a note on the board and choose “Save as Template” to add your own.") }
+            if manager.rooms.count > 1 { SettingsHint(text: "Your templates are there in every room, also those you save in a room with a lock.") }
         }
     }
 

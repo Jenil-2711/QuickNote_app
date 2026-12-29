@@ -19,7 +19,7 @@ swift run
 To build the real app, `.dmg` and `.zip`: `./scripts/build_app.sh` (add `--install` to put it in `/Applications`).
 
 ## Where things are
-- `Sources/CozyQuickNoteDesk/`: the app (see the layout in the README)
+- `Sources/CozyQuickNoteDesk/`: the app (see the layout in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md))
 - `Tests/`: unit tests
 - `scripts/`: the Python scripts that draw the artwork, and the build script
 - `improvements/`: the project's log: every change, bug and lesson
