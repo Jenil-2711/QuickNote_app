@@ -14,8 +14,9 @@ enum SyncNotes {
 
     /// Takes over what is on this Mac now. Only call this with notes that could really be read.
     /// - Parameter replaced: you went back to a backup, so everything that is missing now is meant to be gone.
-    static func update(_ document: inout SyncDocument, with file: NotesFile, by mac: String, now: Date = Date(), replaced: Bool = false) {
+    static func update(_ document: inout SyncDocument, with file: NotesFile, settings: [String: String] = [:], by mac: String, now: Date = Date(), replaced: Bool = false) {
         var things: [String: [String: String]] = [:]
+        for (name, value) in settings { things["setting/" + name] = ["value": value] }
         for note in file.notes { things[id(note)] = parts(of: note) }
         for yarn in file.yarns { things["yarn/\(yarn.id.uuidString)"] = ["ends": write(yarn)] }
         let rooms = file.rooms.map { ("room/\($0.id.uuidString)", write($0)) }, boards = file.boards.map { ("board/\($0.id.uuidString)", write($0)) }
@@ -26,6 +27,7 @@ enum SyncNotes {
         let originals = ["room/\(NoteRoom.first.id.uuidString)": ["look": write(NoteRoom.first), "order": begin],
                          "board/\(NoteBoard.home.id.uuidString)": ["look": write(NoteBoard.home), "order": begin]]
         document.update(with: things, by: mac, now: now, originals: originals) { id, item in
+            if id.hasPrefix("setting/") { return false }
             if replaced || id.hasPrefix("yarn/") { return true }
             // The app lets go only of what was in the Trash. Anything else that is missing was not deleted by you.
             if id.hasPrefix("note/") { return (item.parts["state"].flatMap { read(State.self, $0) })?.deletedAt != nil }
@@ -57,6 +59,13 @@ enum SyncNotes {
     }
 
     // MARK: - From the document
+
+    /// How the rooms look.
+    static func settings(in document: SyncDocument) -> [String: String] {
+        Dictionary(uniqueKeysWithValues: document.items.compactMap { id, item in
+            id.hasPrefix("setting/") ? item.parts["value"].map { (String(id.dropFirst(8)), $0.value) } : nil
+        })
+    }
 
     /// The notes as they are on every Mac. What did not change stays exactly as it is in `file`.
     static func file(from document: SyncDocument, over file: NotesFile) -> NotesFile {

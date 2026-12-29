@@ -72,6 +72,11 @@ final class NoteManager: ObservableObject {
     /// You ticked a note; the kitten is happy about it.
     var onDone: @MainActor () -> Void = {}
 
+    /// Something was written to the disk, for whoever takes it to your other Macs.
+    var onSaved: @MainActor () -> Void = {}
+    /// You went back to a backup: what is missing now is meant to be gone.
+    var onReplaced: @MainActor () -> Void = {}
+
     private let store: NoteStoring
     private let saveDelay: TimeInterval
     private let reminders: ReminderScheduling
@@ -881,7 +886,39 @@ final class NoteManager: ObservableObject {
         if !rooms.contains(where: { $0.id == shownRoomID }) { enter(NoteRoom.first.id) }
         show(board.id)
         syncReminders()
+        onReplaced()
     }
+
+    // MARK: - Your other Macs
+
+    /// Everything as it is now.
+    var file: NotesFile { NotesFile(notes: notes, boards: allBoards, yarns: yarns, rooms: allRooms) }
+    /// Notes that could not be read may not look like notes that are gone.
+    var isWhole: Bool { !earlierNotesMissing && !needsKey }
+
+    /// Takes over what comes from your other Macs. False if it could not be saved; it is shown, and tried again.
+    func adopt(_ file: NotesFile, keepingCopy: Bool = false) throws -> Bool {
+        if keepingCopy {
+            saveNow()
+            if let warning { throw RestoreError.notSaved(warning) }
+            try backups?.backUpBeforeRestore()
+        }
+        let before = Set(rooms.map(\.id))
+        completing = []
+        (notes, allBoards, yarns, allRooms) = (file.notes, file.boards, file.yarns, file.rooms)
+        lastStep = nil                                     // it knew the notes as they were
+        let live = Set(rooms.map(\.id))
+        onRoomsGone(before.subtracting(live))
+        onRoomsBack(live)
+        if !live.contains(shownRoomID) { enter(NoteRoom.first.id) }
+        show(board.id)
+        saveNow()
+        syncReminders()
+        return warning == nil
+    }
+
+    /// Notes that waited for a picture are drawn again.
+    func pictureArrived() { notes = notes }
 
     enum RestoreError: LocalizedError {
         case notSaved(String)
@@ -937,6 +974,7 @@ final class NoteManager: ObservableObject {
             try store.save(NotesFile(notes: notes, boards: allBoards, yarns: yarns, rooms: allRooms))
             earlierNotesMissing = false
             if warning != nil { warning = nil }
+            onSaved()
         } catch {
             warning = "Couldn't save your notes (\(error.localizedDescription)). Your text is still here and will be saved again on your next change."
         }

@@ -22,7 +22,7 @@ struct GeneralSettings: View {
             SettingsHint(text: "All the things you can do are on the page “Tips”, and all keys on “Shortcuts”.")
         }
         if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
-            SettingsHint(text: "\(AppConstants.appName) \(version). Your notes, pictures and settings stay on this Mac.")
+            SettingsHint(text: "\(AppConstants.appName) \(version). " + (AccountKeeper.shared.account == nil ? "Your notes, pictures and settings stay on this Mac." : "Your notes are on this Mac and in your own Google Drive."))
         }
     }
 
@@ -48,7 +48,11 @@ struct GeneralSettings: View {
 @MainActor
 struct AccountSettings: View {
     @ObservedObject var keeper: AccountKeeper
+    @ObservedObject private var sync = SyncKeeper.shared
     @State private var isLeaving = false
+    @State private var isDeleting = false
+    @State private var typedKey = ""
+    @State private var keyProblem: String?
 
     var body: some View {
         if let me = keeper.account {
@@ -73,9 +77,44 @@ struct AccountSettings: View {
                     MainWindowController.shared.show()
                 }
             } message: {
-                Text("Your notes are safe in your Google Drive. Log in again, and everything is back.")
+                Text("Your notes are safe in your Google Drive. Log in again, and everything is back. They leave the board on this Mac; a copy stays in its backups.")
             }
-            SettingsHint(text: "Your notes are in a hidden folder of your own Google Drive. Only this app can open it.")
+            SettingsGroup(title: "Your notes on every Mac") {
+                HStack(spacing: 12) {
+                    Text(words)
+                    Spacer(minLength: 8)
+                    if case .working = sync.state { ProgressView().controlSize(.small) }
+                    Button("Sync now") { Task { await sync.sync() } }
+                        .buttonStyle(CozyButtonStyle(kind: .plain)).disabled(sync.state == .working || sync.state == .off)
+                }
+                if case .problem(let reason) = sync.state {
+                    SettingsHint(text: reason, isProblem: true)
+                    Button("Log in again…") { Task { await keeper.logInAgain() } }.buttonStyle(CozyButtonStyle(kind: .plain)).disabled(keeper.isBusy)
+                }
+                if sync.state == .needsKey {
+                    SettingsHint(text: "Your notes online are encrypted. Type your recovery key once. This Mac is then encrypted with the same key.")
+                    HStack(spacing: 10) {
+                        TextField("Your recovery key", text: $typedKey)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                            .onSubmit(unlock)
+                        Button("Open", action: unlock).buttonStyle(CozyButtonStyle(kind: .primary))
+                    }
+                    if let keyProblem { SettingsHint(text: keyProblem, isProblem: true) }
+                }
+                SettingsHint(text: "Notes, boards, rooms, pictures on notes, and the look, view and light of each room. Photos in the frames, shortcuts, sounds and the lock belong to each Mac.")
+                SettingsHint(text: "They are in a hidden folder of your own Google Drive, which only this app can open. " + (SafeKeeper.shared.isOn ? "They are encrypted there, too." : "To encrypt them there, too, switch on “Encryption” on the page “Notes and boards”."))
+            }
+            SettingsGroup(title: "Leave") {
+                Button("Delete my account…") { isDeleting = true }.buttonStyle(CozyButtonStyle(kind: .danger)).disabled(keeper.isBusy)
+                    .alert("Delete your account?", isPresented: $isDeleting) {
+                        Button("Keep it", role: .cancel) {}
+                        Button("Delete", role: .destructive) { Task { await keeper.deleteAccount() } }
+                    } message: {
+                        Text("Everything the app keeps in your Google Drive is deleted, and your Macs no longer share their notes. The notes on this Mac stay.")
+                    }
+                SettingsHint(text: "Your notes stay on this Mac. Online nothing is left.")
+            }
         } else {
             SettingsHint(text: "With an account your notes are the same on every Mac. Without one, the app works as it always did.")
             Button("Sign up or log in…") {
@@ -86,6 +125,23 @@ struct AccountSettings: View {
             .disabled(!keeper.isAvailable)
         }
         if let problem = keeper.problem { SettingsHint(text: problem, isProblem: true) }
+    }
+
+    private var words: String {
+        switch sync.state {
+        case .off, .working:   return "Looking for changes…"
+        case .done(let date):  return "Everything is the same everywhere, since \(date.formatted(date: .omitted, time: .shortened))"
+        case .problem:         return "Not everything is the same yet"
+        case .needsKey:        return "The recovery key is needed"
+        }
+    }
+
+    private func unlock() {
+        guard let key = RecoveryKey(typedKey) else { return keyProblem = "This is not a whole recovery key. Look again at each letter." }
+        keyProblem = nil
+        Task {
+            do { try await sync.unlock(with: key); typedKey = "" } catch { keyProblem = error.localizedDescription }
+        }
     }
 }
 

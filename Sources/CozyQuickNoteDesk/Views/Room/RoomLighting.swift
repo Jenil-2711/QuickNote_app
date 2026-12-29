@@ -239,7 +239,12 @@ final class RoomLighting: ObservableObject {
         guard new != room else { return }
         room = new
         showRemote = false
-        let saved = Saved(defaults, new)
+        lookAgain()
+    }
+
+    /// The settings of this room were changed on another Mac.
+    func lookAgain() {
+        let saved = Saved(defaults, room)
         (lampOn, lampLevel, lightsOn, lightsLevel) = (saved.lampOn, saved.lampLevel, saved.lightsOn, saved.lightsLevel)
         (lightsColor, lightsMode, lightsSpeed, time) = (saved.lightsColor, saved.lightsMode, saved.lightsSpeed, saved.time)
     }

@@ -87,3 +87,4 @@ Newest entry last. Plans for what comes next are in [ROADMAP.md](ROADMAP.md), an
 | 71 | [The Café corner](71-cafe-corner.md) | Feature |
 | 72 | [Reading everything again](72-reading-everything-again.md) | Bug fixes |
 | 73 | [A README you can see](73-a-readme-you-can-see.md) | Documentation |
+| 74 | [A login, and the same notes on every Mac](74-the-same-notes-on-every-mac.md) | Feature |

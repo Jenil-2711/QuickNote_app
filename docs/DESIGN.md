@@ -25,7 +25,8 @@ dropped in front of a picture.
 | Checklists | Marks (☐ ☑) in the text itself, drawn as boxes | The notes file keeps its format, and any version of the app can read it |
 | Formatting | `**bold**`, `_italic_` and `- ` in the text; the marks show only while the cursor is on them | Same reason as checklists |
 | Completion | Tick, fade, move to Archive | Completing never deletes |
-| Privacy | No accounts, no cloud, no network | Everything stays on the Mac |
+| Privacy | No account needed. With one, the notes are in the Google Drive of their owner, never on a server of this project | Nobody has to trust the maker of the app |
+| Several Macs | Each Mac writes only its own file and reads those of the others; the parts of a note are merged separately, and both versions of its words are kept when they differ | No Mac can overwrite what another one wrote |
 
 ## Data safety
 - Add / delete / complete / restore: saved immediately. Edits and moves: saved ~0.5 s after you stop. Saved again on quit.
@@ -47,4 +48,4 @@ dropped in front of a picture.
 - `Esc` inside a board note stops the blinking cursor; clicking the empty wall or board does too. `Esc` again lowers a lifted board.
 
 ## Deliberately left out
-Cloud sync, iOS/iPadOS, accounts, sharing, collaboration, attachments other than one picture for each note, tags, AI, statistics.
+iOS/iPadOS, sharing, collaboration, attachments other than one picture for each note, tags, AI, statistics.

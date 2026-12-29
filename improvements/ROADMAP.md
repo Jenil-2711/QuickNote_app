@@ -49,6 +49,7 @@ Planned work, roughly in order. This is a plan, not a promise.
 - [x] A fifth look: the Night train
 - [x] A sixth look: the Attic
 - [x] A seventh look: the Café corner, with a view for every room
+- [x] A login, and the same notes on every Mac
 
 ## Next
 - [ ] Drop Intel (x86_64) support when the SDK removes it (`build_app.sh --arm64-only` is ready), and move to `diskutil` once older macOS versions are dropped

@@ -4,7 +4,7 @@
 
 <p align="center">Had a thought, but don't want to break your flow?<br>Press a shortcut, write it on a leaf, and it's pinned to a cork board in your cozy study room.</p>
 
-<p align="center"><b>For macOS 13 and later · Free and open source · No account, no cloud, no network</b></p>
+<p align="center"><b>For macOS 13 and later · Free and open source · No account needed</b></p>
 
 ![The study with a cork board, notes and a kitten on its cushion](screenshots/room-study.jpg)
 
@@ -17,7 +17,7 @@
 
 ## Everything it can do
 
-![A cork board with the app in the middle and all features around it, tied to it with red yarn: catching thoughts, writing, boards, search and reminders, rooms, light and window, privacy, the desk, the kitten and sounds, and the Mac](screenshots/features.jpg)
+![A cork board with the app in the middle and all features around it, tied to it with red yarn: catching thoughts, writing, boards, search and reminders, rooms, light and window, privacy and the same notes on every Mac, the desk, the kitten and sounds, and the Mac](screenshots/features.jpg)
 
 Each of them in words: **[All features](docs/FEATURES.md)**
 
@@ -46,6 +46,11 @@ Each room has its own boards, notes, light and window, and its own look.
 
 *The pictures are put together from the app's own drawings, with example notes. Small things, such as the lettering, look a little different in the app.*
 
+## The same notes on every Mac
+Only if you want to: sign up with Google, and your notes, boards, rooms and pictures are the same on all your Macs. They are kept in a hidden folder of **your own** Google Drive, which only this app can open. Nobody else has them, not even the maker of this app.
+
+Without an account, the app works in just the same way, and nothing leaves your Mac. More in [Privacy](docs/PRIVACY.md).
+
 ## Install
 There is no ready-made download yet. Until then, you can build the app on your Mac. You need macOS 13 or later and Xcode 15 or later.
 
@@ -61,6 +66,7 @@ A leaf appears in the menu bar, and the shortcut works from any app.
 - [All features](docs/FEATURES.md)
 - [Development](docs/DEVELOPMENT.md): how to run it, where things are, and how the artwork is made
 - [Roadmap](improvements/ROADMAP.md) and [project history](improvements/): every change, bug and lesson
+- [Privacy](docs/PRIVACY.md): where your notes are, with and without an account
 - [Contributing](CONTRIBUTING.md): ideas and bug reports are welcome
 
 ## License

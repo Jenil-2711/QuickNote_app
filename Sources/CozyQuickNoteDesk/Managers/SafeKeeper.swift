@@ -91,6 +91,7 @@ final class SafeKeeper: ObservableObject {
             // Reminders that were shown before still have the words of their notes.
             if isOn, SystemReminders.isAvailable { UNUserNotificationCenter.current().removeAllDeliveredNotifications() }
             manager.syncReminders()
+            SyncKeeper.shared.changed(after: 2)              // online, too
             (isWorking, step) = (false, nil)
         }
     }

@@ -53,7 +53,8 @@ Everything the app can do, in the same groups as on the [picture](../screenshots
 - 🔈 **Soft sounds**, off until you want them: a pin, a pencil tick and a rustle of paper.
 
 ## Private
-- 🔒 **Private**: no accounts, no cloud, no network. The app never looks into other apps.
+- 🔒 **Private**: no account needed, and without one the app never uses the internet. It never looks into other apps.
+- 🔁 **The same notes on every Mac**, only if you want it: sign up with Google, and your notes are kept in a hidden folder of your own Google Drive. If two Macs change the same note, you keep both versions. More in [Privacy](PRIVACY.md).
 - 🔒 **Lock your notes** behind linen curtains. Touch ID or your Mac password opens them; off until you want it.
 - 🗝️ **Encrypt your notes** and backups (AES-256). Nothing to type each day; your own random recovery key opens them on a new Mac. Off until you want it.
 

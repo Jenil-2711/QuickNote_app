@@ -6,7 +6,7 @@ enum GoogleWords {
     /// Not a secret: everybody who has the app can read it. Empty means that there is no login yet.
     static let clientID = "573596508998-ftv4gve1gmgng8eil7ageepe75n17if6.apps.googleusercontent.com"
     /// Sends the code to a new email, and forgets it (the folder `server`).
-    static let helper = ""
+    static let helper = "https://quicknoteapp-server.vercel.app"
 
     static var isReady: Bool { !clientID.isEmpty && !helper.isEmpty }
 
@@ -77,6 +77,7 @@ enum GoogleWords {
         return parts?.url
     }
 
+    static func file(_ id: String) -> URL? { URL(string: "https://www.googleapis.com/drive/v3/files/\(id)") }
     static func contents(of id: String) -> URL? { URL(string: "https://www.googleapis.com/drive/v3/files/\(id)?alt=media") }
     static func replace(_ id: String) -> URL? { URL(string: "https://www.googleapis.com/upload/drive/v3/files/\(id)?uploadType=media&fields=id,name,modifiedTime") }
     static let new = URL(string: "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime")

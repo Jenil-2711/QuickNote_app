@@ -4,7 +4,7 @@ import Foundation
 /// kept. The code is always 123456.
 @MainActor
 final class PretendLogin: LoginService {
-    nonisolated static var wanted: String? { ProcessInfo.processInfo.environment["COZY_TRY_LOGIN"] }
+    nonisolated static var isWanted: Bool { ProcessInfo.processInfo.environment["COZY_TRY_LOGIN"] != nil }
 
     var email = "mia@example.com"
     var accounts: [String: String] = [:]
@@ -45,4 +45,9 @@ final class PretendLogin: LoginService {
     }
 
     func signOut() async {}
+
+    func deleteEverything() async throws {
+        try await wait()
+        accounts[email] = nil
+    }
 }

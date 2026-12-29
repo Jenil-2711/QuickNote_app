@@ -65,6 +65,30 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(service.sent, 0)
     }
 
+    func testLoggingOutWaitsAndDeletingKeepsNothingOnline() async {
+        service.accounts["mia@example.com"] = "Mia"
+        let keeper = keeper()
+        var changes = 0
+        keeper.onChange = { changes += 1 }
+        await keeper.logIn()
+        keeper.beforeLogOut = { throw LoginProblem.offline }
+        await keeper.logOut()
+        XCTAssertNotNil(keeper.account, "something is not online yet")
+        XCTAssertNotNil(keeper.problem)
+        service.email = "tom@example.com"
+        await keeper.logInAgain()
+        XCTAssertEqual(keeper.account?.name, "Mia")
+        XCTAssertNotNil(keeper.problem, "another person")
+        XCTAssertEqual(changes, 1)
+        service.email = "mia@example.com"
+        await keeper.logInAgain()
+        XCTAssertNil(keeper.problem)
+        await keeper.deleteAccount()
+        XCTAssertNil(keeper.account)
+        XCTAssertFalse(keeper.isShown)
+        XCTAssertEqual(service.accounts, [:])
+    }
+
     func testAnUnknownEmailIsToldSo() async {
         let keeper = keeper()
         service.email = "tom@example.com"
@@ -132,6 +156,13 @@ final class AccountTests: XCTestCase {
             XCTAssertEqual($0 as? LoginProblem, .cancelled)
         }
         XCTAssertEqual(String(decoding: GoogleWords.form(["b": "1 2&", "a": "x/y"]), as: UTF8.self), "a=x%2Fy&b=1%202%26")
+    }
+
+    func testEverythingIsReadyForTheRealLogin() throws {
+        XCTAssertTrue(GoogleWords.isReady)
+        XCTAssertTrue(GoogleWords.clientID.hasSuffix(".apps.googleusercontent.com"))
+        XCTAssertEqual(URL(string: GoogleWords.helper + "/api/code")?.scheme, "https")
+        XCTAssertFalse(GoogleWords.helper.hasSuffix("/"))
     }
 
     func testFilesGoOnlyIntoTheHiddenFolder() throws {

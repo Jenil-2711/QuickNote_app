@@ -39,11 +39,12 @@ Sources/CozyQuickNoteDesk/
   Resources/      room*.jpg, window_glass.png, wall_*, view_*.jpg, weather_clouds.png, board.jpg, board_*.jpg, item_*.png, season_*, cat_*.png, front_*.png, light_*.jpg, book_titles.txt, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, curtain_*.png, small_*.jpg, <look>_* (studio, highrise, library, train, attic, cafe), sound_*.wav, ambient_*.wav
 Tests/            XCTest suites
 scripts/          generate_*.py (artwork and sounds), studio_lib.py, season_lib.py, prepare_icon.py, build_app.sh
-docs/             FEATURES.md, DEVELOPMENT.md, DESIGN.md
+docs/             FEATURES.md, DEVELOPMENT.md, DESIGN.md, PRIVACY.md
+server/           sends the code to a new email address (Vercel); it stores nothing
 ```
 
 ## About the artwork
-There are **no photographs** in this repository. The room, wood, cork, paper, sticky notes and leaf are rendered by the Python scripts in `scripts/`, so they can be changed and reproduced. The one exception is the **app icon**, which was created with an AI image tool (Gemini) and then cut out and placed on Apple's icon grid by `scripts/prepare_icon.py` (the earlier cork-and-leaf icon is still drawn by `scripts/generate_icon.py`). To regenerate the code-drawn artwork:
+There are **no photographs** in this repository. The room, wood, cork, paper, sticky notes and leaf are rendered by the Python scripts in `scripts/`, so they can be changed and reproduced. The one exception is the **app icon**, which was created with an AI image tool (Gemini) and then cut out and placed on Apple's icon grid by `scripts/prepare_icon.py` (the earlier cork-and-leaf icon is still drawn by `scripts/generate_icon.py`). The logo of Google on the login buttons belongs to Google and is used as its rules ask. To regenerate the code-drawn artwork:
 
 ```bash
 pip install pillow numpy
@@ -62,8 +63,16 @@ python3 scripts/generate_train.py
 python3 scripts/generate_attic.py
 python3 scripts/generate_cafe.py
 python3 scripts/generate_curtains.py # the curtains of the lock
+python3 scripts/generate_login.py    # the scene of the login page
 ```
 Want a different mood? Edit the colours and object positions in `scripts/generate_assets.py`, then run all of these again in this order: the seasons, the boards and the other looks are made from its pictures. The cork-board position and light positions are exported to Swift automatically.
+
+## The login
+- `Storage/GoogleLogin.swift` is the only file that uses the internet; a test makes sure of it.
+- `Storage/SyncDocument.swift` puts the notes of several Macs together, and `Managers/SyncKeeper.swift` decides when.
+- To look at the login pages without Google and without your notes: choose **Quit Completely**, then start the app with `COZY_TRY_LOGIN=1`. The code is `123456`.
+- `server/` runs on Vercel with four variables: `CODE_SECRET` (at least 32 random letters), `GOOGLE_CLIENT_ID`, `MAIL_ADDRESS` and `MAIL_PASSWORD`. Its tests: `cd server && node --test`.
+- For a copy of your own, put your own client id and address into `Storage/GoogleWords.swift`.
 
 ## Customising
 - **Shortcut:** change it in Settings (the gear at the top, or ⌘,): click the shortcut, then press the keys you want.

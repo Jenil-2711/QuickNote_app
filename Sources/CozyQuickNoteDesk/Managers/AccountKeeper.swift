@@ -43,6 +43,8 @@ protocol LoginService: AnyObject {
     /// Makes the account.
     func join(as name: String) async throws
     func signOut() async
+    /// Everything the app keeps online for this person.
+    func deleteEverything() async throws
 }
 
 /// The way through the login pages.
@@ -65,6 +67,13 @@ final class AccountKeeper: ObservableObject {
     @Published private(set) var isShown: Bool
     /// There is somewhere to sign in to.
     let isAvailable: Bool
+
+    /// The last changes are saved online, and the notes leave this Mac. If that is not possible, you stay logged in.
+    var beforeLogOut: @MainActor () async throws -> Void = {}
+    /// Nothing may be sent any more while everything is deleted.
+    var beforeDelete: @MainActor () -> Void = {}
+    /// Somebody came in, or left.
+    var onChange: @MainActor () -> Void = {}
 
     private let service: LoginService?
     private let defaults: UserDefaults
@@ -174,6 +183,7 @@ final class AccountKeeper: ObservableObject {
         defaults.set(try? JSONEncoder().encode(me), forKey: Self.accountKey)
         defaults.removeObject(forKey: Self.skippedKey)
         (step, self.visitor, ticket, isShown) = (.first, nil, nil, false)
+        onChange()
     }
 
     // MARK: - Later
@@ -187,11 +197,47 @@ final class AccountKeeper: ObservableObject {
     func logOut() async {
         guard account != nil else { return }
         await work { service in
-            await service.signOut()
-            self.account = nil
-            self.defaults.removeObject(forKey: Self.accountKey)
+            try await self.beforeLogOut()
+            await self.leave(service)
             (self.step, self.isShown) = (.first, true)
         }
+    }
+
+    /// Google wants to see you again. It must be the same person: these notes belong to nobody else.
+    func logInAgain() async {
+        guard let me = account else { return }
+        await work { service in
+            guard try await service.signIn().id == me.id else {
+                await service.signOut()
+                throw LoginProblem.other("This is another Google account. Please choose \(me.email).")
+            }
+            self.onChange()
+        }
+    }
+
+    /// Your notes stay on this Mac; online nothing is left.
+    func deleteAccount() async {
+        guard account != nil else { return }
+        await work { service in
+            self.beforeDelete()
+            do { try await service.deleteEverything() } catch { self.onChange(); throw error }
+            await self.leave(service)
+            self.defaults.set(true, forKey: Self.skippedKey)
+        }
+    }
+
+    /// The account was deleted on another Mac. The notes stay here.
+    func accountIsGone() async {
+        guard account != nil, let service else { return }
+        await leave(service)
+        defaults.set(true, forKey: Self.skippedKey)
+    }
+
+    private func leave(_ service: LoginService) async {
+        await service.signOut()
+        account = nil
+        defaults.removeObject(forKey: Self.accountKey)
+        onChange()
     }
 
     /// One thing at a time, and every problem in words.

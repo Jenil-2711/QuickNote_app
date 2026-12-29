@@ -14,6 +14,7 @@ All notable changes are listed here. The longer story of each change, including 
 - **Keyboard**: ⌘] and ⌘[ move between notes, ⌥⌘ with an arrow key moves the note you are writing in (VoiceOver has the same moves as actions).
 - **Trash**: deleted notes can be restored for 30 days, and the last tick or delete can be undone (⌥⌘Z).
 - **Backups**: one copy a day of your notes, the last 14 kept on your Mac; go back to one from Settings.
+- **The same notes on every Mac**, only if you want it: sign up with Google and a code from your email. The notes are kept in a hidden folder of your own Google Drive, encrypted if you use encryption. Without an account everything works as before.
 - **Rooms**: up to eight, each with its own boards, notes, Archive, Trash, light, wall, desk and, if you like, its own lock. The green button at the upper left takes you there. Search looks in all of them.
 - **A seventh look, the Café corner**: brick, an awning and three hanging lamps. Its view, the Street, is there for every room.
 - **A sixth look, the Attic**: sloping beams, a string of lights and a round window with shutters.

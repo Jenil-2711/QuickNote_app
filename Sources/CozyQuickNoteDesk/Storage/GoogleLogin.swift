@@ -6,7 +6,9 @@ import AuthenticationServices
 /// Google asks for the password on its own page; the app never sees it. What it gets is a key for one hidden folder in
 /// the Drive of that person. It is kept in the Keychain of this Mac.
 @MainActor
-final class GoogleLogin: NSObject, LoginService {
+final class GoogleLogin: NSObject, LoginService, SyncPlace {
+    static let shared = GoogleLogin()
+
     private let chest = KeychainChest(service: "dev.cozy.QuickNoteDesk.google", label: "Cozy Quick-Note Desk: your login with Google")
     /// Nothing of it is written to the disk.
     private let web = URLSession(configuration: .ephemeral)
@@ -52,6 +54,12 @@ final class GoogleLogin: NSObject, LoginService {
             // If it does not start, its answer above may never come, or come as well.
             if !window.canStart || !window.start() { answer.resume(throwing: LoginProblem.other("The page of Google could not be opened.")) }
         }
+    }
+
+    func deleteEverything() async throws {
+        // The card goes last: as long as it is there, it can be tried again.
+        let all = try await files()
+        for file in all.filter({ $0.name != GoogleWords.accountFile }) + all.filter({ $0.name == GoogleWords.accountFile }) { try await delete(file.id) }
     }
 
     // MARK: - Keys
@@ -113,7 +121,8 @@ final class GoogleLogin: NSObject, LoginService {
     }
 
     func join(as name: String) async throws {
-        try await write(try JSONEncoder().encode(GoogleWords.Card(name: name)), to: GoogleWords.accountFile)
+        let old = try await files().first { $0.name == GoogleWords.accountFile }
+        try await write(try JSONEncoder().encode(GoogleWords.Card(name: name)), to: GoogleWords.accountFile, replacing: old?.id)
     }
 
     func files() async throws -> [GoogleWords.File] {
@@ -128,15 +137,16 @@ final class GoogleLogin: NSObject, LoginService {
 
     func read(_ id: String) async throws -> Data { try await drive(GoogleWords.contents(of: id)) }
 
-    /// Replaces the file with this name, or makes it.
-    func write(_ data: Data, to name: String) async throws {
-        if let old = try await files().first(where: { $0.name == name }) {
-            _ = try await drive(GoogleWords.replace(old.id), "PATCH", data, "application/octet-stream")
+    func write(_ data: Data, to name: String, replacing old: String?) async throws {
+        if let old {
+            _ = try await drive(GoogleWords.replace(old), "PATCH", data, "application/octet-stream")
         } else {
             let cut = "cozy-\(UUID().uuidString)"
             _ = try await drive(GoogleWords.new, "POST", GoogleWords.parcel(name: name, data: data, boundary: cut), "multipart/related; boundary=\(cut)")
         }
     }
+
+    func delete(_ id: String) async throws { _ = try await drive(GoogleWords.file(id), "DELETE") }
 
     private func drive(_ url: URL?, _ method: String = "GET", _ body: Data? = nil, _ type: String? = nil) async throws -> Data {
         guard let url else { throw LoginProblem.offline }

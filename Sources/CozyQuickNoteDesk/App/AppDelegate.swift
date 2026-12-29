@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NoteManager.shared.syncReminders()
         SafeKeeper.shared.finish()
         NotePictures.shared.cleanUp()
+        SyncKeeper.shared.connect()
         Task { await ReminderPermission.shared.refresh() }
 
         // A round of the focus timer may have been running when the app was closed.
