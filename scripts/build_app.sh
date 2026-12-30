@@ -36,6 +36,9 @@ echo "▸ Assembling the app…"
 rm -rf "dist"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/$EXEC" "$APP/Contents/MacOS/$EXEC"
+# The builder notes for each file in which folder of this Mac it was. Nobody needs that to run the app; the names of
+# the functions stay, so a crash report can still be read.
+strip -S "$APP/Contents/MacOS/$EXEC" 2>&1 | grep -v "invalidate the code signature" || true
 
 # images, textures and the room (SwiftPM puts them in a resource bundle)
 BUNDLE="$APP/Contents/Resources/${EXEC}_${EXEC}.bundle"
@@ -107,6 +110,11 @@ else
   echo "  ✗ the zip is damaged"; exit 1
 fi
 echo "  ✓ built for: $(lipo -archs "$APP/Contents/MacOS/$EXEC")"
+if LC_ALL=C grep -qF "$HOME/" "$APP/Contents/MacOS/$EXEC"; then
+  echo "  ⚠︎ the app contains the name of your home folder"
+else
+  echo "  ✓ no folder names of this Mac inside"
+fi
 if codesign --verify --strict "$APP" 2>/dev/null; then
   echo "  ✓ signature valid"
 else

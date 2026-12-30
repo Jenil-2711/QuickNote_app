@@ -18,6 +18,7 @@ The script builds the app, the `.dmg` and the `.zip`, **checks them for you** an
 ✓ disk image checksum valid
 ✓ zip is intact
 ✓ built for: x86_64 arm64
+✓ no folder names of this Mac inside
 ✓ signature valid
 ```
 If any line shows ✗ the script stops: do not publish. Then try the installed app: the shortcuts, the board, the Archive, search, Open at login.

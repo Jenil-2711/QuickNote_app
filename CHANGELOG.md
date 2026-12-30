@@ -4,6 +4,9 @@ All notable changes are listed here. The longer story of each change, including 
 
 ## [Unreleased]
 
+### Changed
+- The app no longer contains the names of the folders it was built in.
+
 ## [1.0.0] - 2026-12-30
 
 First public release.
