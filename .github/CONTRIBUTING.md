@@ -19,16 +19,16 @@ swift run
 To build the real app, `.dmg` and `.zip`: `./scripts/build_app.sh` (add `--install` to put it in `/Applications`).
 
 ## Where things are
-- `Sources/CozyQuickNoteDesk/`: the app (see the layout in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md))
+- `Sources/CozyQuickNoteDesk/`: the app (see the layout in [docs/DEVELOPMENT.md](../docs/DEVELOPMENT.md))
 - `Tests/`: unit tests
 - `scripts/`: the Python scripts that draw the artwork, and the build script
-- `improvements/`: the project's log: every change, bug and lesson
+- `docs/progress/`: the project's log: every change, bug and lesson
 
 ## How changes are made here
-This project grows in small, tested steps, and the log in `improvements/` is part of the project:
+This project grows in small, tested steps, and the log in `docs/progress/` is part of the project:
 1. One change at a time, small enough to explain in a few sentences.
 2. Test it in the running app, and add a unit test when it is about logic (storage, shortcuts and so on).
-3. Write an entry in `improvements/`: what happened, the cause, the fix, how it was checked and what was learned. If the cause is not proven, say so.
+3. Write an entry in `docs/progress/`: what happened, the cause, the fix, how it was checked and what was learned. If the cause is not proven, say so.
 4. Never break saved notes: keep old data readable, and add a test for it.
 
 ## Pull requests

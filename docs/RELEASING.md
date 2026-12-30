@@ -6,7 +6,7 @@ How a new version is made, so every release follows the same checked steps.
 1. Make sure `main` is up to date and `git status` is clean.
 2. Choose the new version number (for example `1.1.0`) and write it into the `VERSION` file.
 3. In `CHANGELOG.md`, rename the `[Unreleased]` section to the new version with today's date, and add a fresh empty `[Unreleased]` section above it.
-4. Add an entry to `improvements/` if the release brings a notable change, and tick the roadmap.
+4. Add an entry to `docs/progress/` if the release brings a notable change, and tick the roadmap.
 
 ## 2. Build and check
 ```bash

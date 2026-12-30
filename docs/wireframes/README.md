@@ -9,4 +9,4 @@ Simple drawings of every part of the app: what is where, and what leads where. T
 | [![Search, Archive and Trash](5-search-archive-trash.png)](5-search-archive-trash.png) **5. Search, Archive and Trash**: the way of a note | [![Rooms, window, sound and desk](6-rooms-window-sound-desk.png)](6-rooms-window-sound-desk.png) **6. Rooms, window, sound and desk**: the panels of a room |
 | [![Settings](7-settings.png)](7-settings.png) **7. Settings**: all eleven pages | [![Login, first start, lock and key](8-login-first-start-lock.png)](8-login-first-start-lock.png) **8. Login, first start, lock and key**: the pages you see now and then |
 
-How the parts work together inside is in the drawing under [How it's built](../README.md#how-its-built).
+How the parts work together inside is in the drawing under [How it's built](../../README.md#how-its-built).

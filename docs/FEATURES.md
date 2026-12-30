@@ -1,6 +1,6 @@
 # All features
 
-Everything the app can do, in the same groups as on the [picture](../screenshots/features.jpg) in the README.
+Everything the app can do, in the same groups as on the [picture](pictures/features.jpg) in the README.
 
 ## Catch a thought
 - 🍂 **Leaf quick-capture**: global shortcut (default **⌃⌥N**, changeable in Settings) opens a transparent leaf to type on. `⌘↩` pins it, `Esc` leaves the text box, `Esc` again closes. Your draft is autosaved.

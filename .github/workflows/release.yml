@@ -3,7 +3,7 @@
 # It runs only by hand, from the repository's Actions tab ("Run workflow"). Choose a version tag
 # there to attach the files to its release; any other choice keeps them with the run.
 name: Release
-# Pushing a tag does not start it, on purpose: releases are built and tested on a real Mac (see RELEASING.md).
+# Pushing a tag does not start it, on purpose: releases are built and tested on a real Mac (see docs/RELEASING.md).
 
 on:
   workflow_dispatch:

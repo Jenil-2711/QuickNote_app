@@ -39,7 +39,11 @@ Sources/CozyQuickNoteDesk/
   Resources/      room*.jpg, window_glass.png, wall_*, view_*.jpg, weather_clouds.png, board.jpg, board_*.jpg, item_*.png, season_*, cat_*.png, front_*.png, light_*.jpg, book_titles.txt, wood.jpg, paper.jpg, leaf.png, note_*_paper.png / note_*_deco.png, curtain_*.png, small_*.jpg, <look>_* (studio, highrise, library, train, attic, cafe), sound_*.wav, ambient_*.wav
 Tests/            XCTest suites
 scripts/          generate_*.py (artwork and sounds), studio_lib.py, season_lib.py, prepare_icon.py, build_app.sh
-docs/             FEATURES.md, DEVELOPMENT.md, DESIGN.md, PRIVACY.md
+docs/             FEATURES.md, DEVELOPMENT.md, DESIGN.md, PRIVACY.md, RELEASING.md
+  progress/       the story of every change, the lessons and the roadmap
+  wireframes/     simple drawings of every screen
+  pictures/       the pictures in the README
+  video/          the film
 server/           sends the code to a new email address (Vercel); it stores nothing
 ```
 

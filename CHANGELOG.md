@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes are listed here. The longer story of each change, including bugs and what was learned, is in [`improvements/`](improvements/).
+All notable changes are listed here. The longer story of each change, including bugs and what was learned, is in [`docs/progress/`](docs/progress/).
 
 ## [Unreleased]
 

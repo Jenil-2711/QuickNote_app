@@ -16,4 +16,4 @@ The [latest release](https://github.com/Jenil-2711/QuickNote_app/releases/latest
 - Encryption is optional. Without it, whoever can use your Mac account can read the notes file.
 - The app is not notarized by Apple. Please download it only from this repository.
 
-More in [Privacy](docs/PRIVACY.md).
+More in [Privacy](../docs/PRIVACY.md).

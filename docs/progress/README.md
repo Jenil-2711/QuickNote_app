@@ -1,4 +1,4 @@
-# Improvements log
+# Progress
 
 This project was not built in one go. It grows in small steps: a feature is added, tested on a real Mac, something breaks or feels wrong, the cause is tracked down, and the fix is written up here. Each entry follows the same shape: **what happened, the cause, the fix, how it was checked, and what was learned.**
 
