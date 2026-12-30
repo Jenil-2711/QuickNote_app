@@ -3,7 +3,7 @@
   "description": "Sends a code to a new email address and forgets it. Used by Cozy Quick-Note Desk.",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": { "node": "26.x" },
   "scripts": { "test": "node --test" },
   "dependencies": { "nodemailer": "^11.4.1" }
 }
