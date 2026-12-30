@@ -17,6 +17,12 @@
 
 ![The study with a cork board, notes and a kitten on its cushion](screenshots/room-study.jpg)
 
+## Watch it in one minute
+
+[![The video: a glowing leaf with a play button, and the words "Three keys. A leaf comes up."](screenshots/video.jpg)](presentation_video/cozy-intro-1080p.mp4)
+
+*60 seconds with sound, 40 MB. If GitHub does not play it, choose Download. The voice is made by a computer (Kokoro).*
+
 ## How it works
 1. Press **⌃⌥N** in any app. A leaf floats up.
 2. Write your thought and press **⌘↩**. It's pinned to your board, and you go on with what you were doing.
@@ -87,6 +93,7 @@ Swift and SwiftUI, without any packages from others. The artwork comes from Pyth
 ## More
 - [All features](docs/FEATURES.md)
 - [Development](docs/DEVELOPMENT.md): how to run it, where things are, and how the artwork is made
+- [Wireframes](wireframes/): simple drawings of every screen
 - [Roadmap](improvements/ROADMAP.md) and [project history](improvements/): every change, bug and lesson
 - [Privacy](docs/PRIVACY.md): where your notes are, with and without an account
 - [Security](SECURITY.md): how to report a problem privately
